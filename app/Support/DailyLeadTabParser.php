@@ -28,6 +28,7 @@ final class DailyLeadTabParser
         'contact_raw' => 'Nama/Nomor',
         'respond_time' => 'Respond Time',
         'imported_cs_name' => 'Nama CS',
+        'imported_previous_keterangan' => 'Keterangan Sebelumnya',
         'imported_keterangan' => 'Keterangan',
         'raw_kebutuhan' => 'Kebutuhan',
         'greeting' => 'Greeting',
@@ -171,6 +172,7 @@ final class DailyLeadTabParser
                     $neighbor = $this->parse($tab, $neighborRows, false);
                 } catch (RuntimeException $exception) {
                     $errors[] = $exception->getMessage();
+
                     continue;
                 }
                 foreach ($neighbor['rows'] as $row) {

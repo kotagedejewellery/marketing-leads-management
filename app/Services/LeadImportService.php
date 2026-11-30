@@ -121,6 +121,7 @@ class LeadImportService
 
                 if ($nameOnly && DB::table('leads')->where('contact_key', $key)->exists()) {
                     $summary['skipped']++;
+
                     continue;
                 }
 
@@ -269,14 +270,13 @@ class LeadImportService
                 $sourceHash = $spreadsheetId ? $this->sourceHash($spreadsheetId, $row, $key) : null;
                 $exists = $sourceHash && DB::table('lead_source_occurrences')->where('source_hash', $sourceHash)->exists();
                 $summary[$exists ? 'matching' : 'new']++;
+
                 continue;
             }
-            if (str_starts_with($key, 'phone:')) {
-                if (isset($seenPhones[$key])) {
-                    continue;
-                }
-                $seenPhones[$key] = true;
+            if (isset($seenPhones[$key])) {
+                continue;
             }
+            $seenPhones[$key] = true;
 
             $knownLead = null;
             foreach ($this->contactKeys($contact) as $candidate) {
@@ -320,6 +320,7 @@ class LeadImportService
             $contact = trim((string) ($row['contact_raw'] ?? ''));
             if (! str_starts_with($this->contactKey($contact), 'phone:')) {
                 $ambiguous[$this->contactKey($contact)] = ['contact' => $contact, 'tab' => (string) ($row['source_tab'] ?? ''), 'reason' => 'Kontak tanpa nomor perlu ditinjau secara manual.'];
+
                 continue;
             }
             $lead = null;

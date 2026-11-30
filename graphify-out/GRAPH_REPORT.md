@@ -1,7 +1,7 @@
 # Graph Report - marketing-leads  (2026-11-30)
 
 ## Corpus Check
-- 334 files · ~169,296 words
+- 334 files · ~169,295 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 25 file(s) not represented in the graph (top: (none) 19, .example 2, .neon 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3322193d`
+- Built from commit: `fb9c3dbc`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

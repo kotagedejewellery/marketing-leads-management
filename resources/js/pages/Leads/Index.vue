@@ -20,6 +20,14 @@ import LeadSaveFeedback from '@/components/LeadSaveFeedback.vue';
 import LeadHistoryPopover from '@/components/LeadHistoryPopover.vue';
 import LeadQuickUpdate from '@/components/LeadQuickUpdate.vue';
 import { budgetOptions } from '@/lib/lead-options';
+import {
+    guardDateFilterChange,
+    jakartaMonth,
+    monthBounds,
+    msUntilJakartaMonthChange,
+    periodOption,
+    previousMonth,
+} from '@/lib/lead-period';
 import { outcomeLabel } from '@/lib/lead-outcomes';
 import {
     Dialog,
@@ -76,6 +84,7 @@ type Lead = {
     handling_role: 'admin' | 'primary' | 'collaborator' | 'team';
     collaborators: { id: number; name: string }[];
     source_conflict_at: string | null;
+    contact_key: string | null;
     source_conflict_branch_name: string | null;
     lead_created_on: string | null;
     chat_time: string | null;
@@ -181,6 +190,53 @@ const budget = ref(props.filters.budget || '');
 const leadDateFrom = ref(props.filters.lead_date_from || '');
 const leadDateTo = ref(props.filters.lead_date_to || '');
 const leadDateStatus = ref(props.filters.lead_date_status || '');
+const monthPickerOpen = ref(false);
+const monthInput = ref('');
+const currentJakartaMonth = ref(jakartaMonth());
+let monthTimer: number | undefined;
+const scheduleMonthRefresh = () => {
+    window.clearTimeout(monthTimer);
+    currentJakartaMonth.value = jakartaMonth();
+    monthTimer = window.setTimeout(
+        scheduleMonthRefresh,
+        msUntilJakartaMonthChange(),
+    );
+};
+const selectedMonth = computed(() => {
+    const month = leadDateFrom.value.slice(0, 7);
+    const bounds = monthBounds(month);
+    return bounds &&
+        bounds.from === leadDateFrom.value &&
+        bounds.to === leadDateTo.value
+        ? month
+        : '';
+});
+const periodValue = computed(() => {
+    if (monthPickerOpen.value) return 'pick';
+    if (
+        leadDateStatus.value === 'missing' &&
+        !leadDateFrom.value &&
+        !leadDateTo.value
+    )
+        return 'missing';
+    if (selectedMonth.value) {
+        return periodOption(selectedMonth.value, currentJakartaMonth.value);
+    }
+    return leadDateFrom.value || leadDateTo.value || leadDateStatus.value
+        ? 'range'
+        : 'all';
+});
+const selectedMonthLabel = computed(() => {
+    if (!selectedMonth.value) return '';
+    const [year, month] = selectedMonth.value.split('-').map(Number);
+    const date = new Date(0);
+    date.setUTCFullYear(year, month - 1, 1);
+    return new Intl.DateTimeFormat('id-ID', {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+    }).format(date);
+});
 const followUp = ref(props.filters.follow_up || '');
 const handling = ref(props.filters.handling || '');
 const crm = ref(props.filters.crm || '');
@@ -432,7 +488,9 @@ const activeFilterText = computed(() =>
         intent.value ? `Kebutuhan: ${intent.value}` : '',
         budget.value ? `Budget: ${budget.value}` : '',
         leadDateFrom.value || leadDateTo.value
-            ? `Tanggal lead: ${leadDateFrom.value || 'awal'} – ${leadDateTo.value || 'akhir'}`
+            ? selectedMonth.value
+                ? `Lead baru: ${selectedMonthLabel.value}`
+                : `Tanggal lead: ${leadDateFrom.value || 'awal'} – ${leadDateTo.value || 'akhir'}`
             : '',
         leadDateStatus.value === 'known'
             ? 'Tanggal lead tercatat'
@@ -574,6 +632,75 @@ const applyFiltersNow = () =>
         },
     );
 const applyFilters = () => guardUnsavedChanges(applyFiltersNow);
+const applyDateRange = (event: Event, field: 'from' | 'to') => {
+    const selected = field === 'from' ? leadDateFrom : leadDateTo;
+    guardDateFilterChange(
+        event,
+        selected.value,
+        guardUnsavedChanges,
+        (value) => {
+            selected.value = value;
+            monthPickerOpen.value = false;
+            if (leadDateFrom.value || leadDateTo.value)
+                leadDateStatus.value = '';
+            applyFiltersNow();
+        },
+    );
+};
+const applyDateStatus = (event: Event) =>
+    guardDateFilterChange(
+        event,
+        leadDateStatus.value,
+        guardUnsavedChanges,
+        (value) => {
+            leadDateStatus.value = value;
+            monthPickerOpen.value = false;
+            if (leadDateStatus.value === 'missing') {
+                leadDateFrom.value = '';
+                leadDateTo.value = '';
+            }
+            applyFiltersNow();
+        },
+    );
+const selectPeriod = (event: Event) => {
+    const target = event.target as HTMLSelectElement;
+    const value = target.value;
+    target.value = periodValue.value;
+    if (value === 'pick') {
+        monthInput.value = selectedMonth.value;
+        monthPickerOpen.value = true;
+        return;
+    }
+    guardUnsavedChanges(() => {
+        monthPickerOpen.value = false;
+        const month =
+            value === 'current'
+                ? jakartaMonth()
+                : value === 'previous'
+                  ? previousMonth(jakartaMonth())
+                  : '';
+        const bounds = monthBounds(month);
+        leadDateFrom.value = bounds?.from || '';
+        leadDateTo.value = bounds?.to || '';
+        leadDateStatus.value = value === 'missing' ? 'missing' : '';
+        applyFiltersNow();
+    });
+};
+const selectMonth = (event: Event) => {
+    const target = event.target as HTMLInputElement;
+    const month = target.value;
+    const bounds = monthBounds(month);
+    target.value = selectedMonth.value || monthInput.value;
+    if (!bounds) return;
+    guardUnsavedChanges(() => {
+        monthInput.value = month;
+        monthPickerOpen.value = false;
+        leadDateFrom.value = bounds.from;
+        leadDateTo.value = bounds.to;
+        leadDateStatus.value = '';
+        applyFiltersNow();
+    });
+};
 const clearFilters = () =>
     guardUnsavedChanges(() => {
         q.value = '';
@@ -587,6 +714,8 @@ const clearFilters = () =>
         leadDateFrom.value = '';
         leadDateTo.value = '';
         leadDateStatus.value = '';
+        monthPickerOpen.value = false;
+        monthInput.value = '';
         followUp.value = '';
         handling.value = '';
         crm.value = '';
@@ -788,6 +917,8 @@ watch(isDesktopWorkspace, () => {
     nextTick(observeDesktopViewport);
 });
 onMounted(() => {
+    scheduleMonthRefresh();
+    document.addEventListener('visibilitychange', scheduleMonthRefresh);
     createDesktopRowResizeObserver();
     desktopBreakpoint = window.matchMedia('(min-width: 1280px)');
     desktopBreakpoint.addEventListener('change', syncWorkspaceLayout);
@@ -804,6 +935,8 @@ onMounted(() => {
     });
 });
 onBeforeUnmount(() => {
+    window.clearTimeout(monthTimer);
+    document.removeEventListener('visibilitychange', scheduleMonthRefresh);
     window.removeEventListener('beforeunload', beforeUnload);
     desktopBreakpoint?.removeEventListener('change', syncWorkspaceLayout);
     desktopRowResizeObserver?.disconnect();
@@ -1150,6 +1283,56 @@ onBeforeUnmount(() => {
                 </select></label
             >
         </div>
+        <div
+            class="mt-4 flex flex-wrap items-end gap-3"
+            aria-label="Periode lead"
+        >
+            <label class="grid gap-2 text-sm font-semibold">
+                Periode lead
+                <select
+                    class="kgj-input"
+                    :value="periodValue"
+                    :disabled="isFiltering"
+                    @change="selectPeriod"
+                >
+                    <option value="all">
+                        {{
+                            archiveMode
+                                ? 'Semua lead arsip'
+                                : 'Semua lead aktif'
+                        }}
+                    </option>
+                    <option value="current">Bulan ini</option>
+                    <option value="previous">Bulan sebelumnya</option>
+                    <option value="pick">Pilih bulan</option>
+                    <option value="missing">Tanggal belum tercatat</option>
+                    <option
+                        v-if="periodValue === 'range'"
+                        value="range"
+                        disabled
+                    >
+                        Rentang tanggal lain
+                    </option>
+                </select>
+            </label>
+            <label
+                v-if="periodValue === 'pick'"
+                class="grid gap-2 text-sm font-semibold"
+            >
+                Bulan dan tahun
+                <input
+                    class="kgj-input"
+                    type="month"
+                    :value="selectedMonth || monthInput"
+                    :disabled="isFiltering"
+                    @change="selectMonth"
+                />
+            </label>
+            <p class="max-w-lg text-sm text-kgj-muted">
+                Bulan berdasarkan tanggal pertama lead tercatat. Follow-up dari
+                bulan lain tetap tersedia di Semua lead.
+            </p>
+        </div>
         <section
             v-if="showAdvancedFilters"
             id="lead-advanced-filters"
@@ -1207,30 +1390,30 @@ onBeforeUnmount(() => {
             <label class="grid gap-2 text-sm font-semibold"
                 >Tanggal lead dari
                 <input
-                    v-model="leadDateFrom"
+                    :value="leadDateFrom"
                     class="kgj-input"
                     type="date"
                     :disabled="isFiltering"
-                    @change="applyFilters"
+                    @change="applyDateRange($event, 'from')"
                 />
             </label>
             <label class="grid gap-2 text-sm font-semibold"
                 >Tanggal lead sampai
                 <input
-                    v-model="leadDateTo"
+                    :value="leadDateTo"
                     class="kgj-input"
                     type="date"
                     :disabled="isFiltering"
-                    @change="applyFilters"
+                    @change="applyDateRange($event, 'to')"
                 />
             </label>
             <label class="grid gap-2 text-sm font-semibold"
                 >Status tanggal lead
                 <select
-                    v-model="leadDateStatus"
+                    :value="leadDateStatus"
                     class="kgj-input"
                     :disabled="isFiltering"
-                    @change="applyFilters"
+                    @change="applyDateStatus"
                 >
                     <option value="">Semua tanggal</option>
                     <option value="known">Tanggal tercatat</option>
@@ -1561,6 +1744,11 @@ onBeforeUnmount(() => {
 
                 <div class="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
                     <span
+                        v-if="lead.contact_key?.startsWith('name-source:')"
+                        class="rounded-full bg-[#fff4df] px-2 py-1 text-kgj-gold-deep"
+                        >Perlu review: tanpa nomor</span
+                    >
+                    <span
                         v-if="lead.crm_taken_over_at"
                         class="rounded-full bg-[#fbf6e8] px-2 py-1 text-[#8a6b2d]"
                         >Diambil alih CRM</span
@@ -1875,6 +2063,14 @@ onBeforeUnmount(() => {
                                     class="block truncate"
                                     :title="lead.name || lead.contact_raw"
                                     >{{ lead.name || lead.contact_raw }}</strong
+                                ><small
+                                    v-if="
+                                        lead.contact_key?.startsWith(
+                                            'name-source:',
+                                        )
+                                    "
+                                    class="mt-1 block font-semibold text-kgj-gold-deep"
+                                    >Perlu review: tanpa nomor</small
                                 ><small
                                     class="mt-1 block truncate font-normal text-[#62665b]"
                                     :title="lead.phone || lead.contact_raw"

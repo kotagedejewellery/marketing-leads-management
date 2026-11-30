@@ -20,6 +20,7 @@ class DashboardTest extends TestCase
 
         Schema::create('leads', function (Blueprint $table) {
             $table->id();
+            $table->string('contact_key')->nullable();
             $table->unsignedBigInteger('assigned_user_id')->nullable();
             $table->string('owner_resolution')->default('manual');
             $table->unsignedBigInteger('source_branch_id')->nullable();

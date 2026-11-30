@@ -64,23 +64,33 @@ class LeadImportService
             })
             ->all();
         $summary = ['enriched' => 0, 'inserted' => 0, 'skipped' => 0, 'resurfaced' => 0, 'unassigned' => 0, 'awaiting_account' => 0, 'needs_review' => 0, 'missing_dates' => 0];
+        $lastPhoneRow = [];
+        foreach ($rows as $index => $row) {
+            $key = $this->contactKey((string) ($row['contact_raw'] ?? ''));
+            if (str_starts_with($key, 'phone:')) {
+                $lastPhoneRow[$key] = $index;
+            }
+        }
 
-        DB::transaction(function () use ($rows, $actorId, $spreadsheetId, $sourceBranchId, $sourceBranch, $branchOwner, $known, $csByName, $refreshKnownSourceData, &$summary): void {
-            foreach ($rows as $row) {
+        DB::transaction(function () use ($rows, $actorId, $spreadsheetId, $sourceBranchId, $sourceBranch, $branchOwner, $known, $csByName, $refreshKnownSourceData, $lastPhoneRow, &$summary): void {
+            foreach ($rows as $index => $row) {
                 $contact = trim((string) ($row['contact_raw'] ?? ''));
                 if ($contact === '') {
                     continue;
                 }
 
-                $key = $this->contactKey($contact);
-                $sourceHash = $spreadsheetId ? $this->sourceHash($spreadsheetId, $row, $key) : null;
+                $contactKey = $this->contactKey($contact);
+                $nameOnly = ! str_starts_with($contactKey, 'phone:');
+                $key = $nameOnly ? 'name-source:'.hash('sha256', json_encode([$spreadsheetId, $sourceBranchId, $row['source_tab'] ?? null, $row['source_date_raw'] ?? null, $row['source_row_no'] ?? null, $contactKey], JSON_THROW_ON_ERROR)) : $contactKey;
+                $isLatest = ! isset($lastPhoneRow[$contactKey]) || $lastPhoneRow[$contactKey] === $index;
+                $sourceHash = $spreadsheetId ? $this->sourceHash($spreadsheetId, $row, $contactKey) : null;
                 $sourceOccurrenceLeadId = $sourceHash
                     ? DB::table('lead_source_occurrences')->where('source_hash', $sourceHash)->value('lead_id')
                     : null;
                 if ($sourceOccurrenceLeadId !== null) {
                     $sourceOccurrenceLeadId = (int) $sourceOccurrenceLeadId;
                 }
-                if ($sourceOccurrenceLeadId === null && $spreadsheetId && $sourceHash && ($row['source_tab'] ?? null)) {
+                if (! $nameOnly && $sourceOccurrenceLeadId === null && $spreadsheetId && $sourceHash && ($row['source_tab'] ?? null)) {
                     $sourceOccurrenceLeadId = $this->sourceOccurrenceLeadIdForMovedRow($spreadsheetId, $row, $contact);
                     if ($sourceOccurrenceLeadId !== null) {
                         $this->recordSourceOccurrence($sourceOccurrenceLeadId, $spreadsheetId, $sourceBranchId, $row, $sourceHash);
@@ -93,7 +103,7 @@ class LeadImportService
 
                         continue;
                     }
-                    if ($this->refreshSourceData((int) $sourceOccurrenceLeadId, $row)) {
+                    if ($isLatest && $this->refreshSourceData((int) $sourceOccurrenceLeadId, $row)) {
                         $summary['enriched']++;
                         DB::table('lead_activity')->insert([
                             'lead_id' => $sourceOccurrenceLeadId,
@@ -109,8 +119,13 @@ class LeadImportService
                     continue;
                 }
 
+                if ($nameOnly && DB::table('leads')->where('contact_key', $key)->exists()) {
+                    $summary['skipped']++;
+                    continue;
+                }
+
                 $knownLead = null;
-                foreach ($this->contactKeys($contact) as $candidate) {
+                foreach ($nameOnly ? [$key] : $this->contactKeys($contact) as $candidate) {
                     if (isset($known[$candidate])) {
                         $knownLead = $known[$candidate];
 
@@ -123,9 +138,10 @@ class LeadImportService
                         $isCrossBranch = $sourceBranchId
                             && $knownLead['source_branch_id']
                             && $knownLead['source_branch_id'] !== $sourceBranchId;
-                        $sourceDataUpdated = ! $isCrossBranch
-                            && $refreshKnownSourceData
-                            && $this->refreshSourceData($leadId, $row);
+                        $sourceDataUpdated = ! $isCrossBranch && $isLatest && $this->refreshSourceData(
+                            $leadId,
+                            $refreshKnownSourceData ? $row : ['imported_previous_keterangan' => $row['imported_previous_keterangan'] ?? null],
+                        );
                         $this->recordSourceOccurrence($leadId, $spreadsheetId, $sourceBranchId, $row, $sourceHash);
                         if ($isCrossBranch) {
                             DB::table('leads')->where('id', $leadId)->update([
@@ -139,7 +155,7 @@ class LeadImportService
                             'actor_id' => $actorId,
                             'action' => $isCrossBranch
                                 ? 'Konflik sumber cabang'
-                                : ($sourceDataUpdated ? 'Data sumber diperbarui dari spreadsheet pengganti' : 'Lead muncul kembali dari Google Sheets'),
+                                : ($sourceDataUpdated ? ($refreshKnownSourceData ? 'Data sumber diperbarui dari spreadsheet pengganti' : 'Data sumber diperbarui dari Google Sheets') : 'Lead muncul kembali dari Google Sheets'),
                             'detail' => $isCrossBranch
                                 ? "Nomor ini sudah berasal dari {$knownLead['source_branch_name']}; kemunculan dari {$sourceBranch->name} tidak memindahkan CS pemilik."
                                 : "Sumber: tab {$row['source_tab']} ({$row['source_date_raw']}). Data kerja CS tidak diubah.",
@@ -172,7 +188,7 @@ class LeadImportService
                     'assigned_user_id' => $owner,
                     'owner_resolution' => $ownerResolution,
                     'source_branch_id' => $sourceBranchId,
-                    'import_fingerprint' => hash('sha256', json_encode($row, JSON_THROW_ON_ERROR)),
+                    'import_fingerprint' => hash('sha256', json_encode($nameOnly ? [$key, $row] : $row, JSON_THROW_ON_ERROR)),
                     'contact_key' => $key,
                     'source_row_no' => $row['source_row_no'] ?? null,
                     'source_date_raw' => $row['source_date_raw'] ?? null,
@@ -182,6 +198,7 @@ class LeadImportService
                     'phone' => $match[1] ?? null,
                     'respond_time' => $row['respond_time'] ?? null,
                     'imported_cs_name' => $row['imported_cs_name'] ?? null,
+                    'imported_previous_keterangan' => $row['imported_previous_keterangan'] ?? null,
                     'imported_keterangan' => $row['imported_keterangan'] ?? null,
                     'raw_kebutuhan' => $row['raw_kebutuhan'] ?? null,
                     'greeting' => $row['greeting'] ?? null,
@@ -212,7 +229,7 @@ class LeadImportService
                 if ($spreadsheetId && $sourceHash) {
                     $this->recordSourceOccurrence($leadId, $spreadsheetId, $sourceBranchId, $row, $sourceHash);
                 }
-                foreach ($this->contactKeys($contact) as $candidate) {
+                foreach ($nameOnly ? [$key] : $this->contactKeys($contact) as $candidate) {
                     $known[$candidate] = [
                         'id' => $leadId,
                         'source_branch_id' => $sourceBranchId,
@@ -223,7 +240,7 @@ class LeadImportService
                 $summary['inserted']++;
                 $summary['unassigned'] += $owner ? 0 : 1;
                 $summary['awaiting_account'] += $ownerResolution === 'awaiting_account' ? 1 : 0;
-                $summary['needs_review'] += $classification ? 0 : 1;
+                $summary['needs_review'] += $nameOnly || ! $classification ? 1 : 0;
                 $summary['missing_dates'] += $leadCreatedOn ? 0 : 1;
             }
         });
@@ -235,10 +252,11 @@ class LeadImportService
      * @param  list<array<string, string|null>>  $rows
      * @return array{rows: int, matching: int, new: int, updates: int, conflicts: int}
      */
-    public function preview(array $rows, int $sourceBranchId): array
+    public function preview(array $rows, int $sourceBranchId, ?string $spreadsheetId = null): array
     {
         $known = $this->knownContacts($rows);
         $summary = ['rows' => 0, 'matching' => 0, 'new' => 0, 'updates' => 0, 'conflicts' => 0];
+        $seenPhones = [];
 
         foreach ($rows as $row) {
             $contact = trim((string) ($row['contact_raw'] ?? ''));
@@ -246,6 +264,19 @@ class LeadImportService
                 continue;
             }
             $summary['rows']++;
+            $key = $this->contactKey($contact);
+            if (! str_starts_with($key, 'phone:')) {
+                $sourceHash = $spreadsheetId ? $this->sourceHash($spreadsheetId, $row, $key) : null;
+                $exists = $sourceHash && DB::table('lead_source_occurrences')->where('source_hash', $sourceHash)->exists();
+                $summary[$exists ? 'matching' : 'new']++;
+                continue;
+            }
+            if (str_starts_with($key, 'phone:')) {
+                if (isset($seenPhones[$key])) {
+                    continue;
+                }
+                $seenPhones[$key] = true;
+            }
 
             $knownLead = null;
             foreach ($this->contactKeys($contact) as $candidate) {
@@ -287,6 +318,10 @@ class LeadImportService
         $reappearedArchived = [];
         foreach ($rows as $row) {
             $contact = trim((string) ($row['contact_raw'] ?? ''));
+            if (! str_starts_with($this->contactKey($contact), 'phone:')) {
+                $ambiguous[$this->contactKey($contact)] = ['contact' => $contact, 'tab' => (string) ($row['source_tab'] ?? ''), 'reason' => 'Kontak tanpa nomor perlu ditinjau secara manual.'];
+                continue;
+            }
             $lead = null;
             $matches = [];
             foreach ($this->contactKeys($contact) as $key) {
@@ -334,14 +369,14 @@ class LeadImportService
         $review = [...array_values($conflicts), ...array_values($ambiguous)];
         $missingCount = 0;
         $archiveCandidates = [];
-        $missing = DB::table('leads')->where('source_branch_id', $branchId)->whereNull('archived_at')->orderBy('id')->get(['id', 'contact_raw', 'import_fingerprint', 'archived_at', 'source_conflict_at', 'revision']);
+        $missing = DB::table('leads')->where('source_branch_id', $branchId)->whereNull('archived_at')->orderBy('id')->get(['id', 'contact_raw', 'contact_key', 'import_fingerprint', 'archived_at', 'source_conflict_at', 'revision']);
         $origins = DB::table('lead_activity')->whereIn('lead_id', $missing->pluck('id'))->whereIn('action', ['Lead dibuat manual', 'Diimpor dari tab harian', 'Diimpor dari CSV/XLSX'])->get(['lead_id', 'action'])->groupBy('lead_id');
         foreach ($missing as $lead) {
             if (! isset($seen[(int) $lead->id])) {
                 $missingCount++;
                 $review[] = ['contact' => (string) $lead->contact_raw, 'tab' => '', 'reason' => 'Lead tidak ditemukan di spreadsheet aktif; periksa sumber historis.'];
                 $actions = $origins->get($lead->id, collect())->pluck('action')->all();
-                if (! in_array('Lead dibuat manual', $actions, true) && ($lead->import_fingerprint !== null || in_array('Diimpor dari tab harian', $actions, true) || in_array('Diimpor dari CSV/XLSX', $actions, true)) && $lead->source_conflict_at === null) {
+                if (str_starts_with((string) $lead->contact_key, 'phone:') && ! in_array('Lead dibuat manual', $actions, true) && ($lead->import_fingerprint !== null || in_array('Diimpor dari tab harian', $actions, true) || in_array('Diimpor dari CSV/XLSX', $actions, true)) && $lead->source_conflict_at === null) {
                     $archiveCandidates[] = ['lead_id' => (int) $lead->id, 'contact' => (string) $lead->contact_raw, 'revision' => (int) $lead->revision];
                 }
             }
@@ -486,7 +521,7 @@ class LeadImportService
             ->get([
                 'l.id', 'l.contact_key', 'l.source_branch_id', 'l.source_conflict_at', 'l.archived_at', 'b.name as source_branch_name',
                 'l.source_date_raw', 'l.lead_created_on', 'l.revision', 'l.respond_time', 'l.imported_cs_name',
-                'l.imported_keterangan', 'l.raw_kebutuhan', 'l.greeting', 'l.chat_time',
+                'l.imported_previous_keterangan', 'l.imported_keterangan', 'l.raw_kebutuhan', 'l.greeting', 'l.chat_time',
                 'l.source_description', 'l.campaign_description', 'l.imported_definition',
             ]) as $lead) {
             $known[(string) $lead->contact_key] = [
@@ -501,6 +536,7 @@ class LeadImportService
                 'respond_time' => $lead->respond_time,
                 'imported_cs_name' => $lead->imported_cs_name,
                 'imported_keterangan' => $lead->imported_keterangan,
+                'imported_previous_keterangan' => $lead->imported_previous_keterangan,
                 'raw_kebutuhan' => $lead->raw_kebutuhan,
                 'greeting' => $lead->greeting,
                 'chat_time' => $lead->chat_time,
@@ -552,7 +588,7 @@ class LeadImportService
     private function refreshSourceData(int $leadId, array $row): bool
     {
         $lead = (array) DB::table('leads')->where('id', $leadId)->first([
-            'source_date_raw', 'lead_created_on', 'respond_time', 'imported_cs_name', 'imported_keterangan',
+            'source_date_raw', 'lead_created_on', 'respond_time', 'imported_cs_name', 'imported_previous_keterangan', 'imported_keterangan',
             'raw_kebutuhan', 'greeting', 'chat_time', 'source_description', 'campaign_description', 'imported_definition',
         ]);
         if (! $lead) {
@@ -577,7 +613,7 @@ class LeadImportService
     {
         $updates = [];
         foreach ([
-            'respond_time', 'imported_keterangan', 'raw_kebutuhan',
+            'respond_time', 'imported_previous_keterangan', 'imported_keterangan', 'raw_kebutuhan',
             'greeting', 'source_description', 'campaign_description',
         ] as $field) {
             $value = $row[$field] ?? null;

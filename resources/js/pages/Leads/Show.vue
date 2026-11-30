@@ -542,12 +542,23 @@ function destroyLead() {
 
         <section class="mt-10 border-t border-kgj-line pt-6">
             <h2 class="text-lg font-semibold">Data dari import</h2>
+            <p
+                v-if="String(lead.contact_key || '').startsWith('name-source:')"
+                class="mt-3 text-sm font-semibold text-kgj-gold-deep"
+            >
+                Perlu review: lead ini diimpor tanpa nomor. Periksa identitas
+                pelanggan.
+            </p>
             <dl class="mt-4 grid gap-x-8 gap-y-4 text-sm md:grid-cols-2">
                 <div
                     v-for="item in [
                         {
                             label: 'Tanggal sumber',
                             value: lead.source_date_raw,
+                        },
+                        {
+                            label: 'Keterangan sebelumnya',
+                            value: lead.imported_previous_keterangan,
                         },
                         {
                             label: 'Keterangan awal',

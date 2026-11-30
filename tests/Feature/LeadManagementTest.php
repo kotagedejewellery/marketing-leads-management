@@ -72,6 +72,7 @@ class LeadManagementTest extends TestCase
             $table->string('phone')->nullable();
             $table->string('respond_time')->nullable();
             $table->string('imported_cs_name')->nullable();
+            $table->text('imported_previous_keterangan')->nullable();
             $table->text('imported_keterangan')->nullable();
             $table->text('raw_kebutuhan')->nullable();
             $table->text('greeting')->nullable();
@@ -767,6 +768,25 @@ class LeadManagementTest extends TestCase
         $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6285177775555', 'source_date_raw' => '2026-11-02']);
         $this->assertDatabaseHas('lead_activity', ['action' => 'Diimpor dari tab harian', 'detail' => 'Sumber: tab 1 (2026-11-01). Nama CS sumber kosong; ditugaskan sementara ke CS Yogyakarta (Yogyakarta).']);
         $this->assertDatabaseMissing('leads', ['contact_key' => 'phone:6285177776666']);
+        @unlink($path);
+    }
+
+    public function test_daily_xlsx_preserves_previous_note_from_neighbor_table(): void
+    {
+        $admin = $this->user('admin');
+        $branchId = \DB::table('branches')->insertGetId(['name' => 'Yogyakarta']);
+        $cs = $this->user('cs', ['branch_id' => $branchId, 'name' => 'CS Yogyakarta']);
+        \DB::table('branches')->where('id', $branchId)->update(['default_import_user_id' => $cs->id]);
+        $path = tempnam(sys_get_temp_dir(), 'daily-previous-').'.xlsx';
+        $writer = new Writer;
+        $writer->openToFile($path);
+        $writer->getCurrentSheet()->setName('1');
+        $writer->addRow(Row::fromValues(['', '1 November 2026']));
+        $writer->addRow(Row::fromValues(['No', 'Nama/Nomor', 'Respond Time', 'Nama CS', 'Keterangan', 'Kebutuhan', 'Greeting', 'Waktu Chat', 'Keterangan Sumber', 'Keterangan Campaign', 'Definisi Leads', '', 'No', 'Nama/Nomor', 'Nama CS', 'Keterangan Sebelumnya', 'Keterangan', 'Kebutuhan', 'Greeting', 'Waktu Chat', 'Keterangan Sumber', 'Keterangan Campaign', 'Definisi Leads']));
+        $writer->addRow(Row::fromValues(['1', '081234567890', '0', '', 'Tanya', 'Cincin', 'Halo', '10.30', 'Iklan', 'Bio', 'Warm', '', '1', '081234567891', '', 'Tanya sebelumnya', 'Closing', 'Cincin', 'Halo', '', 'Teman', 'Bio', 'Hot']));
+        $writer->close();
+        $this->actingAs($admin)->post('/leads/import', ['csv_file' => new UploadedFile($path, 'November 2026.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true), 'import_mode' => 'daily_tabs', 'branch_id' => $branchId])->assertRedirect('/leads');
+        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6281234567891', 'imported_previous_keterangan' => 'Tanya sebelumnya']);
         @unlink($path);
     }
 
@@ -1490,6 +1510,21 @@ class LeadManagementTest extends TestCase
         $this->assertSame(1, \DB::table('leads')->count());
     }
 
+    public function test_replacement_preview_identifies_the_spreadsheet_period(): void
+    {
+        $branchId = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->twice()->andReturn('token');
+        $sync->shouldReceive('readBranch')->twice()->andReturn(
+            ['rows' => [], 'missing_source_fields' => 0, 'errors' => [], 'spreadsheet_title' => 'Desember 2026'],
+            ['rows' => [], 'missing_source_fields' => 0, 'errors' => [], 'spreadsheet_title' => 'Data cabang'],
+        );
+
+        $this->assertSame('2026-12', $sync->previewReplacement($branchId, 'sheet')['period']);
+        $this->assertNull($sync->previewReplacement($branchId, 'sheet')['period']);
+    }
+
     public function test_reconciliation_reports_missing_leads_and_protects_older_dates(): void
     {
         $branchId = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
@@ -1805,6 +1840,7 @@ class LeadManagementTest extends TestCase
         \DB::table('leads')->where('id', $leadId)->update(['keterangan' => 'Catatan follow-up CS', 'current_stage' => 'asked']);
 
         $row['greeting'] = 'Halo, saya ingin konsultasi cincin.';
+        $row['imported_previous_keterangan'] = 'Tanya sebelumnya';
         $row['raw_kebutuhan'] = 'Cincin nikah';
         $summary = app(LeadImportService::class)->import([$row], null, 'sheet-utama');
 
@@ -1812,11 +1848,60 @@ class LeadManagementTest extends TestCase
         $this->assertDatabaseHas('leads', [
             'id' => $leadId,
             'greeting' => 'Halo, saya ingin konsultasi cincin.',
+            'imported_previous_keterangan' => 'Tanya sebelumnya',
             'raw_kebutuhan' => 'Cincin nikah',
             'keterangan' => 'Catatan follow-up CS',
             'current_stage' => 'asked',
         ]);
         $this->assertDatabaseHas('lead_activity', ['lead_id' => $leadId, 'action' => 'Data sumber diperbarui dari Google Sheets']);
+    }
+
+    public function test_previous_source_note_updates_existing_lead_without_changing_cs_work(): void
+    {
+        $row = ['source_row_no' => '1', 'source_date_raw' => '1 November 2026', 'source_tab' => '1', 'contact_raw' => '081234567890', 'imported_keterangan' => 'Tanya'];
+        $importer = app(LeadImportService::class);
+        $importer->import([$row], null, 'sheet');
+        \DB::table('leads')->where('contact_key', 'phone:6281234567890')->update(['keterangan' => 'Catatan CS']);
+        $row['source_row_no'] = '1 (kolom 13)';
+        $row['imported_previous_keterangan'] = 'Tanya sebelumnya';
+        $importer->import([$row], null, 'sheet');
+        $importer->import([$row], null, 'sheet');
+
+        $this->assertDatabaseCount('leads', 1);
+        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6281234567890', 'imported_previous_keterangan' => 'Tanya sebelumnya', 'keterangan' => 'Catatan CS']);
+    }
+
+    public function test_same_name_without_phone_creates_separate_reviewable_leads_and_resync_is_idempotent(): void
+    {
+        $first = ['source_row_no' => '1', 'source_date_raw' => '2026-11-01', 'source_tab' => '1', 'contact_raw' => 'Nama Sama'];
+        $second = [...$first, 'source_row_no' => '2'];
+        $importer = app(LeadImportService::class);
+        $importer->import([$first, $second], null, 'sheet');
+        $importer->import([$first, $second], null, 'sheet');
+        $this->assertDatabaseCount('leads', 2);
+        $this->assertSame(2, \DB::table('leads')->where('contact_key', 'like', 'name-source:%')->count());
+    }
+
+    public function test_duplicate_phone_rows_do_not_repeat_source_updates_on_resync(): void
+    {
+        $first = ['source_row_no' => '1', 'source_date_raw' => '2026-11-01', 'source_tab' => '1', 'contact_raw' => '081234567890', 'imported_keterangan' => 'Tanya'];
+        $second = [...$first, 'source_row_no' => '1 (kolom 13)', 'imported_keterangan' => 'Closing'];
+        $importer = app(LeadImportService::class);
+        $importer->import([$first, $second], null, 'sheet');
+        $activityCount = \DB::table('lead_activity')->count();
+        $importer->import([$first, $second], null, 'sheet');
+        $this->assertDatabaseCount('leads', 1);
+        $this->assertSame($activityCount, \DB::table('lead_activity')->count());
+        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6281234567890', 'imported_keterangan' => 'Closing']);
+    }
+
+    public function test_replacement_preview_counts_duplicate_phone_as_one_new_lead(): void
+    {
+        $branchId = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $row = ['source_row_no' => '1', 'source_date_raw' => '2026-11-01', 'source_tab' => '1', 'contact_raw' => '081234567890'];
+        $preview = app(LeadImportService::class)->preview([$row, [...$row, 'contact_raw' => '+6281234567890']], $branchId, 'sheet');
+        $this->assertSame(2, $preview['rows']);
+        $this->assertSame(1, $preview['new']);
     }
 
     public function test_replacing_a_branch_sheet_refreshes_matching_source_data_without_touching_cs_work(): void

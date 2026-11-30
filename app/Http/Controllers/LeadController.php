@@ -856,6 +856,7 @@ class LeadController extends Controller
             'nama/nomor' => 'contact_raw',
             'respond time' => 'respond_time',
             'nama cs' => 'imported_cs_name',
+            'keterangan sebelumnya' => 'imported_previous_keterangan',
             'keterangan' => 'imported_keterangan',
             'kebutuhan' => 'raw_kebutuhan',
             'greeting' => 'greeting',
@@ -878,7 +879,7 @@ class LeadController extends Controller
     private function normalizeImportRow(array $row, array $headerMap): array
     {
         $normalized = array_fill_keys([
-            'source_row_no', 'source_date_raw', 'source_tab', 'contact_raw', 'respond_time', 'imported_cs_name', 'imported_keterangan', 'raw_kebutuhan', 'greeting', 'chat_time', 'source_description', 'campaign_description', 'imported_definition',
+            'source_row_no', 'source_date_raw', 'source_tab', 'contact_raw', 'respond_time', 'imported_cs_name', 'imported_previous_keterangan', 'imported_keterangan', 'raw_kebutuhan', 'greeting', 'chat_time', 'source_description', 'campaign_description', 'imported_definition',
         ], null);
         foreach ($headerMap as $header => $field) {
             $normalized[$field] = trim((string) ($row[$header] ?? '')) ?: null;
@@ -957,7 +958,7 @@ class LeadController extends Controller
     {
         $reader = new XlsxReader;
         $reader->open($path);
-        $headers = ['No', 'Nama/Nomor', 'Respond Time', 'Nama CS', 'Keterangan', 'Kebutuhan', 'Greeting', 'Waktu Chat', 'Keterangan Sumber', 'Keterangan Campaign', 'Definisi Leads', 'Tanggal sumber', 'Tab sumber'];
+        $headers = ['No', 'Nama/Nomor', 'Respond Time', 'Nama CS', 'Keterangan Sebelumnya', 'Keterangan', 'Kebutuhan', 'Greeting', 'Waktu Chat', 'Keterangan Sumber', 'Keterangan Campaign', 'Definisi Leads', 'Tanggal sumber', 'Tab sumber'];
         $tabs = [];
         $formulaDates = [];
         $foundDailyTab = false;
@@ -1012,7 +1013,7 @@ class LeadController extends Controller
 
         $rows = array_map(static fn (array $row): array => [
             $row['source_row_no'], $row['contact_raw'], $row['respond_time'], $row['imported_cs_name'],
-            $row['imported_keterangan'], $row['raw_kebutuhan'], $row['greeting'], $row['chat_time'],
+            $row['imported_previous_keterangan'], $row['imported_keterangan'], $row['raw_kebutuhan'], $row['greeting'], $row['chat_time'],
             $row['source_description'], $row['campaign_description'], $row['imported_definition'],
             $row['source_date_raw'], $row['source_tab'],
         ], $parsed['rows']);

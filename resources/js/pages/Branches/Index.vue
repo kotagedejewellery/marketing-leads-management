@@ -56,6 +56,7 @@ type Branch = {
 type SourcePreview = {
     branch_id: number;
     spreadsheet_id: string;
+    period: string | null;
     rows: number;
     matching: number;
     new: number;
@@ -1207,6 +1208,14 @@ const syncBranch = (branch: Branch) =>
                 >
                     <p class="font-semibold text-kgj-ink sm:col-span-2">
                         Dampak spreadsheet yang diperiksa
+                    </p>
+                    <p class="sm:col-span-2" v-if="sourcePreview.period">
+                        Periode terdeteksi: {{ sourcePreview.period }}
+                    </p>
+                    <p v-else class="text-kgj-gold-deep sm:col-span-2">
+                        Periode tidak dapat dikenali. Cantumkan satu bulan dan
+                        tahun pada judul spreadsheet, misalnya Desember 2026,
+                        agar tanggal lead tercatat.
                     </p>
                     <p>
                         <span class="block text-xs text-kgj-muted"

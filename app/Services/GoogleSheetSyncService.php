@@ -54,7 +54,8 @@ class GoogleSheetSyncService
             $sourceData = $this->readBranch($this->googleClient(), $spreadsheetId);
 
             return [
-                ...$this->leadImporter->preview($sourceData['rows'], $branchId),
+                ...$this->leadImporter->preview($sourceData['rows'], $branchId, $spreadsheetId),
+                'period' => substr(LeadSourceDate::fromDailyTab('1', $sourceData['spreadsheet_title'] ?? '') ?? '', 0, 7) ?: null,
                 'missing_source_fields' => $sourceData['missing_source_fields'],
                 'failed_tabs' => count($sourceData['errors']),
             ];
@@ -128,7 +129,7 @@ class GoogleSheetSyncService
             throw new RuntimeException($this->failureMessage($exception), previous: $exception);
         }
 
-        return ['spreadsheet_id' => $spreadsheetId, 'spreadsheet_title' => $sourceData['spreadsheet_title'] ?? '', 'source_rows' => count($sourceData['rows']), 'source_comparison' => $this->leadImporter->preview($sourceData['rows'], $branchId), ...$this->leadImporter->previewReconciliation($sourceData['rows'], $branchId), 'failed_tabs' => count($sourceData['errors']), 'coverage_errors' => $sourceData['coverage_errors'] ?? []];
+        return ['spreadsheet_id' => $spreadsheetId, 'spreadsheet_title' => $sourceData['spreadsheet_title'] ?? '', 'source_rows' => count($sourceData['rows']), 'source_comparison' => $this->leadImporter->preview($sourceData['rows'], $branchId, $spreadsheetId), ...$this->leadImporter->previewReconciliation($sourceData['rows'], $branchId), 'failed_tabs' => count($sourceData['errors']), 'coverage_errors' => $sourceData['coverage_errors'] ?? []];
     }
 
     /** @return array{enriched: int, inserted: int, skipped: int, resurfaced: int, unassigned: int, awaiting_account: int, needs_review: int, missing_dates: int, chat_time_review: int, missing_source_fields: int, failed: int, partial: int} */

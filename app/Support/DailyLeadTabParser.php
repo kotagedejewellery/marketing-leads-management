@@ -12,6 +12,7 @@ final class DailyLeadTabParser
         'nama nomor' => 'contact_raw',
         'respond time' => 'respond_time',
         'nama cs' => 'imported_cs_name',
+        'keterangan sebelumnya' => 'imported_previous_keterangan',
         'keterangan' => 'imported_keterangan',
         'kebutuhan' => 'raw_kebutuhan',
         'greeting' => 'greeting',
@@ -51,12 +52,12 @@ final class DailyLeadTabParser
 
     /**
      * @param  array<int, mixed>  $values
-     * @return array{rows: list<array<string, string|null>>, missing_source_fields: int}
+     * @return array{rows: list<array<string, string|null>>, missing_source_fields: int, errors: list<string>}
      */
-    public function parse(string $tab, array $values): array
+    public function parse(string $tab, array $values, bool $includeNeighbors = true): array
     {
         if ($this->isEmpty($values)) {
-            return ['rows' => [], 'missing_source_fields' => 0];
+            return ['rows' => [], 'missing_source_fields' => 0, 'errors' => []];
         }
 
         $sourceDateRow = $values[1] ?? [];
@@ -65,6 +66,7 @@ final class DailyLeadTabParser
         $block = null;
         $rows = [];
         $missingSourceFields = 0;
+        $errors = [];
 
         foreach ($values as $index => $valueRow) {
             $cells = is_array($valueRow) ? $valueRow : [];
@@ -81,7 +83,7 @@ final class DailyLeadTabParser
                     if ($label !== null && ! ctype_digit($label)) {
                         $block = $label;
                     }
-                } elseif (count($candidateHeaders) === count(self::FIELDS)) {
+                } elseif (count(array_diff(array_values(self::FIELDS), array_values($candidateHeaders), ['imported_previous_keterangan'])) === 0) {
                     $headers = $candidateHeaders;
                 }
 
@@ -109,7 +111,7 @@ final class DailyLeadTabParser
             }
 
             $row = array_fill_keys([
-                'source_row_no', 'source_date_raw', 'source_tab', 'contact_raw', 'respond_time', 'imported_cs_name', 'imported_keterangan', 'raw_kebutuhan', 'greeting', 'chat_time', 'source_description', 'campaign_description', 'imported_definition',
+                'source_row_no', 'source_date_raw', 'source_tab', 'contact_raw', 'respond_time', 'imported_cs_name', 'imported_previous_keterangan', 'imported_keterangan', 'raw_kebutuhan', 'greeting', 'chat_time', 'source_description', 'campaign_description', 'imported_definition',
             ], null);
             $sequence = null;
             foreach ($headers as $column => $field) {
@@ -133,7 +135,54 @@ final class DailyLeadTabParser
             throw new RuntimeException("Struktur lead utama pada tab {$tab} belum sesuai.");
         }
 
-        return ['rows' => $rows, 'missing_source_fields' => $missingSourceFields];
+        if ($includeNeighbors) {
+            $columns = [];
+            foreach ($values as $cells) {
+                if (! is_array($cells)) {
+                    continue;
+                }
+                foreach ($cells as $column => $cell) {
+                    if ($this->headerKey($cell) !== 'no' || $this->headerKey($cells[$column + 1] ?? '') !== 'nama nomor') {
+                        continue;
+                    }
+                    $nextColumn = count($cells);
+                    for ($next = $column + 2; $next < count($cells); $next++) {
+                        if ($this->headerKey($cells[$next] ?? '') === 'no' && $this->headerKey($cells[$next + 1] ?? '') === 'nama nomor') {
+                            $nextColumn = $next;
+                            break;
+                        }
+                    }
+                    $neighbor = array_slice($cells, $column, $nextColumn - $column);
+                    if (in_array('keterangan sebelumnya', array_map($this->headerKey(...), $neighbor), true)) {
+                        $columns[$column] = max($columns[$column] ?? 0, $nextColumn - $column);
+                    }
+                }
+            }
+            foreach ($columns as $column => $width) {
+                $neighborRows = [];
+                foreach ($values as $cells) {
+                    $cells = is_array($cells) ? array_slice($cells, $column, $width) : [];
+                    if ($this->headerKey($cells[0] ?? '') === 'no' && $this->headerKey($cells[1] ?? '') === 'nama nomor') {
+                        $cells[$width] = 'Respond Time';
+                    }
+                    $neighborRows[] = $cells;
+                }
+                try {
+                    $neighbor = $this->parse($tab, $neighborRows, false);
+                } catch (RuntimeException $exception) {
+                    $errors[] = $exception->getMessage();
+                    continue;
+                }
+                foreach ($neighbor['rows'] as $row) {
+                    $row['source_row_no'] .= ' (kolom '.($column + 1).')';
+                    $row['source_date_raw'] = $sourceDate;
+                    $rows[] = $row;
+                }
+                $missingSourceFields += $neighbor['missing_source_fields'] - count($neighbor['rows']);
+            }
+        }
+
+        return ['rows' => $rows, 'missing_source_fields' => $missingSourceFields, 'errors' => $errors];
     }
 
     /**
@@ -156,6 +205,7 @@ final class DailyLeadTabParser
             }
             $rows = [...$rows, ...$parsed['rows']];
             $missingSourceFields += $parsed['missing_source_fields'];
+            $errors = [...$errors, ...$parsed['errors']];
         }
 
         return ['rows' => $rows, 'missing_source_fields' => $missingSourceFields, 'errors' => $errors];
@@ -182,7 +232,7 @@ final class DailyLeadTabParser
     /** @param array<int, string> $headers */
     private function ensureCompleteHeaders(array $headers, string $tab, int $row): void
     {
-        $missing = array_values(array_diff(array_values(self::FIELDS), array_values($headers)));
+        $missing = array_values(array_diff(array_values(self::FIELDS), array_values($headers), ['imported_previous_keterangan']));
         if ($missing !== []) {
             $labels = array_map(fn (string $field): string => self::FIELD_LABELS[$field], $missing);
 

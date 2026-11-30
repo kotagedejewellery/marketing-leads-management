@@ -78,6 +78,7 @@
             "@php artisan wayfinder:generate",
             "npm run check",
             "npm run types:check",
+            "node --experimental-strip-types --test tests/lead-period.test.mjs",
             "@test"
         ],
         "types:check": [

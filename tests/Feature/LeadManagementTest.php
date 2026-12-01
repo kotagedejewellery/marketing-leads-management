@@ -292,7 +292,7 @@ class LeadManagementTest extends TestCase
         $plan = $sync->previewReconciliation($branchId);
         $this->assertNotEmpty($plan['coverage_errors']);
         try {
-            $sync->archiveMissing($branchId, $admin->id, hash('sha256', json_encode($plan, JSON_THROW_ON_ERROR)));
+            $sync->archiveMissing($branchId, $admin->id, hash('sha256', json_encode($plan, JSON_THROW_ON_ERROR)), [(int) ($plan['archive_candidates'][0]['lead_id'] ?? 0)]);
             $this->fail('Sumber yang terpotong tidak boleh mengarsipkan lead.');
         } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('Buat pratinjau baru', $exception->getMessage());
@@ -1865,13 +1865,46 @@ class LeadManagementTest extends TestCase
         $this->app->instance(GoogleSheetSyncService::class, $sync);
         $this->actingAs($cs)->post("/branches/{$branchId}/archive-missing-leads")->assertForbidden();
         $this->actingAs($admin)->post("/branches/{$branchId}/preview-reconciliation")->assertRedirect();
-        $this->actingAs($admin)->post("/branches/{$branchId}/archive-missing-leads", ['backup_confirmed' => true, 'period_confirmed' => true])->assertSessionHasErrors('source_coverage_confirmed');
-        $this->actingAs($admin)->post("/branches/{$branchId}/archive-missing-leads", ['backup_confirmed' => true, 'period_confirmed' => true, 'source_coverage_confirmed' => true])->assertRedirect();
         $id = (int) \DB::table('leads')->where('contact_key', 'phone:6281234567891')->value('id');
+        $this->actingAs($admin)->post("/branches/{$branchId}/archive-missing-leads", ['backup_confirmed' => true, 'period_confirmed' => true, 'lead_ids' => [$id]])->assertSessionHasErrors('source_coverage_confirmed');
+        $this->actingAs($admin)->post("/branches/{$branchId}/archive-missing-leads", ['backup_confirmed' => true, 'period_confirmed' => true, 'source_coverage_confirmed' => true, 'lead_ids' => [$id], 'month' => '2026-11'])->assertRedirect();
         $this->assertNotNull(\DB::table('leads')->where('id', $id)->value('archived_at'));
         $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6281234567892', 'archived_at' => null]);
         $this->actingAs($admin)->patch("/leads/{$id}/restore")->assertRedirect();
         $this->assertDatabaseHas('leads', ['id' => $id, 'archived_at' => null]);
+    }
+
+    public function test_reconciliation_archives_only_selected_leads_in_the_requested_month(): void
+    {
+        $admin = $this->user('admin');
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'sheet']);
+        $this->user('cs', ['branch_id' => $branch, 'name' => 'Dilla']);
+        $row = ['source_tab' => '1', 'source_row_no' => '1', 'source_date_raw' => '2026-11-01', 'contact_raw' => '081234567890', 'imported_cs_name' => 'Dilla'];
+        $november = [...$row, 'source_row_no' => '2', 'contact_raw' => '081234567891'];
+        $december = [...$row, 'source_row_no' => '3', 'contact_raw' => '081234567892', 'source_date_raw' => '2026-12-01'];
+        app(LeadImportService::class)->import([$row, $november, $december], null, 'sheet', $branch);
+        $novemberId = (int) \DB::table('leads')->where('contact_key', 'phone:6281234567891')->value('id');
+        $decemberId = (int) \DB::table('leads')->where('contact_key', 'phone:6281234567892')->value('id');
+        \DB::table('lead_activity')->insert(['lead_id' => $novemberId, 'actor_id' => $admin->id, 'action' => 'Diimpor dari CSV/XLSX', 'created_at' => now()]);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->times(4)->andReturn('token');
+        $sync->shouldReceive('readBranch')->times(4)->andReturn(['rows' => [$row], 'missing_source_fields' => 0, 'errors' => [], 'spreadsheet_title' => 'November 2026']);
+        $this->app->instance(GoogleSheetSyncService::class, $sync);
+        $this->actingAs($admin)->post("/branches/{$branch}/preview-reconciliation")->assertRedirect();
+        $preview = session('reconciliation_preview');
+        $this->assertSame('2026-11', $preview['source_period']);
+        $this->assertSame('Lead pernah diimpor dari CSV/XLSX.', collect($preview['archive_candidates'])->firstWhere('lead_id', $novemberId)['archive_reason']);
+        $this->assertSame('2026-12-01', collect($preview['archive_candidates'])->firstWhere('lead_id', $decemberId)['lead_created_on']);
+        $this->assertSame('Tanggal awal lead di luar bulan spreadsheet aktif.', collect($preview['archive_candidates'])->firstWhere('lead_id', $decemberId)['archive_reason']);
+        $confirm = ['backup_confirmed' => true, 'period_confirmed' => true, 'source_coverage_confirmed' => true, 'month' => '2026-11'];
+        $this->actingAs($admin)->post("/branches/{$branch}/archive-missing-leads", $confirm)->assertSessionHasErrors('lead_ids');
+        $this->actingAs($admin)->post("/branches/{$branch}/archive-missing-leads", [...$confirm, 'lead_ids' => [$decemberId]])->assertRedirect();
+        $this->assertDatabaseHas('leads', ['id' => $decemberId, 'archived_at' => null]);
+        $this->actingAs($admin)->post("/branches/{$branch}/preview-reconciliation")->assertRedirect();
+        $this->actingAs($admin)->post("/branches/{$branch}/archive-missing-leads", [...$confirm, 'lead_ids' => [$novemberId]])->assertRedirect();
+        $this->assertNotNull(\DB::table('leads')->where('id', $novemberId)->value('archived_at'));
+        $this->assertDatabaseHas('leads', ['id' => $decemberId, 'archived_at' => null]);
     }
 
     public function test_archive_missing_refuses_empty_or_failed_source(): void
@@ -1889,7 +1922,7 @@ class LeadManagementTest extends TestCase
         foreach ([0, 1] as $case) {
             $plan = $sync->previewReconciliation($branchId);
             try {
-                $sync->archiveMissing($branchId, $admin->id, hash('sha256', json_encode($plan, JSON_THROW_ON_ERROR)));
+                $sync->archiveMissing($branchId, $admin->id, hash('sha256', json_encode($plan, JSON_THROW_ON_ERROR)), [(int) ($plan['archive_candidates'][0]['lead_id'] ?? 0)]);
                 $this->fail('Sumber kosong atau tidak lengkap harus ditolak.');
             } catch (\RuntimeException $exception) {
                 $this->assertStringContainsString('Buat pratinjau baru', $exception->getMessage());
@@ -1914,7 +1947,7 @@ class LeadManagementTest extends TestCase
         $plan = $sync->previewReconciliation($branchId);
         $sourceRows = [$row];
         try {
-            $sync->archiveMissing($branchId, $admin->id, hash('sha256', json_encode($plan, JSON_THROW_ON_ERROR)));
+            $sync->archiveMissing($branchId, $admin->id, hash('sha256', json_encode($plan, JSON_THROW_ON_ERROR)), [(int) ($plan['archive_candidates'][0]['lead_id'] ?? 0)]);
             $this->fail('Pratinjau sumber yang berubah harus ditolak.');
         } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('Buat pratinjau baru', $exception->getMessage());

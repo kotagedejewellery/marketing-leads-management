@@ -42,7 +42,7 @@ Jika pengarsipan tertahan karena tab atau kelompok data hilang, buka **Periksa d
 
 ### Memeriksa data historis
 
-Pada cabang yang terhubung, pilih **Lainnya → Periksa data historis** untuk melihat kecocokan, kemungkinan koreksi, konflik, dan lead yang tidak ditemukan pada spreadsheet aktif. Periksa cadangan serta periode sumber sebelum mengonfirmasi koreksi. Mengarsipkan kandidat yang tidak ditemukan adalah tindakan terpisah dan memerlukan konfirmasi cakupan sumber; spreadsheet satu bulan belum tentu memuat lead dari bulan sebelumnya.
+Pada cabang yang terhubung, pilih **Lainnya → Periksa data historis**. Filter berdasarkan bulan tanggal pertama lead, lalu periksa alasan dan pilih lead yang ingin diarsipkan, maksimal 100 sekaligus. Gunakan **Semua bulan** untuk melihat lead tanpa tanggal. Periksa cadangan dan cakupan sumber sebelum mengonfirmasi; spreadsheet satu bulan belum tentu memuat lead bulan sebelumnya.
 
 ## Impor berkas
 

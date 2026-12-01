@@ -556,13 +556,13 @@ class DashboardController extends Controller
 
     public function archiveMissingBranchLeads(Request $request, GoogleSheetSyncService $sync, int $branch): RedirectResponse
     {
-        $request->validate(['backup_confirmed' => ['accepted'], 'period_confirmed' => ['accepted'], 'source_coverage_confirmed' => ['accepted']]);
+        $data = $request->validate(['backup_confirmed' => ['accepted'], 'period_confirmed' => ['accepted'], 'source_coverage_confirmed' => ['accepted'], 'lead_ids' => ['required', 'array', 'min:1', 'max:100'], 'lead_ids.*' => ['required', 'integer', 'distinct'], 'month' => ['nullable', 'date_format:Y-m']]);
         $preview = $request->session()->get('reconciliation_preview');
         if (! is_array($preview) || ($preview['branch_id'] ?? null) !== $branch || ! is_string($preview['hash'] ?? null)) {
             throw ValidationException::withMessages(['reconciliation' => 'Buat pratinjau baru sebelum mengarsipkan lead.']);
         }
         try {
-            $archived = $sync->archiveMissing($branch, (int) $request->user()->id, $preview['hash']);
+            $archived = $sync->archiveMissing($branch, (int) $request->user()->id, $preview['hash'], array_values(array_map('intval', $data['lead_ids'])), $data['month'] ?? null);
         } catch (\RuntimeException $exception) {
             $request->session()->forget('reconciliation_preview');
             Inertia::flash('toast', ['type' => 'error', 'message' => $exception->getMessage()]);

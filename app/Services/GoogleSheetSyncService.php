@@ -64,7 +64,7 @@ class GoogleSheetSyncService
         }
     }
 
-    /** @return array{spreadsheet_id: string, spreadsheet_title: string, source_rows: int, source_fingerprint: string, source_comparison: array{rows: int, matching: int, new: int, updates: int, conflicts: int}, changes: list<array{lead_id: int, contact: string, tab: string, old_date: string|null, old_source_date: string|null, old_revision: int, new_date: string, old_cs: string|null, new_cs: string|null, old_chat_time: string|null, new_chat_time: string|null}>, matched: int, conflicts: int, uncertain: int, missing: int, archive_candidates: list<array{lead_id: int, contact: string, revision: int}>, reappeared_archived: list<array{lead_id: int, contact: string, tab: string}>, coverage_errors: list<string>, chat_time_review: int, review: list<array{contact: string, tab: string, reason: string}>, failed_tabs: int} */
+    /** @return array{spreadsheet_id: string, spreadsheet_title: string, source_period: string|null, source_rows: int, source_fingerprint: string, source_comparison: array{rows: int, matching: int, new: int, updates: int, conflicts: int}, changes: list<array{lead_id: int, contact: string, tab: string, old_date: string|null, old_source_date: string|null, old_revision: int, new_date: string, old_cs: string|null, new_cs: string|null, old_chat_time: string|null, new_chat_time: string|null}>, matched: int, conflicts: int, uncertain: int, missing: int, archive_candidates: list<array{lead_id: int, contact: string, revision: int, lead_created_on: string|null, archive_reason: string}>, reappeared_archived: list<array{lead_id: int, contact: string, tab: string}>, coverage_errors: list<string>, chat_time_review: int, review: list<array{contact: string, tab: string, reason: string}>, failed_tabs: int} */
     public function previewReconciliation(int $branchId): array
     {
         $lock = Cache::lock(self::LOCK_NAME, self::LOCK_SECONDS);
@@ -97,7 +97,8 @@ class GoogleSheetSyncService
         }
     }
 
-    public function archiveMissing(int $branchId, int $actorId, string $expectedHash): int
+    /** @param list<int> $selectedLeadIds */
+    public function archiveMissing(int $branchId, int $actorId, string $expectedHash, array $selectedLeadIds, ?string $month = null): int
     {
         $lock = Cache::lock(self::LOCK_NAME, self::LOCK_SECONDS);
         if (! $lock->get()) {
@@ -105,18 +106,23 @@ class GoogleSheetSyncService
         }
         try {
             $plan = $this->reconciliationPlan($branchId);
-            if ($plan['failed_tabs'] > 0 || $plan['coverage_errors'] !== [] || $plan['source_rows'] === 0 || $plan['archive_candidates'] === []
+            if ($plan['failed_tabs'] > 0 || $plan['coverage_errors'] !== [] || $plan['source_rows'] === 0 || $selectedLeadIds === []
                 || ! hash_equals($expectedHash, hash('sha256', json_encode($plan, JSON_THROW_ON_ERROR)))) {
                 throw new RuntimeException('Sumber atau data lead berubah, tidak ada data sumber, atau ada tab gagal dibaca. Buat pratinjau baru.');
             }
 
-            return $this->leadImporter->archiveMissing($plan['archive_candidates'], $branchId, $actorId);
+            $selected = array_values(array_filter($plan['archive_candidates'], fn (array $candidate): bool => in_array($candidate['lead_id'], $selectedLeadIds, true) && ($month === null || ($candidate['lead_created_on'] !== null && substr($candidate['lead_created_on'], 0, 7) === $month))));
+            if (count($selected) !== count($selectedLeadIds)) {
+                throw new RuntimeException('Lead pilihan tidak lagi termasuk dalam pratinjau. Buat pratinjau baru.');
+            }
+
+            return $this->leadImporter->archiveMissing($selected, $branchId, $actorId);
         } finally {
             $lock->release();
         }
     }
 
-    /** @return array{spreadsheet_id: string, spreadsheet_title: string, source_rows: int, source_fingerprint: string, source_comparison: array{rows: int, matching: int, new: int, updates: int, conflicts: int}, changes: list<array{lead_id: int, contact: string, tab: string, old_date: string|null, old_source_date: string|null, old_revision: int, new_date: string, old_cs: string|null, new_cs: string|null, old_chat_time: string|null, new_chat_time: string|null}>, matched: int, conflicts: int, uncertain: int, missing: int, archive_candidates: list<array{lead_id: int, contact: string, revision: int}>, reappeared_archived: list<array{lead_id: int, contact: string, tab: string}>, coverage_errors: list<string>, chat_time_review: int, review: list<array{contact: string, tab: string, reason: string}>, failed_tabs: int} */
+    /** @return array{spreadsheet_id: string, spreadsheet_title: string, source_period: string|null, source_rows: int, source_fingerprint: string, source_comparison: array{rows: int, matching: int, new: int, updates: int, conflicts: int}, changes: list<array{lead_id: int, contact: string, tab: string, old_date: string|null, old_source_date: string|null, old_revision: int, new_date: string, old_cs: string|null, new_cs: string|null, old_chat_time: string|null, new_chat_time: string|null}>, matched: int, conflicts: int, uncertain: int, missing: int, archive_candidates: list<array{lead_id: int, contact: string, revision: int, lead_created_on: string|null, archive_reason: string}>, reappeared_archived: list<array{lead_id: int, contact: string, tab: string}>, coverage_errors: list<string>, chat_time_review: int, review: list<array{contact: string, tab: string, reason: string}>, failed_tabs: int} */
     private function reconciliationPlan(int $branchId): array
     {
         $spreadsheetId = DB::table('branches')->where('id', $branchId)->value('google_spreadsheet_id');
@@ -129,7 +135,50 @@ class GoogleSheetSyncService
             throw new RuntimeException($this->failureMessage($exception), previous: $exception);
         }
 
-        return ['spreadsheet_id' => $spreadsheetId, 'spreadsheet_title' => $sourceData['spreadsheet_title'] ?? '', 'source_rows' => count($sourceData['rows']), 'source_fingerprint' => hash('sha256', json_encode($sourceData, JSON_THROW_ON_ERROR)), 'source_comparison' => $this->leadImporter->preview($sourceData['rows'], $branchId, $spreadsheetId), ...$this->leadImporter->previewReconciliation($sourceData['rows'], $branchId), 'failed_tabs' => count($sourceData['errors']), 'coverage_errors' => $sourceData['coverage_errors'] ?? []];
+        $reconciliation = $this->leadImporter->previewReconciliation($sourceData['rows'], $branchId);
+        $reconciliation['archive_candidates'] = $this->explainArchiveCandidates($reconciliation['archive_candidates'], $branchId, $spreadsheetId, $sourceData['spreadsheet_title'] ?? '');
+
+        $sourceDate = LeadSourceDate::fromDailyTab('1', $sourceData['spreadsheet_title'] ?? '');
+
+        return ['spreadsheet_id' => $spreadsheetId, 'spreadsheet_title' => $sourceData['spreadsheet_title'] ?? '', 'source_period' => $sourceDate === null ? null : substr($sourceDate, 0, 7), 'source_rows' => count($sourceData['rows']), 'source_fingerprint' => hash('sha256', json_encode($sourceData, JSON_THROW_ON_ERROR)), 'source_comparison' => $this->leadImporter->preview($sourceData['rows'], $branchId, $spreadsheetId), ...$reconciliation, 'failed_tabs' => count($sourceData['errors']), 'coverage_errors' => $sourceData['coverage_errors'] ?? []];
+    }
+
+    /**
+     * @param  list<array{lead_id: int, contact: string, revision: int, lead_created_on: string|null}>  $candidates
+     * @return list<array{lead_id: int, contact: string, revision: int, lead_created_on: string|null, archive_reason: string}>
+     */
+    private function explainArchiveCandidates(array $candidates, int $branchId, string $spreadsheetId, string $title): array
+    {
+        $ids = array_column($candidates, 'lead_id');
+        $origins = DB::table('lead_sheet_origins')->whereIn('lead_id', $ids)->get(['lead_id', 'spreadsheet_id', 'source_branch_id'])->keyBy('lead_id');
+        $occurrences = DB::table('lead_source_occurrences')->whereIn('lead_id', $ids)->get(['lead_id', 'spreadsheet_id', 'source_branch_id'])->groupBy('lead_id');
+        $fileImports = DB::table('lead_activity')->whereIn('lead_id', $ids)->where('action', 'Diimpor dari CSV/XLSX')->pluck('lead_id')->all();
+        $snapshot = DB::table('sheet_presence_snapshots')->where('branch_id', $branchId)->where('spreadsheet_id', $spreadsheetId)->value('snapshot');
+        $state = is_string($snapshot) ? json_decode($snapshot, true) : [];
+        $period = LeadSourceDate::fromDailyTab('1', $title);
+        $syncError = (string) DB::table('branches')->where('id', $branchId)->value('google_sheets_sync_error');
+        foreach ($candidates as &$candidate) {
+            $id = $candidate['lead_id'];
+            $origin = $origins->get($id);
+            $otherSource = $occurrences->get($id, collect())->contains(fn ($occurrence): bool => $occurrence->spreadsheet_id !== $spreadsheetId || $occurrence->source_branch_id === null || (int) $occurrence->source_branch_id !== $branchId);
+            $presence = $state['leads'][$id] ?? null;
+            $candidate['archive_reason'] = match (true) {
+                str_contains($syncError, 'Pengarsipan otomatis ditahan') => 'Pengarsipan otomatis ditahan; periksa cakupan sumber.',
+                $period === null => 'Periode spreadsheet belum dapat dipastikan.',
+                $candidate['lead_created_on'] === null => 'Tanggal awal lead belum tercatat.',
+                substr($candidate['lead_created_on'], 0, 7) !== substr($period, 0, 7) => 'Tanggal awal lead di luar bulan spreadsheet aktif.',
+                $otherSource => 'Lead pernah tercatat pada sumber lain.',
+                in_array($id, $fileImports) => 'Lead pernah diimpor dari CSV/XLSX.',
+                ! $origin || $origin->spreadsheet_id !== $spreadsheetId || (int) $origin->source_branch_id !== $branchId => 'Asal impor awal belum dapat dipastikan.',
+                (bool) ($presence['manual_override'] ?? false) => 'Lead dipulihkan manual oleh Admin.',
+                $presence === null => 'Lead belum dipantau pada sumber aktif.',
+                ($presence['misses'] ?? 0) < 2 => 'Menunggu dua sinkronisasi lengkap.',
+                default => 'Periksa riwayat dan sumber sebelum mengarsipkan.',
+            };
+        }
+        unset($candidate);
+
+        return $candidates;
     }
 
     public function acceptCoverage(int $branchId, int $actorId, string $expectedHash): void

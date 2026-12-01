@@ -307,7 +307,7 @@ class LeadImportService
 
     /**
      * @param  list<array<string, string|null>>  $rows
-     * @return array{changes: list<array{lead_id: int, contact: string, tab: string, old_date: string|null, old_source_date: string|null, old_revision: int, new_date: string, old_cs: string|null, new_cs: string|null, old_chat_time: string|null, new_chat_time: string|null}>, matched: int, conflicts: int, uncertain: int, missing: int, archive_candidates: list<array{lead_id: int, contact: string, revision: int}>, reappeared_archived: list<array{lead_id: int, contact: string, tab: string}>, chat_time_review: int, review: list<array{contact: string, tab: string, reason: string}>}
+     * @return array{changes: list<array{lead_id: int, contact: string, tab: string, old_date: string|null, old_source_date: string|null, old_revision: int, new_date: string, old_cs: string|null, new_cs: string|null, old_chat_time: string|null, new_chat_time: string|null}>, matched: int, conflicts: int, uncertain: int, missing: int, archive_candidates: list<array{lead_id: int, contact: string, revision: int, lead_created_on: string|null}>, reappeared_archived: list<array{lead_id: int, contact: string, tab: string}>, chat_time_review: int, review: list<array{contact: string, tab: string, reason: string}>}
      */
     public function previewReconciliation(array $rows, int $branchId): array
     {
@@ -371,15 +371,15 @@ class LeadImportService
         $review = [...array_values($conflicts), ...array_values($ambiguous)];
         $missingCount = 0;
         $archiveCandidates = [];
-        $missing = DB::table('leads')->where('source_branch_id', $branchId)->whereNull('archived_at')->orderBy('id')->get(['id', 'contact_raw', 'contact_key', 'import_fingerprint', 'archived_at', 'source_conflict_at', 'revision']);
+        $missing = DB::table('leads')->where('source_branch_id', $branchId)->whereNull('archived_at')->orderBy('id')->get(['id', 'contact_raw', 'contact_key', 'import_fingerprint', 'archived_at', 'source_conflict_at', 'revision', 'lead_created_on']);
         $origins = DB::table('lead_activity')->whereIn('lead_id', $missing->pluck('id'))->whereIn('action', ['Lead dibuat manual', 'Diimpor dari tab harian', 'Diimpor dari CSV/XLSX'])->get(['lead_id', 'action'])->groupBy('lead_id');
         foreach ($missing as $lead) {
             if (! isset($seen[(int) $lead->id])) {
                 $missingCount++;
-                $review[] = ['contact' => (string) $lead->contact_raw, 'tab' => '', 'reason' => 'Lead tidak ditemukan di spreadsheet aktif; periksa sumber historis.'];
+                $review[] = ['lead_id' => (int) $lead->id, 'lead_created_on' => $lead->lead_created_on, 'contact' => (string) $lead->contact_raw, 'tab' => '', 'reason' => 'Lead tidak ditemukan di spreadsheet aktif; periksa sumber historis.'];
                 $actions = $origins->get($lead->id, collect())->pluck('action')->all();
                 if (str_starts_with((string) $lead->contact_key, 'phone:') && ! in_array('Lead dibuat manual', $actions, true) && ($lead->import_fingerprint !== null || in_array('Diimpor dari tab harian', $actions, true) || in_array('Diimpor dari CSV/XLSX', $actions, true)) && $lead->source_conflict_at === null) {
-                    $archiveCandidates[] = ['lead_id' => (int) $lead->id, 'contact' => (string) $lead->contact_raw, 'revision' => (int) $lead->revision];
+                    $archiveCandidates[] = ['lead_id' => (int) $lead->id, 'contact' => (string) $lead->contact_raw, 'revision' => (int) $lead->revision, 'lead_created_on' => $lead->lead_created_on];
                 }
             }
         }

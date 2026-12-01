@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
     Dialog,
     DialogClose,
@@ -75,6 +75,7 @@ type ReconciliationPreview = {
     branch_id: number;
     spreadsheet_id: string;
     spreadsheet_title: string;
+    source_period: string | null;
     source_rows: number;
     source_comparison: {
         matching: number;
@@ -85,6 +86,8 @@ type ReconciliationPreview = {
         lead_id: number;
         contact: string;
         revision: number;
+        lead_created_on: string | null;
+        archive_reason: string;
     }[];
     reappeared_archived: { lead_id: number; contact: string; tab: string }[];
     coverage_errors: string[];
@@ -104,7 +107,12 @@ type ReconciliationPreview = {
     missing: number;
     failed_tabs: number;
     matched: number;
-    review: { contact: string; tab: string; reason: string }[];
+    review: {
+        contact: string;
+        tab: string;
+        reason: string;
+        lead_created_on?: string | null;
+    }[];
 };
 const props = defineProps<{
     branches: Branch[];
@@ -171,12 +179,36 @@ const reconciliationForm = useForm({
     backup_confirmed: false,
     period_confirmed: false,
     source_coverage_confirmed: false,
+    lead_ids: [] as number[],
+    month: '',
 });
 const reconciliationPreview = computed(() =>
     reconciliationBranch.value?.id === props.reconciliation_preview?.branch_id
         ? props.reconciliation_preview
         : null,
 );
+watch(reconciliationPreview, (preview) => {
+    if (preview) {
+        reconciliationForm.month = preview.source_period || '';
+        reconciliationForm.lead_ids = [];
+    }
+});
+const visibleCandidates = computed(() =>
+    (reconciliationPreview.value?.archive_candidates || []).filter(
+        (candidate) =>
+            !reconciliationForm.month ||
+            candidate.lead_created_on?.startsWith(reconciliationForm.month),
+    ),
+);
+const visibleReview = computed(() =>
+    (reconciliationPreview.value?.review || []).filter(
+        (item) =>
+            !reconciliationForm.month ||
+            !item.lead_created_on ||
+            item.lead_created_on?.startsWith(reconciliationForm.month),
+    ),
+);
+const changeReviewMonth = () => (reconciliationForm.lead_ids = []);
 const branchToDisconnect = ref<Branch | null>(null);
 const syncingBranchId = ref<number | null>(null);
 const sourceForm = useForm({ google_spreadsheet_id: '' });
@@ -1398,29 +1430,84 @@ const syncBranch = (branch: Branch) =>
                         ID sumber aktif:
                         {{ reconciliationPreview.spreadsheet_id }}
                     </p>
+                    <div class="flex flex-wrap items-end gap-3">
+                        <label
+                            class="text-sm font-semibold"
+                            for="reconciliation-month"
+                        >
+                            Bulan tanggal pertama lead
+                            <input
+                                id="reconciliation-month"
+                                v-model="reconciliationForm.month"
+                                class="kgj-input mt-1 block"
+                                type="month"
+                                @change="changeReviewMonth"
+                            />
+                        </label>
+                        <button
+                            class="kgj-button-secondary"
+                            type="button"
+                            @click="
+                                reconciliationForm.month = '';
+                                changeReviewMonth();
+                            "
+                        >
+                            Semua bulan
+                        </button>
+                        <p class="text-sm text-kgj-muted">
+                            Kosongkan bulan untuk melihat lead tanpa tanggal.
+                            Peringatan tanpa tanggal selalu ditampilkan.
+                        </p>
+                    </div>
                     <details
                         v-if="reconciliationPreview.archive_candidates.length"
+                        open
                         class="text-sm"
                     >
                         <summary
                             class="cursor-pointer font-semibold text-kgj-gold-deep"
                         >
-                            {{
-                                reconciliationPreview.archive_candidates.length
-                            }}
+                            {{ visibleCandidates.length }}
                             lead impor dapat diarsipkan
                         </summary>
                         <p class="mt-2 text-kgj-muted">
-                            Lead impor ini tidak ditemukan di spreadsheet aktif.
-                            Lead manual dan konflik cabang tidak disertakan;
-                            lead yang diarsipkan dapat dipulihkan.
+                            Pilih hanya lead yang telah diperiksa. Maksimal 100
+                            lead; data dan riwayat dapat dipulihkan.
                         </p>
                         <ul class="mt-2 max-h-48 overflow-y-auto">
                             <li
-                                v-for="candidate in reconciliationPreview.archive_candidates"
+                                v-for="candidate in visibleCandidates"
                                 :key="candidate.lead_id"
                             >
-                                {{ candidate.contact }}
+                                <label
+                                    class="flex min-h-11 items-start gap-2 py-2"
+                                >
+                                    <input
+                                        v-model="reconciliationForm.lead_ids"
+                                        type="checkbox"
+                                        :value="candidate.lead_id"
+                                        :disabled="
+                                            reconciliationForm.lead_ids
+                                                .length >= 100 &&
+                                            !reconciliationForm.lead_ids.includes(
+                                                candidate.lead_id,
+                                            )
+                                        "
+                                        class="mt-1"
+                                    />
+                                    <span
+                                        ><strong>{{
+                                            candidate.contact
+                                        }}</strong>
+                                        ·
+                                        {{
+                                            candidate.lead_created_on ||
+                                            'Tanggal belum tercatat'
+                                        }}<br /><span class="text-kgj-muted">{{
+                                            candidate.archive_reason
+                                        }}</span></span
+                                    >
+                                </label>
                             </li>
                         </ul>
                     </details>
@@ -1508,10 +1595,7 @@ const syncBranch = (branch: Branch) =>
                             </tbody>
                         </table>
                     </div>
-                    <details
-                        v-if="reconciliationPreview.review.length"
-                        class="text-sm"
-                    >
+                    <details v-if="visibleReview.length" class="text-sm">
                         <summary
                             class="cursor-pointer font-semibold text-kgj-gold-deep"
                         >
@@ -1519,12 +1603,15 @@ const syncBranch = (branch: Branch) =>
                         </summary>
                         <ul class="mt-2 max-h-48 space-y-2 overflow-y-auto">
                             <li
-                                v-for="(
-                                    item, index
-                                ) in reconciliationPreview.review"
+                                v-for="(item, index) in visibleReview"
                                 :key="index"
                             >
-                                {{ item.contact }} · Tab {{ item.tab || '—' }} —
+                                {{ item.contact }} ·
+                                {{
+                                    item.lead_created_on ||
+                                    'Tanggal tidak tersedia untuk pemeriksaan ini'
+                                }}
+                                · Tab {{ item.tab || '—' }} —
                                 {{ item.reason }}
                             </li>
                         </ul>
@@ -1651,6 +1738,7 @@ const syncBranch = (branch: Branch) =>
                         type="button"
                         :disabled="
                             reconciliationForm.processing ||
+                            !reconciliationForm.lead_ids.length ||
                             !reconciliationForm.backup_confirmed ||
                             !reconciliationForm.period_confirmed ||
                             !reconciliationForm.source_coverage_confirmed ||
@@ -1662,9 +1750,8 @@ const syncBranch = (branch: Branch) =>
                         "
                         @click="archiveMissing"
                     >
-                        Arsipkan
-                        {{ reconciliationPreview.archive_candidates.length }}
-                        lead impor
+                        Arsipkan {{ reconciliationForm.lead_ids.length }} lead
+                        terpilih
                     </button>
                     <button
                         class="kgj-button-primary"

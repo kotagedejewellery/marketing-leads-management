@@ -229,6 +229,7 @@ class LeadImportService
                 ]);
                 if ($spreadsheetId && $sourceHash) {
                     $this->recordSourceOccurrence($leadId, $spreadsheetId, $sourceBranchId, $row, $sourceHash);
+                    DB::table('lead_sheet_origins')->insert(['lead_id' => $leadId, 'spreadsheet_id' => $spreadsheetId, 'source_branch_id' => $sourceBranchId]);
                 }
                 foreach ($nameOnly ? [$key] : $this->contactKeys($contact) as $candidate) {
                     $known[$candidate] = [
@@ -500,6 +501,39 @@ class LeadImportService
 
             return count($changes);
         });
+    }
+
+    /**
+     * @param  list<array<string, string|null>>  $rows
+     * @return list<int>
+     */
+    public function sourceLeadIds(array $rows, int $branchId, string $spreadsheetId): array
+    {
+        $known = $this->knownContacts($rows);
+        $ids = [];
+        $nameHashes = [];
+        foreach ($rows as $row) {
+            $contact = (string) ($row['contact_raw'] ?? '');
+            if (! str_starts_with($this->contactKey($contact), 'phone:')) {
+                if ($contact !== '') {
+                    $nameHashes[] = $this->sourceHash($spreadsheetId, $row, $this->contactKey($contact));
+                }
+
+                continue;
+            }
+            foreach ($this->contactKeys($contact) as $key) {
+                $lead = $known[$key] ?? null;
+                if ($lead && $lead['source_branch_id'] === $branchId && $lead['source_conflict_at'] === null) {
+                    $ids[$lead['id']] = $lead['id'];
+                }
+            }
+        }
+
+        foreach (DB::table('lead_source_occurrences')->where('spreadsheet_id', $spreadsheetId)->where('source_branch_id', $branchId)->whereIn('source_hash', $nameHashes)->pluck('lead_id') as $leadId) {
+            $ids[(int) $leadId] = (int) $leadId;
+        }
+
+        return array_values($ids);
     }
 
     /**

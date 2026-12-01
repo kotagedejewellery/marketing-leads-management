@@ -26,6 +26,8 @@ type Branch = {
     google_spreadsheet_id: string | null;
     google_sheets_synced_at: string | null;
     google_sheets_sync_error: string | null;
+    auto_archive_24h: number;
+    auto_restore_24h: number;
     last_sync: {
         status: 'success' | 'partial' | 'failed';
         completed_at: string | null;
@@ -36,6 +38,10 @@ type Branch = {
             chat_time_review?: number;
             failed_tabs?: number;
             missing_source_fields?: number;
+            auto_archived?: number;
+            auto_restored?: number;
+            review_missing?: number;
+            archive_held?: boolean;
         } | null;
         error: string | null;
     } | null;
@@ -221,7 +227,7 @@ const syncSummary = (branch: Branch) => {
     const summary = branch.last_sync?.summary;
     if (!summary) return '';
 
-    const detail = `${summary.inserted || 0} lead baru · ${summary.enriched || 0} data diperbarui${summary.awaiting_account ? ` · ${summary.awaiting_account} menunggu akun CS` : ''}${summary.chat_time_review ? ` · ${summary.chat_time_review} waktu chat perlu diperiksa di Periksa data historis` : ''}${summary.missing_source_fields ? ` · ${summary.missing_source_fields} kolom sumber kosong` : ''}`;
+    const detail = `${summary.inserted || 0} lead baru · ${summary.enriched || 0} data diperbarui · 24 jam: ${branch.auto_archive_24h} diarsipkan otomatis, ${branch.auto_restore_24h} dipulihkan otomatis${summary.review_missing ? ` · ${summary.review_missing} lead hilang perlu diperiksa di Periksa data historis` : ''}${summary.awaiting_account ? ` · ${summary.awaiting_account} menunggu akun CS` : ''}${summary.chat_time_review ? ` · ${summary.chat_time_review} waktu chat perlu diperiksa di Periksa data historis` : ''}${summary.missing_source_fields ? ` · ${summary.missing_source_fields} kolom sumber kosong` : ''}`;
 
     return summary.failed_tabs
         ? `${detail} · ${summary.failed_tabs} tab perlu diperbaiki`
@@ -317,6 +323,16 @@ const archiveMissing = () => {
     if (!reconciliationBranch.value || !reconciliationPreview.value) return;
     reconciliationForm.post(
         `/branches/${reconciliationBranch.value.id}/archive-missing-leads`,
+        {
+            preserveScroll: true,
+            onSuccess: () => (reconciliationBranch.value = null),
+        },
+    );
+};
+const acceptCoverage = () => {
+    if (!reconciliationBranch.value || !reconciliationPreview.value) return;
+    reconciliationForm.post(
+        `/branches/${reconciliationBranch.value.id}/accept-sheet-coverage`,
         {
             preserveScroll: true,
             onSuccess: () => (reconciliationBranch.value = null),
@@ -1531,7 +1547,9 @@ const syncBranch = (branch: Branch) =>
                     <label
                         v-if="
                             reconciliationPreview.changes.length ||
-                            reconciliationPreview.archive_candidates.length
+                            reconciliationPreview.archive_candidates.length ||
+                            reconciliationBranch?.last_sync?.summary
+                                ?.archive_held
                         "
                         class="flex items-start gap-2 text-sm"
                     >
@@ -1551,7 +1569,11 @@ const syncBranch = (branch: Branch) =>
                         {{ reconciliationForm.errors.period_confirmed }}
                     </p>
                     <label
-                        v-if="reconciliationPreview.archive_candidates.length"
+                        v-if="
+                            reconciliationPreview.archive_candidates.length ||
+                            reconciliationBranch?.last_sync?.summary
+                                ?.archive_held
+                        "
                         class="flex items-start gap-2 text-sm"
                     >
                         <input
@@ -1561,9 +1583,20 @@ const syncBranch = (branch: Branch) =>
                             type="checkbox"
                             class="mt-1"
                         />
-                        Saya telah memastikan semua lead yang harus tetap aktif
-                        berada pada tab harian 1–31, dalam area A1:AZ5000.
+                        Saya telah memeriksa seluruh data yang seharusnya ada
+                        pada spreadsheet aktif dan tab harian 1–31.
                     </label>
+                    <p
+                        v-if="
+                            reconciliationBranch?.last_sync?.summary
+                                ?.archive_held
+                        "
+                        class="text-sm text-kgj-muted"
+                    >
+                        Setelah cakupan diterima, lead yang tidak ada dapat
+                        diarsipkan otomatis setelah dua sinkronisasi lengkap.
+                        Periksa data dan hasil pratinjau terlebih dahulu.
+                    </p>
                     <p
                         v-if="
                             reconciliationForm.errors.source_coverage_confirmed
@@ -1592,6 +1625,26 @@ const syncBranch = (branch: Branch) =>
                             Tutup
                         </button></DialogClose
                     >
+                    <button
+                        v-if="
+                            reconciliationBranch?.last_sync?.summary
+                                ?.archive_held
+                        "
+                        class="kgj-button-secondary"
+                        type="button"
+                        :disabled="
+                            reconciliationForm.processing ||
+                            !reconciliationForm.period_confirmed ||
+                            !reconciliationForm.source_coverage_confirmed ||
+                            Boolean(reconciliationPreview?.failed_tabs) ||
+                            Boolean(
+                                reconciliationPreview?.coverage_errors.length,
+                            )
+                        "
+                        @click="acceptCoverage"
+                    >
+                        Terima cakupan dan lanjutkan
+                    </button>
                     <button
                         v-if="reconciliationPreview?.archive_candidates.length"
                         class="kgj-button-secondary"

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Services\GoogleSheetSyncService;
 use App\Services\LeadImportService;
+use App\Services\SheetPresenceService;
 use App\Support\DailyLeadTabParser;
 use App\Support\LeadSourceDate;
 use Illuminate\Database\Schema\Blueprint;
@@ -151,6 +152,17 @@ class LeadManagementTest extends TestCase
             $table->timestamp('created_at')->nullable();
             $table->timestamp('completed_at')->nullable();
         });
+        Schema::create('sheet_presence_snapshots', function (Blueprint $table) {
+            $table->unsignedBigInteger('branch_id');
+            $table->string('spreadsheet_id');
+            $table->json('snapshot');
+            $table->primary(['branch_id', 'spreadsheet_id']);
+        });
+        Schema::create('lead_sheet_origins', function (Blueprint $table) {
+            $table->unsignedBigInteger('lead_id')->primary();
+            $table->string('spreadsheet_id');
+            $table->unsignedBigInteger('source_branch_id')->nullable();
+        });
     }
 
     public function test_google_sheet_sync_refuses_to_overlap_an_existing_sync(): void
@@ -286,6 +298,266 @@ class LeadManagementTest extends TestCase
             $this->assertStringContainsString('Buat pratinjau baru', $exception->getMessage());
         }
         $this->assertSame(0, \DB::table('leads')->whereNotNull('archived_at')->count());
+    }
+
+    public function test_sync_archives_missing_phone_after_two_complete_reads_and_restores_it(): void
+    {
+        $branchId = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'sheet']);
+        $cs = $this->user('cs', ['branch_id' => $branchId, 'name' => 'Dilla']);
+        \DB::table('branches')->where('id', $branchId)->update(['default_import_user_id' => $cs->id]);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $row = fn (string $contact, string $number) => ['source_row_no' => $number, 'source_date_raw' => '2026-12-01', 'source_tab' => '1', 'contact_raw' => $contact, 'imported_cs_name' => 'Dilla'];
+        $a = $row('081234567891', '1');
+        $b = $row('081234567892', '2');
+        $name = $row('Daus', '3');
+        $snapshot = fn (array $rows) => ['rows' => $rows, 'tabs' => ['1'], 'spreadsheet_title' => 'Desember 2026', 'missing_source_fields' => 0, 'errors' => [], 'coverage_errors' => []];
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->times(4)->andReturn('token');
+        $sync->shouldReceive('readBranch')->times(4)->andReturn($snapshot([$a, $b, $name]), $snapshot([$b]), $snapshot([$b]), $snapshot([$a, $b]));
+
+        $sync->sync(null, $branchId);
+        $sync->sync(null, $branchId);
+        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6281234567891', 'archived_at' => null]);
+        $summary = json_decode((string) \DB::table('lead_sync_runs')->where('branch_id', $branchId)->latest('id')->value('summary'), true);
+        $this->assertSame(1, $summary['review_missing']);
+        $sync->sync(null, $branchId);
+        $lead = \DB::table('leads')->where('contact_key', 'phone:6281234567891')->first();
+        $this->assertNotNull($lead->archived_at);
+        $this->assertDatabaseHas('leads', ['contact_raw' => 'Daus', 'archived_at' => null]);
+        $sync->sync(null, $branchId);
+        $this->assertDatabaseHas('leads', ['id' => $lead->id, 'archived_at' => null]);
+        $this->assertDatabaseHas('lead_activity', ['lead_id' => $lead->id, 'action' => 'Lead diarsipkan otomatis']);
+        $this->assertDatabaseHas('lead_activity', ['lead_id' => $lead->id, 'action' => 'Lead dipulihkan otomatis']);
+    }
+
+    public function test_sync_does_not_archive_after_incomplete_or_empty_reads(): void
+    {
+        $branchId = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'sheet']);
+        $cs = $this->user('cs', ['branch_id' => $branchId, 'name' => 'Dilla']);
+        \DB::table('branches')->where('id', $branchId)->update(['default_import_user_id' => $cs->id]);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $row = fn (string $contact, string $number) => ['source_row_no' => $number, 'source_date_raw' => '2026-12-01', 'source_tab' => '1', 'contact_raw' => $contact, 'imported_cs_name' => 'Dilla'];
+        $a = $row('081234567891', '1');
+        $b = $row('081234567892', '2');
+        $snapshot = fn (array $rows, array $errors = []) => ['rows' => $rows, 'tabs' => ['1'], 'spreadsheet_title' => 'Desember 2026', 'missing_source_fields' => 0, 'errors' => $errors, 'coverage_errors' => []];
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->times(6)->andReturn('token');
+        $sync->shouldReceive('readBranch')->times(6)->andReturn($snapshot([$a, $b]), $snapshot([$b]), $snapshot([$b], ['Tab gagal']), $snapshot([$b]), $snapshot([]), $snapshot([$b]));
+
+        for ($i = 0; $i < 6; $i++) {
+            $sync->sync(null, $branchId);
+        }
+        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6281234567891', 'archived_at' => null]);
+    }
+
+    public function test_sync_preserves_leads_with_another_source_or_manual_archive(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'sheet']);
+        $otherSource = \DB::table('leads')->insertGetId(['contact_key' => 'phone:6281234567891', 'contact_raw' => '081234567891', 'source_branch_id' => $branch, 'lead_created_on' => '2026-12-01']);
+        $manualArchive = \DB::table('leads')->insertGetId(['contact_key' => 'phone:6281234567892', 'contact_raw' => '081234567892', 'source_branch_id' => $branch, 'lead_created_on' => '2026-12-01']);
+        \DB::table('lead_source_occurrences')->insert(['lead_id' => $otherSource, 'source_branch_id' => $branch, 'spreadsheet_id' => 'older-sheet', 'source_tab' => '1', 'source_hash' => str_repeat('a', 64)]);
+        $presence = app(SheetPresenceService::class);
+        $presence->reconcile($branch, 'sheet', [$otherSource, $manualArchive], ['1' => 2], true, '2026-12-01');
+        \DB::table('leads')->where('id', $manualArchive)->update(['archived_at' => now()]);
+        \DB::table('lead_activity')->insert(['lead_id' => $manualArchive, 'action' => 'Lead diarsipkan', 'created_at' => now()]);
+        $presence->reconcile($branch, 'sheet', [$manualArchive], ['1' => 1], true, '2026-12-01');
+        $presence->reconcile($branch, 'sheet', [$manualArchive], ['1' => 1], true, '2026-12-01');
+        $this->assertDatabaseHas('leads', ['id' => $otherSource, 'archived_at' => null]);
+        $this->assertNotNull(\DB::table('leads')->where('id', $manualArchive)->value('archived_at'));
+        $presence->reconcile($branch, 'new-sheet', [$manualArchive], ['1' => 1], true, '2026-12-01');
+        $this->assertDatabaseHas('leads', ['id' => $otherSource, 'archived_at' => null]);
+    }
+
+    public function test_sync_preserves_older_leads_and_holds_archiving_when_a_tab_disappears(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'sheet']);
+        $older = \DB::table('leads')->insertGetId(['contact_key' => 'phone:6281234567891', 'source_branch_id' => $branch, 'lead_created_on' => '2026-11-01']);
+        $current = \DB::table('leads')->insertGetId(['contact_key' => 'phone:6281234567892', 'source_branch_id' => $branch, 'lead_created_on' => '2026-12-01']);
+        \DB::table('lead_sheet_origins')->insert(['lead_id' => $current, 'spreadsheet_id' => 'sheet', 'source_branch_id' => $branch]);
+        $presence = app(SheetPresenceService::class);
+        $presence->reconcile($branch, 'sheet', [$older, $current], ['1' => 1, '2' => 1], true, '2026-12-01');
+        $held = $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01');
+        $this->assertTrue($held['archive_held']);
+        $presence->reconcile($branch, 'sheet', [], ['1' => 1, '2' => 1], true, '2026-12-01');
+        $result = $presence->reconcile($branch, 'sheet', [], ['1' => 1, '2' => 1], true, '2026-12-01');
+        $this->assertSame(1, $result['review_missing']);
+        $this->assertDatabaseHas('leads', ['id' => $older, 'archived_at' => null]);
+        $this->assertNotNull(\DB::table('leads')->where('id', $current)->value('archived_at'));
+    }
+
+    public function test_sync_does_not_restore_a_lead_archived_manually_after_an_automatic_archive(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'sheet']);
+        $lead = \DB::table('leads')->insertGetId(['contact_key' => 'phone:6281234567891', 'source_branch_id' => $branch, 'lead_created_on' => '2026-12-01']);
+        \DB::table('lead_sheet_origins')->insert(['lead_id' => $lead, 'spreadsheet_id' => 'sheet', 'source_branch_id' => $branch]);
+        $presence = app(SheetPresenceService::class);
+        $presence->reconcile($branch, 'sheet', [$lead], ['1' => 2], true, '2026-12-01');
+        $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01');
+        $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01');
+        $this->assertNotNull(\DB::table('leads')->where('id', $lead)->value('archived_at'));
+        \DB::table('leads')->where('id', $lead)->update(['archived_at' => null]);
+        \DB::table('lead_activity')->insert(['lead_id' => $lead, 'action' => 'Lead dipulihkan', 'created_at' => now()]);
+        \DB::table('leads')->where('id', $lead)->update(['archived_at' => now()]);
+        \DB::table('lead_activity')->insert(['lead_id' => $lead, 'action' => 'Lead diarsipkan', 'created_at' => now()]);
+        $presence->reconcile($branch, 'sheet', [$lead], ['1' => 1], true, '2026-12-01');
+        $this->assertNotNull(\DB::table('leads')->where('id', $lead)->value('archived_at'));
+    }
+
+    public function test_sync_respects_manual_restore_while_missing_and_restores_from_a_new_sheet(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'sheet']);
+        $lead = \DB::table('leads')->insertGetId(['contact_key' => 'phone:6281234567891', 'source_branch_id' => $branch, 'lead_created_on' => '2026-12-01']);
+        \DB::table('lead_sheet_origins')->insert(['lead_id' => $lead, 'spreadsheet_id' => 'sheet', 'source_branch_id' => $branch]);
+        $presence = app(SheetPresenceService::class);
+        $presence->reconcile($branch, 'sheet', [$lead], ['1' => 2], true, '2026-12-01');
+        $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01');
+        $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01');
+        $this->assertNotNull(\DB::table('leads')->where('id', $lead)->value('archived_at'));
+        $presence->reconcile($branch, 'new-sheet', [$lead], ['1' => 1], true, '2027-01-01');
+        $this->assertDatabaseHas('leads', ['id' => $lead, 'archived_at' => null]);
+        \DB::table('lead_activity')->insert(['lead_id' => $lead, 'action' => 'Lead dipulihkan massal', 'created_at' => now()]);
+        $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01');
+        $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01');
+        $this->assertDatabaseHas('leads', ['id' => $lead, 'archived_at' => null]);
+    }
+
+    public function test_sync_keeps_ambiguous_file_origins_and_future_dates_active(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'sheet']);
+        $fileLead = \DB::table('leads')->insertGetId(['contact_key' => 'phone:6281234567891', 'source_branch_id' => $branch, 'lead_created_on' => '2026-12-01']);
+        $futureLead = \DB::table('leads')->insertGetId(['contact_key' => 'phone:6281234567892', 'source_branch_id' => $branch, 'lead_created_on' => '2027-01-01']);
+        \DB::table('lead_sheet_origins')->insert(['lead_id' => $futureLead, 'spreadsheet_id' => 'sheet', 'source_branch_id' => $branch]);
+        $presence = app(SheetPresenceService::class);
+        $presence->reconcile($branch, 'sheet', [$fileLead, $futureLead], ['1' => 3], true, '2026-12-01');
+        $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01');
+        $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01');
+        $this->assertDatabaseHas('leads', ['id' => $fileLead, 'archived_at' => null]);
+        $this->assertDatabaseHas('leads', ['id' => $futureLead, 'archived_at' => null]);
+    }
+
+    public function test_missing_block_holds_archiving_until_admin_accepts_coverage(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'sheet']);
+        $lead = \DB::table('leads')->insertGetId(['contact_key' => 'phone:6281234567891', 'source_branch_id' => $branch, 'lead_created_on' => '2026-12-01']);
+        \DB::table('lead_sheet_origins')->insert(['lead_id' => $lead, 'spreadsheet_id' => 'sheet', 'source_branch_id' => $branch]);
+        $presence = app(SheetPresenceService::class);
+        $presence->reconcile($branch, 'sheet', [$lead], ['1' => 2], true, '2026-12-01', ['1|kiri' => 1, '1|kanan' => 1]);
+        $result = $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01', ['1|kiri' => 1]);
+        $this->assertTrue($result['archive_held']);
+        $this->assertDatabaseHas('leads', ['id' => $lead, 'archived_at' => null]);
+        $presence->acceptCoverage($branch, 'sheet', ['1' => 1], ['1|kiri' => 1], 1);
+        $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01', ['1|kiri' => 1]);
+        $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01', ['1|kiri' => 1]);
+        $this->assertNotNull(\DB::table('leads')->where('id', $lead)->value('archived_at'));
+    }
+
+    public function test_confirmed_empty_sheet_resumes_after_two_reads(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'sheet']);
+        $lead = \DB::table('leads')->insertGetId(['contact_key' => 'phone:6281234567891', 'source_branch_id' => $branch, 'lead_created_on' => '2026-12-01']);
+        \DB::table('lead_sheet_origins')->insert(['lead_id' => $lead, 'spreadsheet_id' => 'sheet', 'source_branch_id' => $branch]);
+        $presence = app(SheetPresenceService::class);
+        $presence->reconcile($branch, 'sheet', [$lead], ['1' => 1], true, '2026-12-01');
+        $held = $presence->reconcile($branch, 'sheet', [], ['1' => 0], true, '2026-12-01');
+        $this->assertTrue($held['archive_held']);
+        $presence->acceptCoverage($branch, 'sheet', ['1' => 0], [], 1);
+        $presence->reconcile($branch, 'sheet', [], ['1' => 0], true, '2026-12-01');
+        $this->assertDatabaseHas('leads', ['id' => $lead, 'archived_at' => null]);
+        $presence->reconcile($branch, 'sheet', [], ['1' => 0], true, '2026-12-01');
+        $this->assertNotNull(\DB::table('leads')->where('id', $lead)->value('archived_at'));
+    }
+
+    public function test_sync_marks_missing_name_only_and_legacy_sheet_leads_for_review(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'sheet']);
+        $name = \DB::table('leads')->insertGetId(['contact_key' => 'name-source:daus', 'contact_raw' => 'Daus', 'source_branch_id' => $branch, 'lead_created_on' => '2026-12-01']);
+        $legacy = \DB::table('leads')->insertGetId(['contact_key' => 'phone:6281234567891', 'source_branch_id' => $branch, 'lead_created_on' => '2026-12-01']);
+        $presence = app(SheetPresenceService::class);
+        $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01');
+        foreach ([$name, $legacy] as $id) {
+            \DB::table('lead_source_occurrences')->insert(['lead_id' => $id, 'source_branch_id' => $branch, 'spreadsheet_id' => 'sheet', 'source_tab' => '1', 'source_hash' => hash('sha256', (string) $id)]);
+        }
+        $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01');
+        $result = $presence->reconcile($branch, 'sheet', [], ['1' => 1], true, '2026-12-01');
+        $this->assertSame(2, $result['review_missing']);
+        $this->assertDatabaseHas('leads', ['id' => $name, 'archived_at' => null]);
+        $this->assertDatabaseHas('leads', ['id' => $legacy, 'archived_at' => null]);
+    }
+
+    public function test_accepting_sheet_coverage_requires_admin_and_matching_preview(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'sheet']);
+        $cs = $this->user('cs', ['branch_id' => $branch]);
+        $this->actingAs($cs)->post("/branches/{$branch}/accept-sheet-coverage", [])->assertForbidden();
+        $this->actingAs($this->user('admin'))->post("/branches/{$branch}/accept-sheet-coverage", ['period_confirmed' => true, 'source_coverage_confirmed' => true])->assertSessionHasErrors('reconciliation');
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $data = ['rows' => [], 'tabs' => ['1'], 'spreadsheet_title' => 'Desember 2026', 'missing_source_fields' => 0, 'errors' => [], 'coverage_errors' => []];
+        $changed = [...$data, 'tabs' => ['1', '2']];
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->times(3)->andReturn('token');
+        $sync->shouldReceive('readBranch')->times(3)->andReturn($data, $data, $changed);
+        $plan = $sync->previewReconciliation($branch);
+        $hash = hash('sha256', json_encode($plan, JSON_THROW_ON_ERROR));
+        try {
+            $sync->acceptCoverage($branch, $cs->id, $hash);
+            $this->fail('The changed source must not be accepted.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('Sumber berubah', $exception->getMessage());
+        }
+        $this->assertDatabaseCount('sheet_presence_snapshots', 0);
+        $valid = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $valid->shouldReceive('accessToken')->times(3)->andReturn('token');
+        $valid->shouldReceive('readBranch')->times(3)->andReturn($data);
+        $plan = $valid->previewReconciliation($branch);
+        $valid->acceptCoverage($branch, $cs->id, hash('sha256', json_encode($plan, JSON_THROW_ON_ERROR)));
+        $state = json_decode((string) \DB::table('sheet_presence_snapshots')->value('snapshot'), true);
+        $this->assertTrue($state['empty_confirmed']);
+        $this->assertSame($cs->id, $state['coverage_confirmed_by']);
+    }
+
+    public function test_branch_page_shows_automatic_archive_counts_for_last_24_hours(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $lead = \DB::table('leads')->insertGetId(['source_branch_id' => $branch, 'contact_raw' => 'Rini']);
+        \DB::table('lead_activity')->insert([
+            ['lead_id' => $lead, 'action' => 'Lead diarsipkan otomatis', 'created_at' => now()],
+            ['lead_id' => $lead, 'action' => 'Lead dipulihkan otomatis', 'created_at' => now()],
+            ['lead_id' => $lead, 'action' => 'Lead diarsipkan otomatis', 'created_at' => now()->subHours(25)],
+        ]);
+        $this->actingAs($this->user('admin'))->get('/branches')->assertInertia(fn (Assert $page) => $page
+            ->where('branches.0.auto_archive_24h', 1)
+            ->where('branches.0.auto_restore_24h', 1));
+    }
+
+    public function test_sync_holds_when_the_right_table_header_becomes_unrecognizable(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'sheet']);
+        $this->user('cs', ['branch_id' => $branch, 'name' => 'Dilla']);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $primary = ['No', 'Nama/Nomor', 'Respond Time', 'Nama CS', 'Keterangan', 'Kebutuhan', 'Greeting', 'Waktu Chat', 'Keterangan Sumber', 'Keterangan Campaign', 'Definisi Leads'];
+        $neighbor = ['No', 'Nama/Nomor', 'Nama CS', 'Keterangan Sebelumnya', 'Keterangan', 'Kebutuhan', 'Greeting', 'Waktu Chat', 'Keterangan Sumber', 'Keterangan Campaign', 'Definisi Leads'];
+        $round = 0;
+        Http::fake(function (Request $request) use ($primary, $neighbor, &$round) {
+            if (str_contains($request->url(), 'fields=sheets.properties')) {
+                return Http::response(['properties' => ['title' => 'Desember 2026'], 'sheets' => [['properties' => ['title' => '1']]]]);
+            }
+            $header = $neighbor;
+            if ($round++ > 0) {
+                $header[3] = 'Catatan lama';
+            }
+
+            return Http::response(['valueRanges' => [[
+                'range' => "'1'!A1:AZ10",
+                'values' => [[], [], [...$primary, '', ...$header], ['1', '081234567891', '0', 'Dilla', '', '', '', '', '', '', '', '', '1', '081234567892', 'Dilla', '', '', '', '', '', '', '', '']],
+            ]]]);
+        });
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->times(3)->andReturn('token');
+        $sync->sync(null, $branch);
+        $sync->sync(null, $branch);
+        $sync->sync(null, $branch);
+        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6281234567892', 'archived_at' => null]);
+        $this->assertDatabaseHas('lead_sync_runs', ['branch_id' => $branch, 'status' => 'partial']);
     }
 
     public function test_google_sheet_sync_records_a_partial_branch_when_valid_daily_tabs_are_imported(): void

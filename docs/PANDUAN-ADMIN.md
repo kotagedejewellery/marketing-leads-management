@@ -1,0 +1,73 @@
+# Panduan Admin KGJ Leads
+
+Panduan ini membantu Admin mengelola sumber data, akun, lead, dan pemantauan. Gunakan akun Admin untuk membuka menu **Dashboard**, **Leads**, **Statistik**, **Cabang**, dan **Akun**. Akun CS menggunakan akses sesuai cabang sumbernya.
+
+## Memulai pekerjaan harian
+
+1. Buka **Dashboard** untuk melihat prioritas kerja dan lead terbaru. Gunakan **Buka leads** atau **Lihat laporan** untuk berpindah ke daftar atau statistik.
+2. Di **Leads**, gunakan pencarian nama/nomor, filter cabang, tahap, dan queue. Queue membantu menemukan lead yang menunggu akun CS, perlu kualifikasi, jatuh tempo, diambil alih CRM, atau memiliki nomor lintas cabang.
+3. Gunakan **Periode lead** untuk memilih semua lead, bulan ini, bulan sebelumnya, bulan tertentu, atau tanggal yang belum tercatat. Bulan menggunakan tanggal pertama lead tercatat; pelanggan lama yang kembali pada bulan lain tetap termasuk berdasarkan tanggal pertamanya.
+4. Buka detail lead untuk melihat **Data dari import** dan **Riwayat**, serta mengubah kebutuhan, budget, tindak lanjut, hasil akhir, keterangan, dan perjalanan lead bila diperlukan. Simpan perubahan di halaman detail.
+5. Untuk menambah lead manual, pilih **Tambah lead**, isi data yang diperlukan termasuk cabang sumber, lalu simpan. Untuk tindakan massal, pilih lead pada daftar; Admin dapat mengarsipkan pilihan atau menetapkan cabang untuk lead yang belum memiliki cabang sumber.
+
+## Mengelola cabang dan akun
+
+### Cabang
+
+1. Buka **Cabang**, isi nama cabang pada **Tambah cabang**, lalu simpan.
+2. Buat akun CS pada menu **Akun**, lalu pilih CS fallback impor pada pengaturan cabang bila diperlukan. Fallback dipakai untuk lead baru yang nama CS sumbernya kosong. Jika setiap lead memiliki nama CS sumber, sinkronisasi dapat berjalan tanpa fallback.
+3. Gunakan **Ubah** untuk memperbarui cabang. Hapus cabang hanya jika cabang kosong dan memenuhi syarat aplikasi; cabang yang memiliki akun atau riwayat lead tidak dapat dihapus begitu saja.
+
+### Akun
+
+1. Buka **Akun**, isi nama, email, kata sandi, dan peran. Untuk peran **CS**, pilih cabangnya. Kata sandi baru minimal 12 karakter.
+2. Jika nama CS pada spreadsheet berbeda dari nama akun, isi **Nama CS sumber / alias**, satu nama per baris, lalu pilih **Tambah akun** atau **Simpan perubahan**.
+3. Periksa bagian **Nama CS sumber perlu diperiksa**. Setelah akun atau alias sesuai, gunakan **Hubungkan lead sumber** untuk lead yang menunggu akun tersebut. **Rekonsiliasi lead historis** adalah tindakan terpisah untuk penugasan historis; periksa dampaknya sebelum mengonfirmasi.
+4. Untuk menghentikan akses, gunakan **Nonaktifkan** dan baca dampak yang ditampilkan. Jika memindahkan akun antar cabang, periksa penugasan dan konfirmasi pengakhiran akses pendamping historis bila diminta.
+
+## Google Sheets per cabang
+
+### Menghubungkan atau mengganti spreadsheet bulanan
+
+1. Pada halaman **Cabang**, bagikan spreadsheet ke email service account yang ditampilkan pada **Sumber data lead** dengan akses **Pelihat**. Jika email tidak tersedia, minta pengelola teknis memeriksa konfigurasi.
+2. Pada cabang yang sesuai pilih **Lainnya → Hubungkan spreadsheet sumber** atau **Ganti spreadsheet sumber**. Tempel ID spreadsheet baru.
+3. Pilih **Periksa dampak**. Periksa periode terdeteksi, jumlah baris, kontak cocok, lead baru, data yang diperbarui, konflik cabang, dan tab yang gagal. Nama spreadsheet perlu memuat satu bulan dan tahun yang dikenali, misalnya `Desember 2026`, agar tanggal lead dapat ditentukan dari nomor tab.
+4. Setelah hasil sesuai, pilih **Simpan dan sinkronkan**. Lead yang cocok tetap satu record; penugasan dan data kerja CS dipertahankan. Lead yang tidak ada di spreadsheet baru tidak otomatis dihapus atau diarsipkan. Jika sebagian tab gagal, perbaiki tab tersebut dan sinkronkan kembali.
+
+Pergantian ID dilakukan per cabang dan tidak otomatis saat bulan berganti. Setelah diganti, sinkronisasi rutin membaca sumber aktif yang baru. Pastikan pengisian spreadsheet bulan lama sudah selesai sebelum menggantinya; perubahan berikutnya pada sumber lama tidak lagi terbaca otomatis. Sinkronisasi rutin dijadwalkan setiap dua menit; gunakan **Sinkronkan** pada cabang atau **Sinkronkan semua cabang** untuk menjalankan pemeriksaan sekarang.
+
+Lead bernomor yang dibuat dari Google Sheets setelah fitur ini aktif dapat diarsipkan otomatis jika tidak ditemukan dalam dua pembacaan lengkap berturut-turut. Data dan riwayat tetap tersimpan; lead yang kembali ditemukan dapat dipulihkan otomatis jika sebelumnya diarsipkan oleh sistem. Lead tanpa nomor, lead dari sumber lain, dan lead lama yang asalnya belum dapat dipastikan perlu diperiksa Admin.
+
+Jika pengarsipan tertahan karena tab atau kelompok data hilang, buka **Periksa data historis** pada cabang. Periksa data dan periode. Setelah yakin bahwa isi spreadsheet aktif sudah benar, centang konfirmasi dan pilih **Terima cakupan dan lanjutkan**. Lead yang tidak ditemukan kemudian dapat diarsipkan setelah dua sinkronisasi lengkap. Ringkasan cabang menampilkan jumlah arsip dan pemulihan otomatis dalam 24 jam terakhir.
+
+### Memeriksa data historis
+
+Pada cabang yang terhubung, pilih **Lainnya → Periksa data historis** untuk melihat kecocokan, kemungkinan koreksi, konflik, dan lead yang tidak ditemukan pada spreadsheet aktif. Periksa cadangan serta periode sumber sebelum mengonfirmasi koreksi. Mengarsipkan kandidat yang tidak ditemukan adalah tindakan terpisah dan memerlukan konfirmasi cakupan sumber; spreadsheet satu bulan belum tentu memuat lead dari bulan sebelumnya.
+
+## Impor berkas
+
+Di **Cabang → Impor berkas**, pilih mode **All Leads** untuk CSV atau XLSX master, atau **Tab harian** untuk XLSX dengan tab angka. Untuk **Tab harian**, pilih cabang sumber, pilih berkas, lalu tekan **Impor berkas**. Batas unggahan 10 MB dan maksimal 5.000 lead per impor. Periksa pesan hasil dan perbaiki tab yang gagal. Untuk impor **All Leads**, tetapkan cabang sumber pada daftar Leads agar tim cabang dapat menindaklanjutinya.
+
+## Arsip, hasil akhir, dan laporan
+
+- Pada **Leads**, Admin dapat mengarsipkan lead, membuka **Lihat arsip**, memulihkan lead, atau menghapus permanen dari arsip. Penghapusan permanen juga menghapus riwayat lead dan tidak dapat dipulihkan melalui aplikasi; baca konfirmasi sebelum melanjutkan.
+- **Closing** dan **Loss** adalah hasil akhir yang dicatat terpisah dari arsip. Lengkapi faktor dan catatan jika diminta; lead Loss tidak otomatis diarsipkan.
+- Di **Statistik**, pilih cabang sumber dan rentang tanggal hasil akhir, lalu **Terapkan periode**. Halaman menampilkan kesiapan tindak lanjut, tahapan, beban kerja, kualitas data, dan hasil akhir. Filter hasil akhir menggunakan tanggal pencatatan hasil, berbeda dari filter tanggal pertama lead pada daftar Leads.
+
+## Pengaturan akun sendiri
+
+Gunakan menu akun untuk membuka pengaturan profil, keamanan, dan tampilan. Halaman keamanan menyediakan pengaturan kata sandi serta opsi keamanan yang tersedia pada akun; aplikasi dapat meminta konfirmasi kata sandi.
+
+## Kendala yang sering ditemui
+
+- **Spreadsheet tidak dapat dibaca:** periksa ID, akses Pelihat untuk service account, tab harian, dan pesan sinkronisasi pada cabang.
+- **Lead tidak memiliki tanggal:** periksa nama bulan dan tahun spreadsheet, nomor tab, serta pilihan **Tanggal belum tercatat** di Leads.
+- **Lead menunggu akun CS:** cocokkan nama CS sumber atau alias dengan akun CS aktif di cabang yang sama, lalu periksa tindakan **Hubungkan lead sumber**.
+- **Perlu review: tanpa nomor:** periksa identitas lead sebelum menindaklanjuti. Nama yang sama tanpa nomor belum tentu menunjukkan orang yang sama; lead tersebut dapat tercatat terpisah.
+- **Nomor lintas cabang:** tinjau konflik pada queue Leads; sistem tidak otomatis memindahkan kepemilikan lead.
+
+## Referensi sumber
+
+- [Navigasi aplikasi](../resources/js/layouts/AppLayout.vue), [rute](../routes/web.php), dan [jadwal](../routes/console.php).
+- [Halaman Cabang](../resources/js/pages/Branches/Index.vue), [Akun](../resources/js/pages/Accounts/Index.vue), [Leads](../resources/js/pages/Leads/Index.vue), dan [Statistik](../resources/js/pages/Statistics.vue).
+- [Layanan sinkronisasi](../app/Services/GoogleSheetSyncService.php), [layanan impor](../app/Services/LeadImportService.php), dan [glosarium](../GLOSSARY.md).

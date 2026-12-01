@@ -129,7 +129,49 @@ class GoogleSheetSyncService
             throw new RuntimeException($this->failureMessage($exception), previous: $exception);
         }
 
-        return ['spreadsheet_id' => $spreadsheetId, 'spreadsheet_title' => $sourceData['spreadsheet_title'] ?? '', 'source_rows' => count($sourceData['rows']), 'source_comparison' => $this->leadImporter->preview($sourceData['rows'], $branchId, $spreadsheetId), ...$this->leadImporter->previewReconciliation($sourceData['rows'], $branchId), 'failed_tabs' => count($sourceData['errors']), 'coverage_errors' => $sourceData['coverage_errors'] ?? []];
+        return ['spreadsheet_id' => $spreadsheetId, 'spreadsheet_title' => $sourceData['spreadsheet_title'] ?? '', 'source_rows' => count($sourceData['rows']), 'source_fingerprint' => hash('sha256', json_encode($sourceData, JSON_THROW_ON_ERROR)), 'source_comparison' => $this->leadImporter->preview($sourceData['rows'], $branchId, $spreadsheetId), ...$this->leadImporter->previewReconciliation($sourceData['rows'], $branchId), 'failed_tabs' => count($sourceData['errors']), 'coverage_errors' => $sourceData['coverage_errors'] ?? []];
+    }
+
+    public function acceptCoverage(int $branchId, int $actorId, string $expectedHash): void
+    {
+        $lock = Cache::lock(self::LOCK_NAME, self::LOCK_SECONDS);
+        if (! $lock->get()) {
+            throw new RuntimeException('Sinkronisasi Google Sheets sedang berjalan. Coba lagi beberapa saat lagi.');
+        }
+        try {
+            $plan = $this->reconciliationPlan($branchId);
+            if ($plan['failed_tabs'] > 0 || $plan['coverage_errors'] !== [] || LeadSourceDate::fromDailyTab('1', $plan['spreadsheet_title']) === null || ! hash_equals($expectedHash, hash('sha256', json_encode($plan, JSON_THROW_ON_ERROR)))) {
+                throw new RuntimeException('Sumber berubah atau belum lengkap. Perbaiki sumber dan buat pratinjau baru.');
+            }
+            $sourceData = $this->readBranch($this->googleClient(), $plan['spreadsheet_id']);
+            if (! hash_equals($plan['source_fingerprint'], hash('sha256', json_encode($sourceData, JSON_THROW_ON_ERROR)))) {
+                throw new RuntimeException('Sumber berubah. Buat pratinjau baru.');
+            }
+            [$tabs, $blocks] = $this->coverageCounts($sourceData);
+            app(SheetPresenceService::class)->acceptCoverage($branchId, $plan['spreadsheet_id'], $tabs, $blocks, $actorId);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function coverageCounts(array $sourceData): array
+    {
+        $counts = array_fill_keys($sourceData['tabs'] ?? [], 0);
+        $blocks = [];
+        foreach ($sourceData['rows'] as $row) {
+            $tab = (string) ($row['source_tab'] ?? '');
+            if (array_key_exists($tab, $counts)) {
+                $counts[$tab]++;
+            }
+            $sourceRow = (string) ($row['source_row_no'] ?? '');
+            if (preg_match('/ (?:#|@)\d+/', $sourceRow)) {
+                $block = preg_replace('/ (?:#|@)\d+/', '', $sourceRow, 1);
+                $key = $tab.'|'.$block;
+                $blocks[$key] = ($blocks[$key] ?? 0) + 1;
+            }
+        }
+
+        return [$counts, $blocks];
     }
 
     /** @return array{enriched: int, inserted: int, skipped: int, resurfaced: int, unassigned: int, awaiting_account: int, needs_review: int, missing_dates: int, chat_time_review: int, missing_source_fields: int, failed: int, partial: int} */
@@ -214,6 +256,9 @@ class GoogleSheetSyncService
             $client = $this->googleClient();
         } catch (Throwable $exception) {
             $message = $this->failureMessage($exception);
+            foreach ($sources as $source) {
+                app(SheetPresenceService::class)->invalidate((int) $source->id, (string) $source->google_spreadsheet_id);
+            }
             $this->recordFailures($this->sourceIds($sources), $message);
             $this->record('failed', null, $message);
 
@@ -233,7 +278,24 @@ class GoogleSheetSyncService
                         (int) $source->id,
                         $refreshKnownSourceData,
                     );
-                    $partialError = $sourceData['errors'] === [] ? null : implode(' ', $sourceData['errors']);
+                    if (isset($sourceData['tabs'])) {
+                        [$counts, $blocks] = $this->coverageCounts($sourceData);
+                        $presence = app(SheetPresenceService::class)->reconcile(
+                            (int) $source->id,
+                            (string) $source->google_spreadsheet_id,
+                            $this->leadImporter->sourceLeadIds($sourceData['rows'], (int) $source->id, (string) $source->google_spreadsheet_id),
+                            $counts,
+                            $sourceData['errors'] === [] && ($sourceData['coverage_errors'] ?? []) === [],
+                            LeadSourceDate::fromDailyTab('1', $sourceData['spreadsheet_title'] ?? ''),
+                            $blocks,
+                        );
+                        $importSummary = [...$importSummary, ...$presence];
+                    }
+                    $errors = $sourceData['errors'];
+                    if ($importSummary['archive_held'] ?? false) {
+                        $errors[] = 'Pengarsipan otomatis ditahan. Periksa periode, cakupan, dan tab pada Periksa data historis.';
+                    }
+                    $partialError = $errors === [] ? null : implode(' ', $errors);
                     $chatTimeReview = $this->leadImporter->previewReconciliation($sourceData['rows'], (int) $source->id)['chat_time_review'];
                     $branchSummary = [...$importSummary, 'chat_time_review' => $chatTimeReview, 'missing_source_fields' => $sourceData['missing_source_fields'], 'failed_tabs' => count($sourceData['errors'])];
 
@@ -248,9 +310,10 @@ class GoogleSheetSyncService
                 foreach (['enriched', 'inserted', 'skipped', 'resurfaced', 'unassigned', 'awaiting_account', 'needs_review', 'missing_dates', 'chat_time_review', 'missing_source_fields'] as $key) {
                     $summary[$key] += $sourceSummary[$key];
                 }
-                $summary['partial'] += $sourceSummary['failed_tabs'] > 0 ? 1 : 0;
+                $summary['partial'] += $sourceSummary['failed_tabs'] > 0 || ($sourceSummary['archive_held'] ?? false) ? 1 : 0;
             } catch (Throwable $exception) {
                 $message = $this->failureMessage($exception);
+                app(SheetPresenceService::class)->invalidate((int) $source->id, (string) $source->google_spreadsheet_id);
                 $this->recordFailure((int) $source->id, $message);
                 $failures[] = "{$source->name}: {$message}";
                 $summary['failed']++;
@@ -321,7 +384,7 @@ class GoogleSheetSyncService
             throw new RuntimeException('Maksimal 5.000 lead total dari seluruh tab harian.');
         }
 
-        return [...$parsed, 'spreadsheet_title' => $spreadsheetTitle, 'coverage_errors' => array_values($coverageErrors)];
+        return [...$parsed, 'spreadsheet_title' => $spreadsheetTitle, 'coverage_errors' => array_values($coverageErrors), 'tabs' => $tabs];
     }
 
     protected function accessToken(string $credentialsPath): string

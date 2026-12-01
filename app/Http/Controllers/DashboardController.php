@@ -291,10 +291,19 @@ class DashboardController extends Controller
             ->orderByDesc('event.created_at')
             ->get(['event.id', 'event.branch_id', 'event.action', 'event.previous_spreadsheet_id', 'event.spreadsheet_id', 'event.detail', 'event.created_at', 'actor.name as actor_name'])
             ->groupBy('branch_id');
+        $recentArchiveActions = DB::table('lead_activity as activity')
+            ->join('leads as lead', 'lead.id', '=', 'activity.lead_id')
+            ->where('activity.created_at', '>=', now()->subDay())
+            ->whereIn('activity.action', ['Lead diarsipkan otomatis', 'Lead dipulihkan otomatis'])
+            ->select('lead.source_branch_id', 'activity.action')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('lead.source_branch_id', 'activity.action')
+            ->get()
+            ->groupBy('source_branch_id');
         $branches = DB::table('branches')
             ->orderBy('name')
             ->get(['id', 'name', 'default_import_user_id', 'google_spreadsheet_id', 'google_sheets_synced_at', 'google_sheets_sync_error'])
-            ->map(function (object $branch) use ($csByBranch, $lastRunsByBranch, $sourceEventsByBranch): object {
+            ->map(function (object $branch) use ($csByBranch, $lastRunsByBranch, $sourceEventsByBranch, $recentArchiveActions): object {
                 $branch->cs_accounts = array_values($csByBranch->get($branch->id, collect())->all());
                 $hasDefaultImportCs = collect($branch->cs_accounts)->contains(
                     fn (object $account): bool => (int) data_get($account, 'id') === (int) $branch->default_import_user_id,
@@ -321,6 +330,9 @@ class DashboardController extends Controller
                     ->take(5)
                     ->values()
                     ->all();
+                $recent = $recentArchiveActions->get($branch->id, collect())->pluck('total', 'action');
+                $branch->auto_archive_24h = (int) $recent->get('Lead diarsipkan otomatis', 0);
+                $branch->auto_restore_24h = (int) $recent->get('Lead dipulihkan otomatis', 0);
 
                 return $branch;
             });
@@ -559,6 +571,27 @@ class DashboardController extends Controller
         }
         $request->session()->forget('reconciliation_preview');
         Inertia::flash('toast', ['type' => 'success', 'message' => "{$archived} lead impor diarsipkan. Lead dapat dipulihkan dari arsip."]);
+
+        return back();
+    }
+
+    public function acceptSheetCoverage(Request $request, GoogleSheetSyncService $sync, int $branch): RedirectResponse
+    {
+        $request->validate(['period_confirmed' => ['accepted'], 'source_coverage_confirmed' => ['accepted']]);
+        $preview = $request->session()->get('reconciliation_preview');
+        if (! is_array($preview) || ($preview['branch_id'] ?? null) !== $branch || ! is_string($preview['hash'] ?? null)) {
+            throw ValidationException::withMessages(['reconciliation' => 'Buat pratinjau baru sebelum melanjutkan.']);
+        }
+        try {
+            $sync->acceptCoverage($branch, (int) $request->user()->id, $preview['hash']);
+        } catch (\RuntimeException $exception) {
+            $request->session()->forget('reconciliation_preview');
+            Inertia::flash('toast', ['type' => 'error', 'message' => $exception->getMessage()]);
+
+            return back();
+        }
+        $request->session()->forget('reconciliation_preview');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Cakupan sumber diterima. Lead yang hilang akan diperiksa lagi pada sinkronisasi berikutnya.']);
 
         return back();
     }

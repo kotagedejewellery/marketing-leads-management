@@ -64,7 +64,7 @@ class GoogleSheetSyncService
         }
     }
 
-    /** @return array{spreadsheet_id: string, spreadsheet_title: string, source_rows: int, source_comparison: array{rows: int, matching: int, new: int, updates: int, conflicts: int}, changes: list<array{lead_id: int, contact: string, tab: string, old_date: string|null, old_source_date: string|null, old_revision: int, new_date: string, old_cs: string|null, new_cs: string|null, old_chat_time: string|null, new_chat_time: string|null}>, matched: int, conflicts: int, uncertain: int, missing: int, archive_candidates: list<array{lead_id: int, contact: string, revision: int}>, reappeared_archived: list<array{lead_id: int, contact: string, tab: string}>, coverage_errors: list<string>, chat_time_review: int, review: list<array{contact: string, tab: string, reason: string}>, failed_tabs: int} */
+    /** @return array{spreadsheet_id: string, spreadsheet_title: string, source_rows: int, source_fingerprint: string, source_comparison: array{rows: int, matching: int, new: int, updates: int, conflicts: int}, changes: list<array{lead_id: int, contact: string, tab: string, old_date: string|null, old_source_date: string|null, old_revision: int, new_date: string, old_cs: string|null, new_cs: string|null, old_chat_time: string|null, new_chat_time: string|null}>, matched: int, conflicts: int, uncertain: int, missing: int, archive_candidates: list<array{lead_id: int, contact: string, revision: int}>, reappeared_archived: list<array{lead_id: int, contact: string, tab: string}>, coverage_errors: list<string>, chat_time_review: int, review: list<array{contact: string, tab: string, reason: string}>, failed_tabs: int} */
     public function previewReconciliation(int $branchId): array
     {
         $lock = Cache::lock(self::LOCK_NAME, self::LOCK_SECONDS);
@@ -116,7 +116,7 @@ class GoogleSheetSyncService
         }
     }
 
-    /** @return array{spreadsheet_id: string, spreadsheet_title: string, source_rows: int, source_comparison: array{rows: int, matching: int, new: int, updates: int, conflicts: int}, changes: list<array{lead_id: int, contact: string, tab: string, old_date: string|null, old_source_date: string|null, old_revision: int, new_date: string, old_cs: string|null, new_cs: string|null, old_chat_time: string|null, new_chat_time: string|null}>, matched: int, conflicts: int, uncertain: int, missing: int, archive_candidates: list<array{lead_id: int, contact: string, revision: int}>, reappeared_archived: list<array{lead_id: int, contact: string, tab: string}>, coverage_errors: list<string>, chat_time_review: int, review: list<array{contact: string, tab: string, reason: string}>, failed_tabs: int} */
+    /** @return array{spreadsheet_id: string, spreadsheet_title: string, source_rows: int, source_fingerprint: string, source_comparison: array{rows: int, matching: int, new: int, updates: int, conflicts: int}, changes: list<array{lead_id: int, contact: string, tab: string, old_date: string|null, old_source_date: string|null, old_revision: int, new_date: string, old_cs: string|null, new_cs: string|null, old_chat_time: string|null, new_chat_time: string|null}>, matched: int, conflicts: int, uncertain: int, missing: int, archive_candidates: list<array{lead_id: int, contact: string, revision: int}>, reappeared_archived: list<array{lead_id: int, contact: string, tab: string}>, coverage_errors: list<string>, chat_time_review: int, review: list<array{contact: string, tab: string, reason: string}>, failed_tabs: int} */
     private function reconciliationPlan(int $branchId): array
     {
         $spreadsheetId = DB::table('branches')->where('id', $branchId)->value('google_spreadsheet_id');
@@ -154,6 +154,10 @@ class GoogleSheetSyncService
         }
     }
 
+    /**
+     * @param  array{rows: list<array<string, string|null>>, tabs?: list<string>}  $sourceData
+     * @return array{array<int|string, int>, array<string, int>}
+     */
     private function coverageCounts(array $sourceData): array
     {
         $counts = array_fill_keys($sourceData['tabs'] ?? [], 0);
@@ -333,7 +337,7 @@ class GoogleSheetSyncService
         return $summary;
     }
 
-    /** @return array{rows: list<array<string, string|null>>, missing_source_fields: int, errors: list<string>, spreadsheet_title?: string, coverage_errors?: list<string>} */
+    /** @return array{rows: list<array<string, string|null>>, missing_source_fields: int, errors: list<string>, spreadsheet_title?: string, coverage_errors?: list<string>, tabs?: list<string>} */
     protected function readBranch(PendingRequest $client, string $spreadsheetId): array
     {
         $metadata = $client->get("https://sheets.googleapis.com/v4/spreadsheets/{$spreadsheetId}?fields=sheets.properties,properties.title")->throw()->json();
@@ -469,7 +473,7 @@ class GoogleSheetSyncService
         return 'Sistem tidak dapat menyimpan hasil sinkronisasi. Coba lagi.';
     }
 
-    /** @param array<string, int>|null $summary */
+    /** @param array<string, int|bool>|null $summary */
     private function record(string $status, ?array $summary = null, ?string $error = null, ?int $branchId = null): void
     {
         DB::table('lead_sync_runs')->insert([

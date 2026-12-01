@@ -6163,7 +6163,7 @@
       "file_type": "code",
       "norm_label": "{closure#1}()",
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L110"
+      "source_location": "L115"
     },
     {
       "id": "app_services_sheetpresenceservice_sheetpresenceservice_acceptcoverage",
@@ -6175,7 +6175,7 @@
       "file_type": "code",
       "norm_label": ".acceptcoverage()",
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L139"
+      "source_location": "L148"
     },
     {
       "id": "app_services_sheetpresenceservice_sheetpresenceservice_activity",
@@ -6187,7 +6187,7 @@
       "file_type": "code",
       "norm_label": ".activity()",
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L160"
+      "source_location": "L170"
     },
     {
       "id": "app_services_sheetpresenceservice_sheetpresenceservice_invalidate",
@@ -6211,7 +6211,7 @@
       "file_type": "code",
       "norm_label": ".lastarchiveaction()",
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L165"
+      "source_location": "L175"
     },
     {
       "id": "app_services_sheetpresenceservice_sheetpresenceservice_reconcile",
@@ -6223,7 +6223,7 @@
       "file_type": "code",
       "norm_label": ".reconcile()",
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L25"
+      "source_location": "L30"
     },
     {
       "id": "app_services_sheetpresenceservice_sheetpresenceservice_save",
@@ -6235,7 +6235,7 @@
       "file_type": "code",
       "norm_label": ".save()",
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L155"
+      "source_location": "L165"
     },
     {
       "id": "app_http_controllers_dashboardcontroller_dashboardcontroller_accountdata",
@@ -6571,7 +6571,7 @@
       "file_type": "code",
       "norm_label": "{closure#1}()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L248"
+      "source_location": "L252"
     },
     {
       "id": "app_services_googlesheetsyncservice_closure_10",
@@ -6583,7 +6583,7 @@
       "file_type": "code",
       "norm_label": "{closure#10}()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L437"
+      "source_location": "L441"
     },
     {
       "id": "app_services_googlesheetsyncservice_closure_2",
@@ -6595,7 +6595,7 @@
       "file_type": "code",
       "norm_label": "{closure#2}()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L273"
+      "source_location": "L277"
     },
     {
       "id": "app_services_googlesheetsyncservice_closure_3",
@@ -6607,7 +6607,7 @@
       "file_type": "code",
       "norm_label": "{closure#3}()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L342"
+      "source_location": "L346"
     },
     {
       "id": "app_services_googlesheetsyncservice_closure_4",
@@ -6619,7 +6619,7 @@
       "file_type": "code",
       "norm_label": "{closure#4}()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L343"
+      "source_location": "L347"
     },
     {
       "id": "app_services_googlesheetsyncservice_closure_5",
@@ -6631,7 +6631,7 @@
       "file_type": "code",
       "norm_label": "{closure#5}()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L344"
+      "source_location": "L348"
     },
     {
       "id": "app_services_googlesheetsyncservice_closure_6",
@@ -6643,7 +6643,7 @@
       "file_type": "code",
       "norm_label": "{closure#6}()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L348"
+      "source_location": "L352"
     },
     {
       "id": "app_services_googlesheetsyncservice_closure_7",
@@ -6655,7 +6655,7 @@
       "file_type": "code",
       "norm_label": "{closure#7}()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L349"
+      "source_location": "L353"
     },
     {
       "id": "app_services_googlesheetsyncservice_closure_8",
@@ -6667,7 +6667,7 @@
       "file_type": "code",
       "norm_label": "{closure#8}()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L368"
+      "source_location": "L372"
     },
     {
       "id": "app_services_googlesheetsyncservice_closure_9",
@@ -6679,7 +6679,7 @@
       "file_type": "code",
       "norm_label": "{closure#9}()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L372"
+      "source_location": "L376"
     },
     {
       "id": "app_services_googlesheetsyncservice_googlesheetsyncservice_acceptcoverage",
@@ -6703,7 +6703,7 @@
       "file_type": "code",
       "norm_label": ".accesstoken()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L390"
+      "source_location": "L394"
     },
     {
       "id": "app_services_googlesheetsyncservice_googlesheetsyncservice_applyreconciliation",
@@ -6751,7 +6751,7 @@
       "file_type": "code",
       "norm_label": ".coveragecounts()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L157"
+      "source_location": "L161"
     },
     {
       "id": "app_services_googlesheetsyncservice_googlesheetsyncservice_disconnect",
@@ -6763,7 +6763,7 @@
       "file_type": "code",
       "norm_label": ".disconnect()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L221"
+      "source_location": "L225"
     },
     {
       "id": "app_services_googlesheetsyncservice_googlesheetsyncservice_failuremessage",
@@ -6775,7 +6775,7 @@
       "file_type": "code",
       "norm_label": ".failuremessage()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L456"
+      "source_location": "L460"
     },
     {
       "id": "app_services_googlesheetsyncservice_googlesheetsyncservice_googleclient",
@@ -6787,7 +6787,7 @@
       "file_type": "code",
       "norm_label": ".googleclient()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L404"
+      "source_location": "L408"
     },
     {
       "id": "app_services_googlesheetsyncservice_googlesheetsyncservice_previewreconciliation",
@@ -6823,7 +6823,7 @@
       "file_type": "code",
       "norm_label": ".readbranch()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L337"
+      "source_location": "L341"
     },
     {
       "id": "app_services_googlesheetsyncservice_googlesheetsyncservice_reconciliationplan",
@@ -6847,7 +6847,7 @@
       "file_type": "code",
       "norm_label": ".record()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L473"
+      "source_location": "L477"
     },
     {
       "id": "app_services_googlesheetsyncservice_googlesheetsyncservice_recordfailure",
@@ -6859,7 +6859,7 @@
       "file_type": "code",
       "norm_label": ".recordfailure()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L435"
+      "source_location": "L439"
     },
     {
       "id": "app_services_googlesheetsyncservice_googlesheetsyncservice_recordfailures",
@@ -6871,7 +6871,7 @@
       "file_type": "code",
       "norm_label": ".recordfailures()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L415"
+      "source_location": "L419"
     },
     {
       "id": "app_services_googlesheetsyncservice_googlesheetsyncservice_recordsourceevent",
@@ -6883,7 +6883,7 @@
       "file_type": "code",
       "norm_label": ".recordsourceevent()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L443"
+      "source_location": "L447"
     },
     {
       "id": "app_services_googlesheetsyncservice_googlesheetsyncservice_replacesource",
@@ -6895,7 +6895,7 @@
       "file_type": "code",
       "norm_label": ".replacesource()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L178"
+      "source_location": "L182"
     },
     {
       "id": "app_services_googlesheetsyncservice_googlesheetsyncservice_sourceids",
@@ -6907,7 +6907,7 @@
       "file_type": "code",
       "norm_label": ".sourceids()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L425"
+      "source_location": "L429"
     },
     {
       "id": "app_services_googlesheetsyncservice_googlesheetsyncservice_sync",
@@ -6931,7 +6931,7 @@
       "file_type": "code",
       "norm_label": ".syncunlocked()",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L244"
+      "source_location": "L248"
     },
     {
       "id": "app_services_leadimportservice_closure_6",
@@ -27565,7 +27565,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L439",
+      "source_location": "L443",
       "weight": 1.0
     },
     {
@@ -27577,7 +27577,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L282",
+      "source_location": "L286",
       "weight": 1.0
     },
     {
@@ -27589,7 +27589,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L289",
+      "source_location": "L293",
       "weight": 1.0
     },
     {
@@ -27601,7 +27601,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L299",
+      "source_location": "L303",
       "weight": 1.0
     },
     {
@@ -27613,7 +27613,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L306",
+      "source_location": "L310",
       "weight": 1.0
     },
     {
@@ -27745,7 +27745,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L236",
+      "source_location": "L240",
       "weight": 1.0
     },
     {
@@ -27757,7 +27757,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L411",
+      "source_location": "L415",
       "weight": 1.0
     },
     {
@@ -27817,7 +27817,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L377",
+      "source_location": "L381",
       "weight": 1.0
     },
     {
@@ -27865,7 +27865,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L418",
+      "source_location": "L422",
       "weight": 1.0
     },
     {
@@ -27877,7 +27877,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L199",
+      "source_location": "L203",
       "weight": 1.0
     },
     {
@@ -27889,7 +27889,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L206",
+      "source_location": "L210",
       "weight": 1.0
     },
     {
@@ -27901,7 +27901,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L206",
+      "source_location": "L210",
       "weight": 1.0
     },
     {
@@ -27925,7 +27925,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L256",
+      "source_location": "L260",
       "weight": 1.0
     },
     {
@@ -27937,7 +27937,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L258",
+      "source_location": "L262",
       "weight": 1.0
     },
     {
@@ -27949,7 +27949,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L262",
+      "source_location": "L266",
       "weight": 1.0
     },
     {
@@ -27961,7 +27961,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L262",
+      "source_location": "L266",
       "weight": 1.0
     },
     {
@@ -27973,7 +27973,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L263",
+      "source_location": "L267",
       "weight": 1.0
     },
     {
@@ -27985,7 +27985,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L272",
+      "source_location": "L276",
       "weight": 1.0
     },
     {
@@ -27997,7 +27997,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L317",
+      "source_location": "L321",
       "weight": 1.0
     },
     {
@@ -28489,7 +28489,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L152",
+      "source_location": "L161",
       "weight": 1.0
     },
     {
@@ -28513,7 +28513,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L56",
+      "source_location": "L61",
       "weight": 1.0
     },
     {
@@ -28525,7 +28525,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L66",
+      "source_location": "L71",
       "weight": 1.0
     },
     {
@@ -28537,7 +28537,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L69",
+      "source_location": "L74",
       "weight": 1.0
     },
     {
@@ -52295,7 +52295,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L456",
+      "source_location": "L460",
       "weight": 1.0
     },
     {
@@ -52307,7 +52307,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L337",
+      "source_location": "L341",
       "weight": 1.0
     },
     {
@@ -54107,7 +54107,7 @@
       "confidence_score": 1.0,
       "context": "return_type",
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L404",
+      "source_location": "L408",
       "weight": 1.0
     },
     {
@@ -55562,7 +55562,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L248",
+      "source_location": "L252",
       "weight": 1.0
     },
     {
@@ -55573,7 +55573,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L273",
+      "source_location": "L277",
       "weight": 1.0
     },
     {
@@ -55584,7 +55584,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L342",
+      "source_location": "L346",
       "weight": 1.0
     },
     {
@@ -55595,7 +55595,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L343",
+      "source_location": "L347",
       "weight": 1.0
     },
     {
@@ -55606,7 +55606,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L344",
+      "source_location": "L348",
       "weight": 1.0
     },
     {
@@ -55617,7 +55617,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L348",
+      "source_location": "L352",
       "weight": 1.0
     },
     {
@@ -55628,7 +55628,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L349",
+      "source_location": "L353",
       "weight": 1.0
     },
     {
@@ -55639,7 +55639,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L368",
+      "source_location": "L372",
       "weight": 1.0
     },
     {
@@ -55650,7 +55650,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L372",
+      "source_location": "L376",
       "weight": 1.0
     },
     {
@@ -55661,7 +55661,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L437",
+      "source_location": "L441",
       "weight": 1.0
     },
     {
@@ -55782,7 +55782,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L110",
+      "source_location": "L115",
       "weight": 1.0
     },
     {
@@ -69730,7 +69730,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L157",
+      "source_location": "L161",
       "weight": 1.0
     },
     {
@@ -69741,7 +69741,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L178",
+      "source_location": "L182",
       "weight": 1.0
     },
     {
@@ -69752,7 +69752,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L221",
+      "source_location": "L225",
       "weight": 1.0
     },
     {
@@ -69774,7 +69774,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L244",
+      "source_location": "L248",
       "weight": 1.0
     },
     {
@@ -69796,7 +69796,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L337",
+      "source_location": "L341",
       "weight": 1.0
     },
     {
@@ -69807,7 +69807,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L390",
+      "source_location": "L394",
       "weight": 1.0
     },
     {
@@ -69818,7 +69818,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L404",
+      "source_location": "L408",
       "weight": 1.0
     },
     {
@@ -69829,7 +69829,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L415",
+      "source_location": "L419",
       "weight": 1.0
     },
     {
@@ -69840,7 +69840,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L425",
+      "source_location": "L429",
       "weight": 1.0
     },
     {
@@ -69851,7 +69851,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L435",
+      "source_location": "L439",
       "weight": 1.0
     },
     {
@@ -69862,7 +69862,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L443",
+      "source_location": "L447",
       "weight": 1.0
     },
     {
@@ -69884,7 +69884,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L456",
+      "source_location": "L460",
       "weight": 1.0
     },
     {
@@ -69895,7 +69895,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/GoogleSheetSyncService.php",
-      "source_location": "L473",
+      "source_location": "L477",
       "weight": 1.0
     },
     {
@@ -70159,7 +70159,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L139",
+      "source_location": "L148",
       "weight": 1.0
     },
     {
@@ -70170,7 +70170,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L155",
+      "source_location": "L165",
       "weight": 1.0
     },
     {
@@ -70181,7 +70181,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L160",
+      "source_location": "L170",
       "weight": 1.0
     },
     {
@@ -70192,7 +70192,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L165",
+      "source_location": "L175",
       "weight": 1.0
     },
     {
@@ -70203,7 +70203,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/Services/SheetPresenceService.php",
-      "source_location": "L25",
+      "source_location": "L30",
       "weight": 1.0
     },
     {
@@ -73695,5 +73695,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "aaae0696ae9e07932e1edf408d3b69448b6e99c8"
+  "built_at_commit": "d6d879b61f1be3088538e4403ffff3a148ce1220"
 }

@@ -1842,9 +1842,9 @@
     "semantic_hash": ""
   },
   "app/Services/GoogleSheetSyncService.php": {
-    "mtime": 1796098133.1195135,
-    "seen": 1796098183.8067937,
-    "ast_hash": "dd35e8f00d13e615d6b703c23ef5ee56",
+    "mtime": 1796105700.0,
+    "seen": 1796105976.509525,
+    "ast_hash": "5c51ca6d246ea7dc5362db4fa3766334",
     "semantic_hash": ""
   },
   "app/Services/LeadImportService.php": {
@@ -2082,9 +2082,9 @@
     "semantic_hash": ""
   },
   "app/Services/SheetPresenceService.php": {
-    "mtime": 1796098625.6370492,
-    "seen": 1796098707.5593498,
-    "ast_hash": "67daaf9830998083d51a8a333887788c",
+    "mtime": 1796105279.271929,
+    "seen": 1796105670.2924042,
+    "ast_hash": "0d7e25d71ccff3462c3c5ee3539744dc",
     "semantic_hash": ""
   },
   "database/postgres/024_sheet_presence.sql": {
@@ -2106,9 +2106,9 @@
     "semantic_hash": ""
   },
   "compose.codex.verify.yml": {
-    "mtime": 1796098579.08031,
-    "seen": 1796098707.5620673,
-    "ast_hash": "9376c9526f1b3410c2d0bb29121c6580",
+    "mtime": 1796105876.5805461,
+    "seen": 1796105976.5107589,
+    "ast_hash": "66fd61bcf940ade2f37e3d60290c061f",
     "semantic_hash": ""
   }
 }

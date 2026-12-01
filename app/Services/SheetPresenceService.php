@@ -21,7 +21,12 @@ class SheetPresenceService
         $this->save($branchId, $spreadsheetId, $state);
     }
 
-    /** @param list<int> $seenIds @param array<string, int> $tabCounts */
+    /**
+     * @param  list<int>  $seenIds
+     * @param  array<int|string, int>  $tabCounts
+     * @param  array<string, int>  $blockCounts
+     * @return array{auto_archived: int, auto_restored: int, review_missing: int, archive_held: bool}
+     */
     public function reconcile(int $branchId, string $spreadsheetId, array $seenIds, array $tabCounts, bool $complete, ?string $periodStart = null, array $blockCounts = []): array
     {
         $stored = DB::table('sheet_presence_snapshots')->where('branch_id', $branchId)->where('spreadsheet_id', $spreadsheetId)->value('snapshot');
@@ -104,7 +109,7 @@ class SheetPresenceService
             if ($presence['misses'] >= 2 && $lead->archived_at === null && str_starts_with((string) $lead->contact_key, 'phone:') && ((int) $lead->source_branch_id !== $branchId || $lead->source_conflict_at !== null || $lead->lead_created_on === null || $lead->lead_created_on < $periodStart || $lead->lead_created_on >= CarbonImmutable::parse($periodStart)->addMonth()->toDateString())) {
                 $reviewMissing++;
             }
-            if ($presence['misses'] < 2 || $lead->archived_at !== null || (int) $lead->source_branch_id !== $branchId || $lead->source_conflict_at !== null || ! str_starts_with((string) $lead->contact_key, 'phone:') || $periodStart === null || $lead->lead_created_on === null || $lead->lead_created_on < $periodStart || $lead->lead_created_on >= CarbonImmutable::parse($periodStart)->addMonth()->toDateString()) {
+            if ($presence['misses'] < 2 || $lead->archived_at !== null || (int) $lead->source_branch_id !== $branchId || $lead->source_conflict_at !== null || ! str_starts_with((string) $lead->contact_key, 'phone:') || $lead->lead_created_on === null || $lead->lead_created_on < $periodStart || $lead->lead_created_on >= CarbonImmutable::parse($periodStart)->addMonth()->toDateString()) {
                 continue;
             }
             $otherSource = DB::table('lead_source_occurrences')->where('lead_id', $leadId)->where(function ($query) use ($spreadsheetId, $branchId): void {
@@ -136,6 +141,10 @@ class SheetPresenceService
         return ['auto_archived' => $archived, 'auto_restored' => $restored, 'review_missing' => $reviewMissing, 'archive_held' => false];
     }
 
+    /**
+     * @param  array<int|string, int>  $tabCounts
+     * @param  array<string, int>  $blockCounts
+     */
     public function acceptCoverage(int $branchId, string $spreadsheetId, array $tabCounts, array $blockCounts, int $actorId): void
     {
         $stored = DB::table('sheet_presence_snapshots')->where('branch_id', $branchId)->where('spreadsheet_id', $spreadsheetId)->value('snapshot');
@@ -152,6 +161,7 @@ class SheetPresenceService
         $this->save($branchId, $spreadsheetId, $state);
     }
 
+    /** @param array<string, mixed> $state */
     private function save(int $branchId, string $spreadsheetId, array $state): void
     {
         DB::table('sheet_presence_snapshots')->updateOrInsert(['branch_id' => $branchId, 'spreadsheet_id' => $spreadsheetId], ['snapshot' => json_encode($state, JSON_THROW_ON_ERROR)]);

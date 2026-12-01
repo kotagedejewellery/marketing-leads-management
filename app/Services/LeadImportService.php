@@ -103,7 +103,7 @@ class LeadImportService
 
                         continue;
                     }
-                    if ($isLatest && $this->refreshSourceData((int) $sourceOccurrenceLeadId, $row)) {
+                    if ($this->refreshSourceData((int) $sourceOccurrenceLeadId, $row, $spreadsheetId, $sourceBranchId, $isLatest)) {
                         $summary['enriched']++;
                         DB::table('lead_activity')->insert([
                             'lead_id' => $sourceOccurrenceLeadId,
@@ -620,17 +620,26 @@ class LeadImportService
     }
 
     /** @param array<string, string|null> $row */
-    private function refreshSourceData(int $leadId, array $row): bool
+    private function refreshSourceData(int $leadId, array $row, ?string $spreadsheetId = null, ?int $sourceBranchId = null, bool $refreshOtherFields = true): bool
     {
-        $lead = (array) DB::table('leads')->where('id', $leadId)->first([
-            'source_date_raw', 'lead_created_on', 'respond_time', 'imported_cs_name', 'imported_previous_keterangan', 'imported_keterangan',
+        $lead = (array) DB::table('leads')->where('id', $leadId)->lockForUpdate()->first([
+            'source_row_no', 'source_branch_id', 'source_date_raw', 'lead_created_on', 'respond_time', 'imported_cs_name', 'imported_previous_keterangan', 'imported_keterangan',
             'raw_kebutuhan', 'greeting', 'chat_time', 'source_description', 'campaign_description', 'imported_definition',
         ]);
         if (! $lead) {
             return false;
         }
 
-        $updates = $this->sourceDataUpdates($lead, $row);
+        $updates = $refreshOtherFields ? $this->sourceDataUpdates($lead, $row) : [];
+        $sourceName = trim((string) ($row['imported_cs_name'] ?? ''));
+        if ($spreadsheetId && $sourceBranchId && $sourceName !== '' && trim((string) ($lead['imported_cs_name'] ?? '')) === ''
+            && (int) $lead['source_branch_id'] === $sourceBranchId && ! empty($row['source_tab'])
+            && ! empty($row['source_row_no']) && $row['source_row_no'] === $lead['source_row_no']
+            && $lead['lead_created_on'] !== null && LeadSourceDate::parse($row['source_date_raw'] ?? null) === $lead['lead_created_on']
+            && DB::table('lead_sheet_origins')->where('lead_id', $leadId)->where('spreadsheet_id', $spreadsheetId)->where('source_branch_id', $sourceBranchId)->exists()) {
+            $updates['imported_cs_name'] = $sourceName;
+            $updates['revision'] = DB::raw('revision + 1');
+        }
         if ($updates === []) {
             return false;
         }

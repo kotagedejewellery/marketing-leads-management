@@ -25,6 +25,7 @@ Route::middleware('auth')->group(function () {
     Route::get('leads/{lead}/history-preview', [LeadController::class, 'historyPreview'])->name('leads.history-preview');
     Route::get('leads/{lead}', [LeadController::class, 'show'])->name('leads.show');
     Route::patch('leads/{lead}', [LeadController::class, 'update'])->name('leads.update');
+    Route::patch('leads/{lead}/source-cs', [LeadController::class, 'updateSourceCs'])->middleware(EnsureAdmin::class)->name('leads.source-cs');
     Route::patch('leads/{lead}/archive', [LeadController::class, 'archive'])->middleware(EnsureAdmin::class)->name('leads.archive');
     Route::patch('leads/{lead}/restore', [LeadController::class, 'restore'])->middleware(EnsureAdmin::class)->name('leads.restore');
     Route::delete('leads/{lead}', [LeadController::class, 'destroy'])->middleware(EnsureAdmin::class)->name('leads.destroy');

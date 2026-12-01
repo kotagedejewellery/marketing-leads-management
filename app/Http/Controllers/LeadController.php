@@ -632,6 +632,34 @@ class LeadController extends Controller
         return $request->boolean('inline') ? back() : to_route('leads.show', $lead);
     }
 
+    public function updateSourceCs(Request $request, int $lead): RedirectResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:120'], 'revision' => ['required', 'integer', 'min:0'], 'confirmed' => ['accepted']]);
+        $name = trim($data['name']);
+        if ($name === '') {
+            throw ValidationException::withMessages(['name' => 'Nama CS sumber wajib diisi.']);
+        }
+        DB::transaction(function () use ($request, $lead, $data, $name): void {
+            $record = DB::table('leads')->where('id', $lead)->whereNull('archived_at')->lockForUpdate()->first();
+            abort_if(! $record, 404);
+            if ((int) $record->revision !== (int) $data['revision']) {
+                throw ValidationException::withMessages(['revision' => 'Lead sudah diperbarui. Buka kembali dan periksa data terbaru.']);
+            }
+            if (trim((string) $record->imported_cs_name) !== '') {
+                throw ValidationException::withMessages(['name' => 'Nama CS sumber sudah terisi. Periksa data historis untuk koreksi.']);
+            }
+            $actions = DB::table('lead_activity')->where('lead_id', $lead)->whereIn('action', ['Lead dibuat manual', 'Diimpor dari tab harian', 'Diimpor dari CSV/XLSX'])->pluck('action')->all();
+            if (in_array('Lead dibuat manual', $actions, true) || ($record->import_fingerprint === null && ! in_array('Diimpor dari tab harian', $actions, true) && ! in_array('Diimpor dari CSV/XLSX', $actions, true))) {
+                throw ValidationException::withMessages(['name' => 'Koreksi ini hanya untuk lead hasil impor.']);
+            }
+            DB::table('leads')->where('id', $lead)->update(['imported_cs_name' => $name, 'revision' => DB::raw('revision + 1'), 'updated_at' => now()]);
+            DB::table('lead_activity')->insert(['lead_id' => $lead, 'actor_id' => $request->user()->id, 'action' => 'Nama CS sumber dikoreksi', 'detail' => "Nama CS sumber diisi: {$name}. CS utama tidak diubah.", 'created_at' => now()]);
+        });
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Nama CS sumber disimpan. CS utama tidak diubah.']);
+
+        return back();
+    }
+
     public function archive(Request $request, int $lead): RedirectResponse
     {
         $record = $this->visibleLead($request, $lead, false, true);

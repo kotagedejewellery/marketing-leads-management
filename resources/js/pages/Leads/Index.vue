@@ -80,6 +80,8 @@ type Lead = {
         | null;
     branch_name: string | null;
     source_branch_id: number | null;
+    source_branch_name: string | null;
+    source_row_no: string | null;
     cs_filter_match: string | null;
     handling_role: 'admin' | 'primary' | 'collaborator' | 'team';
     collaborators: { id: number; name: string }[];
@@ -152,11 +154,7 @@ const props = defineProps<{
 const page = usePage();
 const isAdmin = computed(() => page.props.auth.user?.role === 'admin');
 const ownerLabel = (lead: Lead) =>
-    lead.imported_cs_name?.trim() ||
-    (lead.owner_resolution === 'fallback'
-        ? 'Nama CS sumber kosong'
-        : lead.owner_name ||
-          (lead.source_branch_id ? 'Tim cabang' : 'Cabang belum ditentukan'));
+    lead.imported_cs_name?.trim() || 'Nama CS sumber kosong';
 const ownerTitle = (lead: Lead) =>
     isAdmin.value && lead.branch_name
         ? `${ownerLabel(lead)} · Cabang: ${lead.branch_name}`
@@ -275,6 +273,21 @@ const someVisibleSelected = computed(
         visibleLeadIds.value.some((id) => selectedLeadIds.value.includes(id)),
 );
 const selectionForm = useForm({ lead_ids: [] as number[] });
+const sourceCsLead = ref<Lead | null>(null);
+const sourceCsForm = useForm({ name: '', revision: 0, confirmed: false });
+const openSourceCsReview = (lead: Lead) => {
+    sourceCsForm.reset();
+    sourceCsForm.clearErrors();
+    sourceCsForm.revision = lead.revision;
+    sourceCsLead.value = lead;
+};
+const saveSourceCs = () => {
+    if (!sourceCsLead.value) return;
+    sourceCsForm.patch(`/leads/${sourceCsLead.value.id}/source-cs`, {
+        preserveScroll: true,
+        onSuccess: () => (sourceCsLead.value = null),
+    });
+};
 const sourceBranchForm = useForm({
     lead_ids: [] as number[],
     source_branch_id: '',
@@ -1704,12 +1717,16 @@ onBeforeUnmount(() => {
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-xs text-kgj-muted">Nama CS</dt>
+                        <dt class="text-xs text-kgj-muted">CS sumber</dt>
                         <dd
                             class="mt-1 truncate font-medium"
                             :title="ownerTitle(lead)"
                         >
                             {{ ownerLabel(lead) }}
+                        </dd>
+                        <dd class="mt-1 text-xs text-kgj-muted">
+                            CS utama:
+                            {{ lead.owner_name || 'Belum ditugaskan' }}
                         </dd>
                         <dd
                             v-if="sourceCsStatus(lead)"
@@ -1722,16 +1739,18 @@ onBeforeUnmount(() => {
                                 class="block underline underline-offset-4"
                                 >Periksa akun</Link
                             >
-                            <Link
+                            <button
                                 v-else-if="
                                     isAdmin &&
                                     lead.source_cs_account_status ===
                                         'source_empty'
                                 "
-                                href="/branches"
+                                type="button"
                                 class="block underline underline-offset-4"
-                                >Periksa data historis di Cabang</Link
+                                @click="openSourceCsReview(lead)"
                             >
+                                Isi Nama CS sumber
+                            </button>
                         </dd>
                     </div>
                     <div v-if="lead.next_follow_up_at">
@@ -2001,7 +2020,7 @@ onBeforeUnmount(() => {
                             class="kgj-lead-ledger__sticky-edge sticky z-40 w-44 min-w-44 bg-[#f8f5ee] p-4"
                             :class="isAdmin ? 'left-[17.5rem]' : 'left-56'"
                         >
-                            Nama CS
+                            CS sumber
                         </th>
                         <th class="w-40 min-w-40 p-4">Tanggal lead</th>
                         <template v-if="!archiveMode">
@@ -2093,6 +2112,11 @@ onBeforeUnmount(() => {
                                     class="block truncate"
                                     :title="ownerTitle(lead)"
                                     >{{ ownerLabel(lead) }}</span
+                                ><small class="mt-1 block text-kgj-muted"
+                                    >CS utama:
+                                    {{
+                                        lead.owner_name || 'Belum ditugaskan'
+                                    }}</small
                                 ><small
                                     v-if="sourceCsStatus(lead)"
                                     class="mt-1 block font-semibold text-kgj-gold-deep"
@@ -2102,16 +2126,18 @@ onBeforeUnmount(() => {
                                         href="/accounts"
                                         class="block underline underline-offset-4"
                                         >Periksa akun</Link
-                                    ><Link
+                                    ><button
                                         v-else-if="
                                             isAdmin &&
                                             lead.source_cs_account_status ===
                                                 'source_empty'
                                         "
-                                        href="/branches"
+                                        type="button"
                                         class="block underline underline-offset-4"
-                                        >Periksa data historis di Cabang</Link
-                                    ></small
+                                        @click="openSourceCsReview(lead)"
+                                    >
+                                        Isi Nama CS sumber
+                                    </button></small
                                 ><small
                                     v-if="lead.source_conflict_at"
                                     :class="
@@ -2209,6 +2235,80 @@ onBeforeUnmount(() => {
             </table>
         </div>
 
+        <Dialog
+            :open="Boolean(sourceCsLead)"
+            @update:open="(open) => !open && (sourceCsLead = null)"
+        >
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Isi Nama CS sumber</DialogTitle>
+                    <DialogDescription>
+                        Periksa spreadsheet dan identitas lead
+                        {{ sourceCsLead?.contact_raw }} (ID
+                        {{ sourceCsLead?.id }}), cabang
+                        {{
+                            sourceCsLead?.source_branch_name ||
+                            'tidak diketahui'
+                        }}, tanggal
+                        {{
+                            sourceCsLead?.lead_created_on || 'tidak diketahui'
+                        }}, baris
+                        {{ sourceCsLead?.source_row_no || 'tidak diketahui' }}.
+                        CS utama tidak berubah.
+                    </DialogDescription>
+                </DialogHeader>
+                <form @submit.prevent="saveSourceCs">
+                    <label for="source-cs-name" class="text-sm font-semibold"
+                        >Nama CS di spreadsheet</label
+                    >
+                    <input
+                        id="source-cs-name"
+                        v-model="sourceCsForm.name"
+                        class="kgj-input mt-1 w-full"
+                        maxlength="120"
+                        required
+                    />
+                    <label class="mt-3 flex items-start gap-2 text-sm">
+                        <input
+                            v-model="sourceCsForm.confirmed"
+                            type="checkbox"
+                            required
+                        />
+                        Saya telah memeriksa identitas lead dan Nama CS di
+                        sumber.
+                    </label>
+                    <p
+                        v-if="
+                            sourceCsForm.errors.name ||
+                            sourceCsForm.errors.revision ||
+                            sourceCsForm.errors.confirmed
+                        "
+                        class="mt-2 text-sm text-kgj-rose"
+                        role="alert"
+                    >
+                        {{
+                            sourceCsForm.errors.name ||
+                            sourceCsForm.errors.revision ||
+                            sourceCsForm.errors.confirmed
+                        }}
+                    </p>
+                    <DialogFooter class="mt-4">
+                        <DialogClose as-child
+                            ><button class="kgj-button-secondary" type="button">
+                                Batal
+                            </button></DialogClose
+                        >
+                        <button
+                            class="kgj-button-primary"
+                            type="submit"
+                            :disabled="sourceCsForm.processing"
+                        >
+                            Simpan
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
         <Dialog v-model:open="discardChangesDialogOpen">
             <DialogContent>
                 <DialogHeader

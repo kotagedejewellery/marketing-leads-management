@@ -38,3 +38,12 @@ bash scripts/deploy-production.sh
 ```
 
 Gunakan `compose.production.yml` untuk production. File `docker-compose.yml` hanya untuk development lokal.
+
+Scheduler dan aplikasi memakai pengguna `www-data` serta cache bersama. Pada instalasi yang sebelumnya menjalankan scheduler sebagai root, lakukan perbaikan kepemilikan cache sebelum menerapkan perubahan:
+
+1. Pastikan service account dapat dibaca pengguna aplikasi: `docker compose --env-file .env.production -f compose.production.yml exec -T -u www-data app test -r /run/secrets/google-service-account.json`. Jika gagal, perbaiki izin file kredensial sebelum melanjutkan.
+2. Pastikan sinkronisasi tidak sedang berjalan, lalu hentikan scheduler: `docker compose --env-file .env.production -f compose.production.yml stop scheduler`.
+3. Perbaiki kepemilikan cache tanpa menghapus isinya: `docker compose --env-file .env.production -f compose.production.yml exec -T -u 0 app chown -R www-data:www-data /var/www/html/storage/framework/cache`.
+4. Deploy versi baru, lalu periksa `docker compose --env-file .env.production -f compose.production.yml exec -T scheduler id`, log scheduler, dan hasil sinkronisasi dari aplikasi.
+
+Untuk menjalankan perintah Artisan yang mengakses cache atau sinkronisasi secara manual, gunakan `exec -u www-data` agar file cache tidak kembali dibuat oleh root.

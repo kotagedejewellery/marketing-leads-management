@@ -66,6 +66,7 @@ services:
             context: .
             dockerfile: Dockerfile
         restart: unless-stopped
+        user: 'www-data'
         command:
             [
                 'sh',
@@ -89,6 +90,7 @@ services:
             DB_PASSWORD: ${DB_PASSWORD}
             CACHE_STORE: file
             QUEUE_CONNECTION: sync
+            LOG_CHANNEL: stderr
             GOOGLE_SERVICE_ACCOUNT_JSON: /run/secrets/google-service-account.json
         depends_on:
             db:

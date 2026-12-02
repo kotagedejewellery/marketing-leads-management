@@ -1794,15 +1794,15 @@
     "semantic_hash": ""
   },
   "compose.production.yml": {
-    "mtime": 1794991634.1858466,
-    "seen": 1795494241.9889817,
-    "ast_hash": "905cb61678152fbfe64784b2e8cb51f9",
+    "mtime": 1796193871.6975005,
+    "seen": 1796193946.9235814,
+    "ast_hash": "a437e41e413068d144d7500e0a16a527",
     "semantic_hash": ""
   },
   "docs/DEPLOYMENT.md": {
-    "mtime": 1794377926.7696466,
-    "seen": 1794378595.504811,
-    "ast_hash": "5841c257faf84fb12c1441644f149402",
+    "mtime": 1796193894.6967945,
+    "seen": 1796193946.9235911,
+    "ast_hash": "3d53ee4e1be5b604d1220b36e7f1166b",
     "semantic_hash": ""
   },
   "tests/Feature/TrustedProxyTest.php": {
@@ -2121,12 +2121,6 @@
     "mtime": 1796173244.3905873,
     "seen": 1796173589.4372444,
     "ast_hash": "bc530bfad45f8d38898dfbf5d77ae184",
-    "semantic_hash": ""
-  },
-  "compose.codex.verify.yml": {
-    "mtime": 1796183432.0691116,
-    "seen": 1796183511.3399572,
-    "ast_hash": "ce22cde611e15fc25b7c6d4090a898f8",
     "semantic_hash": ""
   }
 }

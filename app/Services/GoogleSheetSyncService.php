@@ -203,7 +203,7 @@ class GoogleSheetSyncService
             $other = DB::table('lead_source_occurrences')->whereIn('lead_id', $ids)->where(function ($query) use ($spreadsheetId, $branchId): void {
                 $query->where('spreadsheet_id', '<>', $spreadsheetId)->orWhereNull('source_branch_id')->orWhere('source_branch_id', '<>', $branchId);
             })->pluck('lead_id')->all();
-            $reconciliation['archive_candidates'] = array_values(array_filter($reconciliation['archive_candidates'], fn (array $candidate): bool => in_array($candidate['lead_id'], $origins) && ! in_array($candidate['lead_id'], $other) && $sourceDate !== null && $candidate['lead_created_on'] !== null && substr($candidate['lead_created_on'], 0, 7) === substr($sourceDate, 0, 7)));
+            $reconciliation['archive_candidates'] = array_values(array_filter($reconciliation['archive_candidates'], fn (array $candidate): bool => in_array($candidate['lead_id'], $origins) && ! in_array($candidate['lead_id'], $other) && $candidate['lead_created_on'] !== null && substr($candidate['lead_created_on'], 0, 7) === substr($sourceDate, 0, 7)));
         }
 
         return ['spreadsheet_id' => $spreadsheetId, 'spreadsheet_title' => $sourceData['spreadsheet_title'] ?? '', 'source_period' => $sourceDate === null ? null : substr($sourceDate, 0, 7), 'source_rows' => count($sourceData['rows']), 'source_fingerprint' => hash('sha256', json_encode($sourceData, JSON_THROW_ON_ERROR)), 'source_comparison' => $this->leadImporter->preview($sourceData['rows'], $branchId, $spreadsheetId), ...$reconciliation, 'failed_tabs' => count($sourceData['errors']), 'coverage_errors' => $sourceData['coverage_errors'] ?? []];

@@ -2,6 +2,7 @@
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import MonthlySheetSources from '@/components/MonthlySheetSources.vue';
+import { jakartaMonth } from '@/lib/lead-period';
 import {
     Dialog,
     DialogClose,
@@ -219,6 +220,21 @@ const visibleReview = computed(() =>
             item.lead_created_on?.startsWith(reconciliationForm.month),
     ),
 );
+const reviewPeriod = computed(() => {
+    const month = reconciliationPreview.value?.source_period;
+    return month
+        ? new Intl.DateTimeFormat('id-ID', {
+              month: 'long',
+              year: 'numeric',
+              timeZone: 'UTC',
+          }).format(new Date(`${month}-01T00:00:00Z`))
+        : 'Periode tidak tersedia';
+});
+const currentReviewArchiveHeld = computed(
+    () =>
+        reconciliationPreview.value?.source_period === jakartaMonth() &&
+        Boolean(reconciliationBranch.value?.last_sync?.summary?.archive_held),
+);
 const changeReviewMonth = () => (reconciliationForm.lead_ids = []);
 const branchToDisconnect = ref<Branch | null>(null);
 const syncingBranchId = ref<number | null>(null);
@@ -418,7 +434,7 @@ const syncBranch = (branch: Branch) =>
             <span class="font-semibold text-kgj-sage tabular-nums">{{
                 readyBranches
             }}</span>
-            siap impor
+            konfigurasi siap
         </p>
         <div class="mt-6 grid items-start gap-6 xl:grid-cols-2">
             <section
@@ -734,7 +750,11 @@ const syncBranch = (branch: Branch) =>
                         class="kgj-status max-w-48 shrink-0 text-right leading-4 whitespace-normal"
                         :class="statusClass(branch)"
                     >
-                        {{ branch.import_status }}
+                        {{
+                            branch.import_status === 'Siap impor'
+                                ? 'Konfigurasi siap'
+                                : branch.import_status
+                        }}
                     </span>
                 </div>
                 <div v-if="branch.cs_accounts.length" class="mt-3 space-y-2">
@@ -768,9 +788,17 @@ const syncBranch = (branch: Branch) =>
                     <p class="text-sm font-medium text-kgj-ink">
                         {{
                             branch.google_spreadsheet_id
-                                ? 'Google Sheets terhubung'
+                                ? branch.monthly_sources.length
+                                    ? 'Spreadsheet bulan berjalan tersedia'
+                                    : 'Google Sheets terhubung'
                                 : 'Google Sheets belum terhubung'
                         }}
+                    </p>
+                    <p
+                        v-if="branch.google_spreadsheet_id && !branch.last_sync"
+                        class="mt-1 text-sm text-kgj-muted"
+                    >
+                        Belum disinkronkan
                     </p>
                     <details
                         v-if="branch.google_spreadsheet_id"
@@ -894,7 +922,7 @@ const syncBranch = (branch: Branch) =>
                             syncingBranchId === branch.id
                                 ? 'Menyinkronkan…'
                                 : canSync(branch)
-                                  ? 'Sinkronkan'
+                                  ? 'Sinkronkan bulan berjalan'
                                   : 'Belum siap impor'
                         }}
                     </button>
@@ -973,7 +1001,11 @@ const syncBranch = (branch: Branch) =>
                                 class="kgj-status mt-2"
                                 :class="statusClass(branch)"
                             >
-                                {{ branch.import_status }}
+                                {{
+                                    branch.import_status === 'Siap impor'
+                                        ? 'Konfigurasi siap'
+                                        : branch.import_status
+                                }}
                             </span>
                         </td>
                         <td class="px-4 py-3 align-top">
@@ -1013,10 +1045,20 @@ const syncBranch = (branch: Branch) =>
                             <p class="font-medium text-kgj-ink">
                                 {{
                                     branch.google_spreadsheet_id
-                                        ? 'Google Sheets terhubung'
+                                        ? branch.monthly_sources.length
+                                            ? 'Spreadsheet bulan berjalan tersedia'
+                                            : 'Google Sheets terhubung'
                                         : 'Belum ada sumber Google Sheets'
                                 }}
                             </p>
+                            <small
+                                v-if="
+                                    branch.google_spreadsheet_id &&
+                                    !branch.last_sync
+                                "
+                                class="mt-1 block text-kgj-muted"
+                                >Belum disinkronkan</small
+                            >
                             <small
                                 v-if="branch.google_sheets_synced_at"
                                 class="mt-1 block text-kgj-muted"
@@ -1148,7 +1190,7 @@ const syncBranch = (branch: Branch) =>
                                         syncingBranchId === branch.id
                                             ? 'Menyinkronkan…'
                                             : canSync(branch)
-                                              ? 'Sinkronkan'
+                                              ? 'Sinkronkan bulan berjalan'
                                               : 'Belum siap impor'
                                     }}
                                 </button>
@@ -1409,8 +1451,8 @@ const syncBranch = (branch: Branch) =>
             <DialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
                 <DialogHeader>
                     <DialogTitle
-                        >Periksa data historis
-                        {{ reconciliationBranch?.name }}</DialogTitle
+                        >Periksa {{ reconciliationBranch?.name }} ·
+                        {{ reviewPeriod }}</DialogTitle
                     >
                     <DialogDescription>
                         Bandingkan tanggal, nama CS, dan waktu chat dengan tab
@@ -1440,14 +1482,27 @@ const syncBranch = (branch: Branch) =>
                         Sinkronisasi terjadwal dapat menambahkan lead yang belum
                         tersimpan.
                     </p>
-                    <p class="text-sm">
-                        {{ reconciliationPreview.matched }} lead sudah sesuai ·
-                        {{ reconciliationPreview.changes.length }} lead dapat
-                        dikoreksi · {{ reconciliationPreview.uncertain }} perlu
-                        diperiksa ·
-                        {{ reconciliationPreview.conflicts }} konflik cabang ·
-                        {{ reconciliationPreview.missing }} lead aktif tidak
-                        ditemukan di spreadsheet aktif.
+                    <div
+                        class="grid gap-2 rounded-lg border border-kgj-line p-3 text-sm sm:grid-cols-3"
+                    >
+                        <p>
+                            <strong>{{ visibleReview.length }}</strong> catatan
+                            perlu diperiksa
+                        </p>
+                        <p>
+                            <strong>{{ visibleCandidates.length }}</strong> lead
+                            dapat diarsipkan
+                        </p>
+                        <p>
+                            <strong>{{ reconciliationPreview.matched }}</strong>
+                            lead sesuai dengan sumber
+                        </p>
+                    </div>
+                    <p class="text-sm text-kgj-muted">
+                        Catatan mengikuti filter tanggal pertama lead; catatan
+                        tanpa tanggal tetap ditampilkan. Lead dari bulan lain
+                        atau tanpa nomor belum tentu hilang. Jumlah lead sesuai
+                        dihitung dari seluruh spreadsheet yang diperiksa.
                     </p>
                     <p
                         v-if="
@@ -1469,7 +1524,7 @@ const syncBranch = (branch: Branch) =>
                         pastikan sesuai periode tab sebelum menerapkan koreksi.
                     </p>
                     <p class="text-sm break-all text-kgj-muted">
-                        ID sumber aktif:
+                        ID spreadsheet yang diperiksa:
                         {{ reconciliationPreview.spreadsheet_id }}
                     </p>
                     <div class="flex flex-wrap items-end gap-3">
@@ -1497,8 +1552,7 @@ const syncBranch = (branch: Branch) =>
                             Semua bulan
                         </button>
                         <p class="text-sm text-kgj-muted">
-                            Kosongkan bulan untuk melihat lead tanpa tanggal.
-                            Peringatan tanpa tanggal selalu ditampilkan.
+                            Catatan tanpa tanggal selalu ditampilkan.
                         </p>
                     </div>
                     <details
@@ -1641,7 +1695,8 @@ const syncBranch = (branch: Branch) =>
                         <summary
                             class="cursor-pointer font-semibold text-kgj-gold-deep"
                         >
-                            Lihat data yang perlu diperiksa
+                            Lihat {{ visibleReview.length }} catatan yang perlu
+                            diperiksa
                         </summary>
                         <ul class="mt-2 max-h-48 space-y-2 overflow-y-auto">
                             <li
@@ -1677,8 +1732,7 @@ const syncBranch = (branch: Branch) =>
                         v-if="
                             reconciliationPreview.changes.length ||
                             reconciliationPreview.archive_candidates.length ||
-                            reconciliationBranch?.last_sync?.summary
-                                ?.archive_held
+                            currentReviewArchiveHeld
                         "
                         class="flex items-start gap-2 text-sm"
                     >
@@ -1700,8 +1754,7 @@ const syncBranch = (branch: Branch) =>
                     <label
                         v-if="
                             reconciliationPreview.archive_candidates.length ||
-                            reconciliationBranch?.last_sync?.summary
-                                ?.archive_held
+                            currentReviewArchiveHeld
                         "
                         class="flex items-start gap-2 text-sm"
                     >
@@ -1716,10 +1769,7 @@ const syncBranch = (branch: Branch) =>
                         pada spreadsheet aktif dan tab harian 1–31.
                     </label>
                     <p
-                        v-if="
-                            reconciliationBranch?.last_sync?.summary
-                                ?.archive_held
-                        "
+                        v-if="currentReviewArchiveHeld"
                         class="text-sm text-kgj-muted"
                     >
                         Setelah cakupan diterima, lead yang tidak ada dapat
@@ -1755,10 +1805,7 @@ const syncBranch = (branch: Branch) =>
                         </button></DialogClose
                     >
                     <button
-                        v-if="
-                            reconciliationBranch?.last_sync?.summary
-                                ?.archive_held
-                        "
+                        v-if="currentReviewArchiveHeld"
                         class="kgj-button-secondary"
                         type="button"
                         :disabled="
@@ -1796,6 +1843,7 @@ const syncBranch = (branch: Branch) =>
                         terpilih
                     </button>
                     <button
+                        v-if="reconciliationPreview?.changes.length"
                         class="kgj-button-primary"
                         type="button"
                         :disabled="

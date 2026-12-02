@@ -46,7 +46,7 @@ Jika pengarsipan tertahan karena tab atau kelompok data hilang, buka **Periksa d
 
 Pada cabang yang terhubung, pilih **Lainnya → Periksa data historis**. Filter berdasarkan bulan tanggal pertama lead, lalu periksa alasan dan pilih lead yang ingin diarsipkan, maksimal 100 sekaligus. Gunakan **Semua bulan** untuk melihat lead tanpa tanggal. Periksa cadangan dan cakupan sumber sebelum mengonfirmasi; spreadsheet satu bulan belum tentu memuat lead bulan sebelumnya.
 
-Jika Nama CS sumber masih kosong, buka **Leads → Isi Nama CS sumber** pada lead tersebut. Periksa identitas dan Nama CS pada spreadsheet sebelum menyimpan. CS utama tetap sama; gunakan rekonsiliasi akun jika penugasan perlu diubah.
+Jika Nama CS sumber masih kosong, buka **Leads → Isi Nama CS sumber**, lalu pilih **Periksa kandidat dari spreadsheet**. Periksa identitas, tanggal, tab, dan baris sebelum memilih nama CS dan mengonfirmasi. Kandidat dengan tanggal atau format kontak berbeda perlu diperiksa; nama yang sama belum tentu orang yang sama. Saat disimpan, kandidat yang dipilih diperiksa kembali ke spreadsheet. CS utama tetap sama; gunakan rekonsiliasi akun jika penugasan perlu diubah.
 
 ## Impor berkas
 

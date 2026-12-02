@@ -632,12 +632,32 @@ class LeadController extends Controller
         return $request->boolean('inline') ? back() : to_route('leads.show', $lead);
     }
 
-    public function updateSourceCs(Request $request, int $lead): RedirectResponse
+    public function sourceCsCandidates(int $lead, GoogleSheetSyncService $sync): JsonResponse
     {
-        $data = $request->validate(['name' => ['required', 'string', 'max:120'], 'revision' => ['required', 'integer', 'min:0'], 'confirmed' => ['accepted']]);
+        try {
+            return response()->json($sync->sourceCsCandidates($lead));
+        } catch (\RuntimeException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        }
+    }
+
+    public function updateSourceCs(Request $request, int $lead, GoogleSheetSyncService $sync): RedirectResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:120'], 'revision' => ['required', 'integer', 'min:0'], 'confirmed' => ['accepted'], 'candidate_token' => ['nullable', 'string', 'size:64']]);
         $name = trim($data['name']);
         if ($name === '') {
             throw ValidationException::withMessages(['name' => 'Nama CS sumber wajib diisi.']);
+        }
+        if (! empty($data['candidate_token'])) {
+            try {
+                $preview = $sync->sourceCsCandidates($lead);
+            } catch (\RuntimeException $exception) {
+                throw ValidationException::withMessages(['candidate_token' => 'Sumber belum dapat diperiksa kembali. Coba lagi.']);
+            }
+            $valid = ! $preview['partial'] && collect($preview['candidates'])->contains(fn (array $candidate): bool => hash_equals($candidate['token'], $data['candidate_token']) && trim((string) $candidate['name']) === $name);
+            if (! $valid) {
+                throw ValidationException::withMessages(['candidate_token' => 'Kandidat berubah atau sumber belum lengkap. Periksa ulang spreadsheet.']);
+            }
         }
         DB::transaction(function () use ($request, $lead, $data, $name): void {
             $record = DB::table('leads')->where('id', $lead)->whereNull('archived_at')->lockForUpdate()->first();

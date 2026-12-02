@@ -84,6 +84,84 @@ class GoogleSheetSyncService
         }
     }
 
+    /** @return array{reason: string, warnings: list<string>, period: string|null, title: string|null, candidates: list<array{name: string|null, contact: string, tab: string|null, row: string|null, date: string|null, token: string, differences: list<string>}>, partial: bool} */
+    public function sourceCsCandidates(int $leadId): array
+    {
+        $lead = DB::table('leads')->where('id', $leadId)->whereNull('archived_at')->first(['id', 'contact_raw', 'source_branch_id', 'lead_created_on', 'source_row_no']) ?? abort(404);
+        $period = $lead->lead_created_on ? substr((string) $lead->lead_created_on, 0, 7) : null;
+        $result = ['reason' => 'source_unavailable', 'warnings' => [], 'period' => $period, 'title' => null, 'candidates' => [], 'partial' => false];
+        if (! $period || ! $lead->source_branch_id) {
+            return $result;
+        }
+        $spreadsheetId = DB::table('branch_monthly_sheets')->where('branch_id', $lead->source_branch_id)->where('period', $period)->value('spreadsheet_id');
+        $legacy = false;
+        if (! is_string($spreadsheetId) || $spreadsheetId === '') {
+            $spreadsheetId = DB::table('branches')->where('id', $lead->source_branch_id)->value('google_spreadsheet_id');
+            if (! is_string($spreadsheetId) || $spreadsheetId === '') {
+                return $result;
+            }
+            $legacy = true;
+        }
+        $lock = Cache::lock(self::LOCK_NAME, self::LOCK_SECONDS);
+        if (! $lock->get()) {
+            throw new RuntimeException('Sinkronisasi Google Sheets sedang berjalan. Coba lagi beberapa saat lagi.');
+        }
+        try {
+            $data = $this->readBranch($this->googleClient(), $spreadsheetId);
+        } catch (Throwable $exception) {
+            throw new RuntimeException($this->failureMessage($exception), previous: $exception);
+        } finally {
+            $lock->release();
+        }
+        $title = $data['spreadsheet_title'] ?? '';
+        $sourceDate = LeadSourceDate::fromDailyTab('1', $title);
+        if ($sourceDate === null || substr($sourceDate, 0, 7) !== $period) {
+            throw new RuntimeException('Periode judul spreadsheet tidak sesuai dengan bulan yang didaftarkan.');
+        }
+        $origin = DB::table('lead_sheet_origins')->where('lead_id', $leadId)->where('spreadsheet_id', $spreadsheetId)->where('source_branch_id', $lead->source_branch_id)->exists();
+        $matches = [];
+        $leadContact = $this->leadImporter->contactKey((string) $lead->contact_raw);
+        foreach ($data['rows'] as $row) {
+            $contact = (string) ($row['contact_raw'] ?? '');
+            if ($contact === '' || $this->leadImporter->contactKey($contact) !== $leadContact) {
+                continue;
+            }
+            $candidate = ['name' => $row['imported_cs_name'] ?? null, 'contact' => $contact, 'tab' => $row['source_tab'] ?? null, 'row' => $row['source_row_no'] ?? null, 'date' => LeadSourceDate::parse($row['source_date_raw'] ?? null)];
+            $differences = [];
+            if ($candidate['date'] !== $lead->lead_created_on) {
+                $differences[] = 'Tanggal berbeda dari lead';
+            }
+            if (mb_strtolower(trim($contact)) !== mb_strtolower(trim((string) $lead->contact_raw))) {
+                $differences[] = 'Format kontak berbeda';
+            }
+            $matches[] = [...$candidate, 'differences' => $differences];
+        }
+        $snapshot = hash('sha256', json_encode($matches, JSON_THROW_ON_ERROR));
+        foreach ($matches as &$candidate) {
+            $candidate['token'] = hash_hmac('sha256', json_encode([$leadId, $spreadsheetId, $candidate, $snapshot], JSON_THROW_ON_ERROR), (string) config('app.key'));
+        }
+        unset($candidate);
+
+        $reason = match (true) {
+            ! $origin => 'origin_unknown',
+            $matches === [] => 'row_not_found',
+            count($matches) > 1 => 'ambiguous',
+            trim((string) $matches[0]['name']) === '' => 'source_name_empty',
+            $matches[0]['row'] !== $lead->source_row_no => 'row_changed',
+            default => 'verify_source',
+        };
+
+        $warnings = [];
+        if (count($matches) > 1) {
+            $warnings[] = 'Ada beberapa kandidat. Nama yang sama belum tentu orang yang sama.';
+        }
+        if ($legacy) {
+            $warnings[] = 'Menggunakan konfigurasi spreadsheet lama; periode judul sudah diperiksa.';
+        }
+
+        return ['reason' => $reason, 'warnings' => $warnings, 'period' => $period, 'title' => $title, 'candidates' => $matches, 'partial' => $data['errors'] !== [] || ($data['coverage_errors'] ?? []) !== []];
+    }
+
     /** @return array{rows: int, matching: int, new: int, updates: int, conflicts: int, period: string|null, missing_source_fields: int, failed_tabs: int, coverage_errors: list<string>} */
     public function previewReplacement(int $branchId, string $spreadsheetId): array
     {

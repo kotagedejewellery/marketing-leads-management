@@ -673,7 +673,7 @@ class LeadImportService
         return $updates;
     }
 
-    private function contactKey(string $contact): string
+    public function contactKey(string $contact): string
     {
         $key = $this->legacyContactKey($contact);
 

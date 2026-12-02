@@ -2436,6 +2436,140 @@ class LeadManagementTest extends TestCase
         $this->assertDatabaseHas('leads', ['id' => $manual, 'imported_cs_name' => null]);
     }
 
+    public function test_admin_can_inspect_source_cs_candidates_for_a_historical_name_only_lead(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $fallback = $this->user('cs', ['branch_id' => $branch]);
+        \DB::table('branches')->where('id', $branch)->update(['default_import_user_id' => $fallback->id]);
+        $row = ['source_row_no' => 'LEADS OFFLINE #2', 'source_date_raw' => '2026-11-29', 'source_tab' => '29', 'contact_raw' => 'Refifareli', 'imported_cs_name' => ''];
+        app(LeadImportService::class)->import([$row], null, 'november', $branch);
+        $lead = (int) \DB::table('leads')->value('id');
+        \DB::table('lead_sheet_origins')->where('lead_id', $lead)->delete();
+        \DB::table('branch_monthly_sheets')->insert(['branch_id' => $branch, 'period' => '2026-11', 'spreadsheet_id' => 'november']);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->once()->andReturn('token');
+        $sync->shouldReceive('readBranch')->once()->with(Mockery::any(), 'november')->andReturn(['rows' => [[...$row, 'imported_cs_name' => 'Dila'], [...$row, 'source_row_no' => 'LEADS OFFLINE #3', 'imported_cs_name' => 'Nanda']], 'spreadsheet_title' => 'November 2026', 'missing_source_fields' => 0, 'errors' => []]);
+        $this->app->instance(GoogleSheetSyncService::class, $sync);
+        $this->actingAs($fallback)->getJson("/leads/{$lead}/source-cs-candidates")->assertForbidden();
+        $this->actingAs($this->user('admin'))->getJson("/leads/{$lead}/source-cs-candidates")
+            ->assertOk()->assertJsonPath('reason', 'origin_unknown')
+            ->assertJsonPath('candidates.0.name', 'Dila')
+            ->assertJsonPath('candidates.0.tab', '29')
+            ->assertJsonPath('candidates.0.row', 'LEADS OFFLINE #2')
+            ->assertJsonPath('warnings.0', 'Ada beberapa kandidat. Nama yang sama belum tentu orang yang sama.');
+        $this->assertDatabaseHas('leads', ['id' => $lead, 'imported_cs_name' => '', 'assigned_user_id' => $fallback->id]);
+    }
+
+    public function test_source_cs_candidates_report_missing_source_and_keep_duplicate_names_separate(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $fallback = $this->user('cs', ['branch_id' => $branch]);
+        \DB::table('branches')->where('id', $branch)->update(['default_import_user_id' => $fallback->id]);
+        $row = ['source_row_no' => '1', 'source_date_raw' => '2026-11-29', 'source_tab' => '29', 'contact_raw' => 'Nama Sama', 'imported_cs_name' => ''];
+        app(LeadImportService::class)->import([$row], null, 'november', $branch);
+        $lead = (int) \DB::table('leads')->value('id');
+        $this->assertSame('source_unavailable', app(GoogleSheetSyncService::class)->sourceCsCandidates($lead)['reason']);
+        \DB::table('branch_monthly_sheets')->insert(['branch_id' => $branch, 'period' => '2026-11', 'spreadsheet_id' => 'november']);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->once()->andReturn('token');
+        $sync->shouldReceive('readBranch')->once()->andReturn(['rows' => [[...$row, 'imported_cs_name' => 'Dila'], [...$row, 'source_row_no' => '2', 'imported_cs_name' => 'Nanda']], 'spreadsheet_title' => 'November 2026', 'missing_source_fields' => 0, 'errors' => ['Tab gagal dibaca']]);
+        $result = $sync->sourceCsCandidates($lead);
+        $this->assertSame('ambiguous', $result['reason']);
+        $this->assertTrue($result['partial']);
+        $this->assertSame(['Dila', 'Nanda'], array_column($result['candidates'], 'name'));
+        $this->assertDatabaseHas('leads', ['id' => $lead, 'imported_cs_name' => '', 'assigned_user_id' => $fallback->id]);
+    }
+
+    public function test_source_cs_selected_candidate_is_rechecked_before_save(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $fallback = $this->user('cs', ['branch_id' => $branch]);
+        \DB::table('branches')->where('id', $branch)->update(['default_import_user_id' => $fallback->id]);
+        $row = ['source_row_no' => '1', 'source_date_raw' => '2026-11-29', 'source_tab' => '29', 'contact_raw' => 'Nama', 'imported_cs_name' => ''];
+        app(LeadImportService::class)->import([$row], null, 'november', $branch);
+        $lead = (int) \DB::table('leads')->value('id');
+        \DB::table('branch_monthly_sheets')->insert(['branch_id' => $branch, 'period' => '2026-11', 'spreadsheet_id' => 'november']);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->twice()->andReturn('token');
+        $sync->shouldReceive('readBranch')->twice()->andReturn(
+            ['rows' => [[...$row, 'imported_cs_name' => 'Dila']], 'spreadsheet_title' => 'November 2026', 'missing_source_fields' => 0, 'errors' => []],
+            ['rows' => [[...$row, 'imported_cs_name' => 'Nanda']], 'spreadsheet_title' => 'November 2026', 'missing_source_fields' => 0, 'errors' => []],
+        );
+        $this->app->instance(GoogleSheetSyncService::class, $sync);
+        $admin = $this->user('admin');
+        $preview = $this->actingAs($admin)->getJson("/leads/{$lead}/source-cs-candidates")->assertOk();
+        $token = $preview->json('candidates.0.token');
+        $this->assertNotEmpty($token);
+        $this->actingAs($admin)->patch("/leads/{$lead}/source-cs", ['name' => 'Dila', 'revision' => 0, 'confirmed' => true, 'candidate_token' => $token])->assertSessionHasErrors('candidate_token');
+        $this->assertDatabaseHas('leads', ['id' => $lead, 'imported_cs_name' => '', 'assigned_user_id' => $fallback->id]);
+    }
+
+    public function test_source_cs_candidates_include_other_dates_normalized_phone_and_legacy_source(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'legacy']);
+        $fallback = $this->user('cs', ['branch_id' => $branch]);
+        \DB::table('branches')->where('id', $branch)->update(['default_import_user_id' => $fallback->id]);
+        $row = ['source_row_no' => '1', 'source_date_raw' => '2026-11-29', 'source_tab' => '29', 'contact_raw' => '081234567890', 'imported_cs_name' => ''];
+        app(LeadImportService::class)->import([$row], null, 'legacy', $branch);
+        $lead = (int) \DB::table('leads')->value('id');
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->once()->andReturn('token');
+        $sync->shouldReceive('readBranch')->once()->with(Mockery::any(), 'legacy')->andReturn(['rows' => [[...$row, 'contact_raw' => '+62 812-3456-7890', 'source_date_raw' => '2026-11-28', 'source_tab' => '28', 'imported_cs_name' => 'Dila']], 'spreadsheet_title' => 'November 2026', 'missing_source_fields' => 0, 'errors' => []]);
+        $result = $sync->sourceCsCandidates($lead);
+        $this->assertSame('Dila', $result['candidates'][0]['name']);
+        $this->assertSame(['Tanggal berbeda dari lead', 'Format kontak berbeda'], $result['candidates'][0]['differences']);
+        $this->assertStringContainsString('konfigurasi spreadsheet lama', implode(' ', $result['warnings']));
+        $this->assertDatabaseHas('leads', ['id' => $lead, 'imported_cs_name' => '', 'assigned_user_id' => $fallback->id]);
+    }
+
+    public function test_source_cs_selected_candidate_saves_when_source_is_unchanged(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $fallback = $this->user('cs', ['branch_id' => $branch]);
+        \DB::table('branches')->where('id', $branch)->update(['default_import_user_id' => $fallback->id]);
+        $row = ['source_row_no' => '1', 'source_date_raw' => '2026-11-29', 'source_tab' => '29', 'contact_raw' => 'Nama', 'imported_cs_name' => ''];
+        app(LeadImportService::class)->import([$row], null, 'november', $branch);
+        $lead = (int) \DB::table('leads')->value('id');
+        \DB::table('branch_monthly_sheets')->insert(['branch_id' => $branch, 'period' => '2026-11', 'spreadsheet_id' => 'november']);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->twice()->andReturn('token');
+        $sync->shouldReceive('readBranch')->twice()->andReturn(['rows' => [[...$row, 'imported_cs_name' => 'Dila']], 'spreadsheet_title' => 'November 2026', 'missing_source_fields' => 0, 'errors' => []]);
+        $this->app->instance(GoogleSheetSyncService::class, $sync);
+        $admin = $this->user('admin');
+        $token = $this->actingAs($admin)->getJson("/leads/{$lead}/source-cs-candidates")->assertOk()->json('candidates.0.token');
+        $this->actingAs($admin)->patch("/leads/{$lead}/source-cs", ['name' => 'Dila', 'revision' => 0, 'confirmed' => true, 'candidate_token' => $token])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('leads', ['id' => $lead, 'imported_cs_name' => 'Dila', 'assigned_user_id' => $fallback->id]);
+        $this->assertDatabaseHas('lead_activity', ['lead_id' => $lead, 'actor_id' => $admin->id, 'action' => 'Nama CS sumber dikoreksi']);
+    }
+
+    public function test_source_cs_candidate_recheck_detects_new_ambiguous_match(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $fallback = $this->user('cs', ['branch_id' => $branch]);
+        \DB::table('branches')->where('id', $branch)->update(['default_import_user_id' => $fallback->id]);
+        $row = ['source_row_no' => '1', 'source_date_raw' => '2026-11-29', 'source_tab' => '29', 'contact_raw' => 'Nama', 'imported_cs_name' => ''];
+        app(LeadImportService::class)->import([$row], null, 'november', $branch);
+        $lead = (int) \DB::table('leads')->value('id');
+        \DB::table('branch_monthly_sheets')->insert(['branch_id' => $branch, 'period' => '2026-11', 'spreadsheet_id' => 'november']);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->twice()->andReturn('token');
+        $sync->shouldReceive('readBranch')->twice()->andReturn(
+            ['rows' => [[...$row, 'imported_cs_name' => 'Dila']], 'spreadsheet_title' => 'November 2026', 'missing_source_fields' => 0, 'errors' => []],
+            ['rows' => [[...$row, 'imported_cs_name' => 'Dila'], [...$row, 'source_row_no' => '2', 'imported_cs_name' => 'Nanda']], 'spreadsheet_title' => 'November 2026', 'missing_source_fields' => 0, 'errors' => []],
+        );
+        $this->app->instance(GoogleSheetSyncService::class, $sync);
+        $admin = $this->user('admin');
+        $token = $this->actingAs($admin)->getJson("/leads/{$lead}/source-cs-candidates")->assertOk()->json('candidates.0.token');
+        $this->actingAs($admin)->patch("/leads/{$lead}/source-cs", ['name' => 'Dila', 'revision' => 0, 'confirmed' => true, 'candidate_token' => $token])->assertSessionHasErrors('candidate_token');
+        $this->assertDatabaseHas('leads', ['id' => $lead, 'imported_cs_name' => '']);
+    }
+
     public function test_sync_does_not_fill_source_cs_from_a_later_occurrence(): void
     {
         $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);

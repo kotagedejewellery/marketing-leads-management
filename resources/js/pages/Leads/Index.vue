@@ -274,11 +274,61 @@ const someVisibleSelected = computed(
 );
 const selectionForm = useForm({ lead_ids: [] as number[] });
 const sourceCsLead = ref<Lead | null>(null);
-const sourceCsForm = useForm({ name: '', revision: 0, confirmed: false });
+const sourceCsForm = useForm({
+    name: '',
+    revision: 0,
+    confirmed: false,
+    candidate_token: '',
+});
+type SourceCsPreview = {
+    reason: string;
+    period: string | null;
+    title: string | null;
+    partial: boolean;
+    warnings: string[];
+    candidates: {
+        name: string | null;
+        contact: string;
+        tab: string | null;
+        row: string | null;
+        date: string | null;
+        token: string;
+        differences: string[];
+    }[];
+};
+const sourceCsPreview = ref<SourceCsPreview | null>(null);
+const sourceCsLoading = ref(false);
+const sourceCsError = ref('');
+const inspectSourceCs = async () => {
+    const leadId = sourceCsLead.value?.id;
+    if (!leadId) return;
+    sourceCsLoading.value = true;
+    sourceCsPreview.value = null;
+    sourceCsError.value = '';
+    try {
+        const response = await fetch(`/leads/${leadId}/source-cs-candidates`, {
+            headers: { Accept: 'application/json' },
+        });
+        const result = await response.json();
+        if (!response.ok)
+            throw new Error(result.message || 'Sumber belum dapat diperiksa.');
+        if (sourceCsLead.value?.id === leadId) sourceCsPreview.value = result;
+    } catch (error) {
+        if (sourceCsLead.value?.id === leadId)
+            sourceCsError.value =
+                error instanceof Error
+                    ? error.message
+                    : 'Sumber belum dapat diperiksa.';
+    } finally {
+        sourceCsLoading.value = false;
+    }
+};
 const openSourceCsReview = (lead: Lead) => {
     sourceCsForm.reset();
     sourceCsForm.clearErrors();
     sourceCsForm.revision = lead.revision;
+    sourceCsPreview.value = null;
+    sourceCsError.value = '';
     sourceCsLead.value = lead;
 };
 const saveSourceCs = () => {
@@ -2257,6 +2307,139 @@ onBeforeUnmount(() => {
                         CS utama tidak berubah.
                     </DialogDescription>
                 </DialogHeader>
+                <div class="space-y-2 text-sm">
+                    <button
+                        class="kgj-button-secondary"
+                        type="button"
+                        :disabled="sourceCsLoading"
+                        @click="inspectSourceCs"
+                    >
+                        {{
+                            sourceCsLoading
+                                ? 'Memeriksa spreadsheet…'
+                                : 'Periksa kandidat dari spreadsheet'
+                        }}
+                    </button>
+                    <p v-if="sourceCsError" role="alert" class="text-kgj-rose">
+                        {{ sourceCsError }}
+                    </p>
+                    <template v-if="sourceCsPreview">
+                        <p
+                            v-for="warning in sourceCsPreview.warnings"
+                            :key="warning"
+                            class="text-kgj-muted"
+                        >
+                            {{ warning }}
+                        </p>
+                        <p
+                            v-if="
+                                sourceCsPreview.reason === 'source_unavailable'
+                            "
+                            class="text-kgj-muted"
+                        >
+                            Spreadsheet untuk cabang dan bulan lead belum
+                            tersedia. Periksa sumber secara manual.
+                        </p>
+                        <p
+                            v-else-if="
+                                sourceCsPreview.reason === 'origin_unknown'
+                            "
+                            class="text-kgj-muted"
+                        >
+                            Riwayat spreadsheet asal belum dapat dipastikan.
+                            Periksa identitas sebelum memilih kandidat.
+                        </p>
+                        <p
+                            v-else-if="
+                                sourceCsPreview.reason === 'row_not_found'
+                            "
+                            class="text-kgj-muted"
+                        >
+                            Baris dengan nama dan tanggal ini tidak ditemukan
+                            pada tab harian.
+                        </p>
+                        <p
+                            v-else-if="sourceCsPreview.reason === 'row_changed'"
+                            class="text-kgj-muted"
+                        >
+                            Identitas baris berbeda dari data tersimpan. Periksa
+                            sebelum memilih kandidat.
+                        </p>
+                        <p
+                            v-else-if="sourceCsPreview.reason === 'ambiguous'"
+                            class="text-kgj-muted"
+                        >
+                            Ada beberapa kandidat. Nama yang sama belum tentu
+                            orang yang sama.
+                        </p>
+                        <p
+                            v-else-if="
+                                sourceCsPreview.reason === 'source_name_empty'
+                            "
+                            class="text-kgj-muted"
+                        >
+                            Nama CS pada baris sumber kosong.
+                        </p>
+                        <p v-else class="text-kgj-muted">
+                            Periksa identitas dan Nama CS pada baris sumber.
+                        </p>
+                        <p
+                            v-if="sourceCsPreview.partial"
+                            role="alert"
+                            class="text-kgj-rose"
+                        >
+                            Sebagian tab belum dapat dibaca. Hasil mungkin belum
+                            lengkap.
+                        </p>
+                        <p v-if="sourceCsPreview.title" class="text-kgj-muted">
+                            {{ sourceCsPreview.title }}
+                        </p>
+                        <p
+                            v-if="
+                                sourceCsPreview.title &&
+                                !sourceCsPreview.candidates.length
+                            "
+                            class="text-kgj-muted"
+                        >
+                            Tidak ada kandidat dengan nama dan tanggal yang sama
+                            pada tab yang berhasil dibaca.
+                        </p>
+                        <ul class="max-h-48 space-y-2 overflow-auto">
+                            <li
+                                v-for="(
+                                    candidate, index
+                                ) in sourceCsPreview.candidates"
+                                :key="index"
+                                class="rounded-lg border border-kgj-line p-2"
+                            >
+                                {{ candidate.contact }} ·
+                                {{ candidate.date || 'Tanggal tidak tersedia' }}
+                                · Tab {{ candidate.tab || '—' }} ·
+                                {{ candidate.row || 'Baris tidak tersedia' }} ·
+                                CS: {{ candidate.name || 'Kosong' }}
+                                <span
+                                    v-if="candidate.differences.length"
+                                    class="block text-kgj-rose"
+                                    >{{ candidate.differences.join(' · ') }} —
+                                    perlu diperiksa.</span
+                                >
+                                <button
+                                    v-if="candidate.name"
+                                    type="button"
+                                    class="ml-2 underline"
+                                    @click="
+                                        sourceCsForm.name = candidate.name;
+                                        sourceCsForm.candidate_token =
+                                            candidate.token;
+                                        sourceCsForm.confirmed = false;
+                                    "
+                                >
+                                    Pilih nama CS
+                                </button>
+                            </li>
+                        </ul>
+                    </template>
+                </div>
                 <form @submit.prevent="saveSourceCs">
                     <label for="source-cs-name" class="text-sm font-semibold"
                         >Nama CS di spreadsheet</label
@@ -2264,6 +2447,7 @@ onBeforeUnmount(() => {
                     <input
                         id="source-cs-name"
                         v-model="sourceCsForm.name"
+                        @input="sourceCsForm.candidate_token = ''"
                         class="kgj-input mt-1 w-full"
                         maxlength="120"
                         required
@@ -2281,7 +2465,8 @@ onBeforeUnmount(() => {
                         v-if="
                             sourceCsForm.errors.name ||
                             sourceCsForm.errors.revision ||
-                            sourceCsForm.errors.confirmed
+                            sourceCsForm.errors.confirmed ||
+                            sourceCsForm.errors.candidate_token
                         "
                         class="mt-2 text-sm text-kgj-rose"
                         role="alert"
@@ -2289,7 +2474,8 @@ onBeforeUnmount(() => {
                         {{
                             sourceCsForm.errors.name ||
                             sourceCsForm.errors.revision ||
-                            sourceCsForm.errors.confirmed
+                            sourceCsForm.errors.confirmed ||
+                            sourceCsForm.errors.candidate_token
                         }}
                     </p>
                     <DialogFooter class="mt-4">

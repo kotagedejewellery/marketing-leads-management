@@ -21,7 +21,7 @@ class LeadImportService
      * @param  list<array<string, string|null>>  $rows
      * @return array{enriched: int, inserted: int, skipped: int, resurfaced: int, unassigned: int, awaiting_account: int, needs_review: int, missing_dates: int}
      */
-    public function import(array $rows, ?int $actorId, ?string $spreadsheetId = null, ?int $sourceBranchId = null, bool $refreshKnownSourceData = false): array
+    public function import(array $rows, ?int $actorId, ?string $spreadsheetId = null, ?int $sourceBranchId = null, bool $refreshKnownSourceData = false, bool $historicalSource = false): array
     {
         $known = $this->knownContacts($rows);
         /** @var object{id: int, name: string, default_import_user_id: int|null, default_import_name: string|null}|null $sourceBranch */
@@ -72,7 +72,7 @@ class LeadImportService
             }
         }
 
-        DB::transaction(function () use ($rows, $actorId, $spreadsheetId, $sourceBranchId, $sourceBranch, $branchOwner, $known, $csByName, $refreshKnownSourceData, $lastPhoneRow, &$summary): void {
+        DB::transaction(function () use ($rows, $actorId, $spreadsheetId, $sourceBranchId, $sourceBranch, $branchOwner, $known, $csByName, $refreshKnownSourceData, $historicalSource, $lastPhoneRow, &$summary): void {
             foreach ($rows as $index => $row) {
                 $contact = trim((string) ($row['contact_raw'] ?? ''));
                 if ($contact === '') {
@@ -103,7 +103,7 @@ class LeadImportService
 
                         continue;
                     }
-                    if ($this->refreshSourceData((int) $sourceOccurrenceLeadId, $row, $spreadsheetId, $sourceBranchId, $isLatest)) {
+                    if ($this->refreshSourceData((int) $sourceOccurrenceLeadId, $row, $spreadsheetId, $sourceBranchId, $isLatest && ! $historicalSource)) {
                         $summary['enriched']++;
                         DB::table('lead_activity')->insert([
                             'lead_id' => $sourceOccurrenceLeadId,
@@ -139,7 +139,7 @@ class LeadImportService
                         $isCrossBranch = $sourceBranchId
                             && $knownLead['source_branch_id']
                             && $knownLead['source_branch_id'] !== $sourceBranchId;
-                        $sourceDataUpdated = ! $isCrossBranch && $isLatest && $this->refreshSourceData(
+                        $sourceDataUpdated = ! $isCrossBranch && ! $historicalSource && $isLatest && $this->refreshSourceData(
                             $leadId,
                             $refreshKnownSourceData ? $row : ['imported_previous_keterangan' => $row['imported_previous_keterangan'] ?? null],
                         );

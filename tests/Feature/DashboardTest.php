@@ -83,6 +83,19 @@ class DashboardTest extends TestCase
             $table->text('google_sheets_sync_error')->nullable();
             $table->timestamp('created_at')->nullable();
         });
+        Schema::create('branch_monthly_sheets', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('branch_id');
+            $table->string('period', 7);
+            $table->string('spreadsheet_id')->unique();
+            $table->timestamp('last_attempt_at')->nullable();
+            $table->timestamp('last_success_at')->nullable();
+            $table->string('last_status')->nullable();
+            $table->text('last_error')->nullable();
+            $table->json('last_summary')->nullable();
+            $table->timestamp('created_at')->nullable();
+            $table->unique(['branch_id', 'period']);
+        });
         Schema::create('cs_source_name_aliases', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('branch_id');

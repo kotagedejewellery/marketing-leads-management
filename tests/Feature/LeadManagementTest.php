@@ -8,6 +8,7 @@ use App\Services\LeadImportService;
 use App\Services\SheetPresenceService;
 use App\Support\DailyLeadTabParser;
 use App\Support\LeadSourceDate;
+use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\PendingRequest;
@@ -46,6 +47,19 @@ class LeadManagementTest extends TestCase
             $table->string('google_spreadsheet_id')->nullable()->unique();
             $table->timestamp('google_sheets_synced_at')->nullable();
             $table->text('google_sheets_sync_error')->nullable();
+        });
+        Schema::create('branch_monthly_sheets', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('branch_id');
+            $table->string('period', 7);
+            $table->string('spreadsheet_id')->unique();
+            $table->timestamp('last_attempt_at')->nullable();
+            $table->timestamp('last_success_at')->nullable();
+            $table->string('last_status')->nullable();
+            $table->text('last_error')->nullable();
+            $table->json('last_summary')->nullable();
+            $table->timestamp('created_at')->nullable();
+            $table->unique(['branch_id', 'period']);
         });
         Schema::create('cs_source_name_aliases', function (Blueprint $table) {
             $table->id();
@@ -163,6 +177,191 @@ class LeadManagementTest extends TestCase
             $table->string('spreadsheet_id');
             $table->unsignedBigInteger('source_branch_id')->nullable();
         });
+    }
+
+    public function test_monthly_sources_select_current_month_and_sync_historical_without_archiving(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-10 12:00:00', 'Asia/Jakarta'));
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'legacy']);
+        $cs = $this->user('cs', ['branch_id' => $branch, 'name' => 'Dilla']);
+        \DB::table('branches')->where('id', $branch)->update(['default_import_user_id' => $cs->id]);
+        $november = \DB::table('branch_monthly_sheets')->insertGetId(['branch_id' => $branch, 'period' => '2026-11', 'spreadsheet_id' => 'november']);
+        $december = \DB::table('branch_monthly_sheets')->insertGetId(['branch_id' => $branch, 'period' => '2026-12', 'spreadsheet_id' => 'december']);
+        $row = ['source_row_no' => '1', 'source_date_raw' => '2026-11-01', 'source_tab' => '1', 'contact_raw' => '081234567890', 'imported_cs_name' => '', 'greeting' => 'Lama'];
+        $missing = [...$row, 'source_row_no' => '2', 'contact_raw' => '081234567891'];
+        $importer = app(LeadImportService::class);
+        $importer->import([$row, $missing], null, 'november', $branch);
+        $lead = (int) \DB::table('leads')->where('contact_key', 'phone:6281234567890')->value('id');
+        $missingLead = (int) \DB::table('leads')->where('contact_key', 'phone:6281234567891')->value('id');
+        \DB::table('leads')->where('id', $lead)->update(['greeting' => 'Terbaru']);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [$importer, app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->times(3)->andReturn('token');
+        $sync->shouldReceive('readBranch')->once()->with(Mockery::any(), 'december')->andReturn(['rows' => [], 'tabs' => ['1'], 'spreadsheet_title' => 'Desember 2026', 'missing_source_fields' => 0, 'errors' => []]);
+        $sync->shouldReceive('readBranch')->twice()->with(Mockery::any(), 'november')->andReturn(['rows' => [[...$row, 'imported_cs_name' => 'Dilla']], 'tabs' => ['1'], 'spreadsheet_title' => 'November 2026', 'missing_source_fields' => 0, 'errors' => []]);
+        $sync->sync(null, $branch);
+        $sync->syncMonthly($cs->id, $branch, $november);
+        $sync->syncMonthly($cs->id, $branch, $november);
+        $this->assertDatabaseHas('leads', ['id' => $lead, 'archived_at' => null, 'greeting' => 'Terbaru', 'imported_cs_name' => 'Dilla']);
+        $this->assertDatabaseHas('leads', ['id' => $missingLead, 'archived_at' => null]);
+        $this->assertDatabaseHas('branches', ['id' => $branch, 'google_spreadsheet_id' => 'legacy']);
+        $this->assertDatabaseHas('branch_monthly_sheets', ['id' => $november, 'last_status' => 'success']);
+        $this->assertDatabaseHas('branch_monthly_sheets', ['id' => $december, 'last_status' => 'success']);
+        $this->travelBack();
+    }
+
+    public function test_monthly_registration_requires_matching_title_and_admin(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'legacy']);
+        $admin = $this->user('admin');
+        $cs = $this->user('cs', ['branch_id' => $branch]);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->twice()->andReturn('token');
+        $sync->shouldReceive('readBranch')->twice()->andReturn(['rows' => [], 'spreadsheet_title' => 'November 2026', 'missing_source_fields' => 0, 'errors' => []]);
+        $this->app->instance(GoogleSheetSyncService::class, $sync);
+        $input = ['period' => '2026-11', 'spreadsheet_id' => 'november'];
+        $this->actingAs($cs)->post("/branches/{$branch}/monthly-sheets", $input)->assertForbidden();
+        \DB::table('branches')->insert(['name' => 'Solo', 'google_spreadsheet_id' => 'other-legacy']);
+        $this->actingAs($admin)->post("/branches/{$branch}/monthly-sheets", ['period' => '2026-10', 'spreadsheet_id' => 'other-legacy'])->assertSessionHasErrors('spreadsheet_id');
+        $this->actingAs($admin)->post("/branches/{$branch}/monthly-sheets", [...$input, 'period' => '2026-12'])->assertSessionHasErrors('spreadsheet_id');
+        $this->actingAs($admin)->post("/branches/{$branch}/monthly-sheets", $input)->assertRedirect();
+        $this->assertDatabaseHas('branch_monthly_sheets', ['branch_id' => $branch, 'period' => '2026-11', 'spreadsheet_id' => 'november']);
+        $this->assertDatabaseHas('branches', ['id' => $branch, 'google_spreadsheet_id' => 'legacy']);
+        $this->actingAs($admin)->post("/branches/{$branch}/monthly-sheets", $input)->assertSessionHasErrors(['period', 'spreadsheet_id']);
+    }
+
+    public function test_monthly_sync_does_not_reuse_legacy_source_when_current_month_is_missing(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-10 12:00:00', 'Asia/Jakarta'));
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan', 'google_spreadsheet_id' => 'legacy']);
+        \DB::table('branch_monthly_sheets')->insert(['branch_id' => $branch, 'period' => '2026-11', 'spreadsheet_id' => 'november']);
+        try {
+            app(GoogleSheetSyncService::class)->sync(null, $branch);
+            $this->fail('Sumber lama tidak boleh dipakai untuk bulan yang belum terdaftar.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('belum memiliki', $exception->getMessage());
+        }
+        $this->assertDatabaseHas('branches', ['id' => $branch, 'google_spreadsheet_id' => 'legacy']);
+        $this->assertDatabaseCount('leads', 0);
+        $this->travelBack();
+    }
+
+    public function test_monthly_sync_rejects_changed_title_before_import(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-10 12:00:00', 'Asia/Jakarta'));
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $source = \DB::table('branch_monthly_sheets')->insertGetId(['branch_id' => $branch, 'period' => '2026-12', 'spreadsheet_id' => 'december']);
+        $cs = $this->user('cs', ['branch_id' => $branch]);
+        $admin = $this->user('admin');
+        $this->actingAs($cs)->post("/branches/{$branch}/monthly-sheets/{$source}/sync")->assertForbidden();
+        $other = \DB::table('branches')->insertGetId(['name' => 'Solo']);
+        $this->actingAs($admin)->post("/branches/{$other}/monthly-sheets/{$source}/sync")->assertNotFound();
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->once()->andReturn('token');
+        $sync->shouldReceive('readBranch')->once()->andReturn(['rows' => [['contact_raw' => '081234567890']], 'tabs' => ['1'], 'spreadsheet_title' => 'November 2026', 'missing_source_fields' => 0, 'errors' => []]);
+        try {
+            $sync->sync(null, $branch);
+            $this->fail('Judul dengan periode yang berubah tidak boleh diimpor.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('Periode', $exception->getMessage());
+        }
+        $this->assertDatabaseHas('branch_monthly_sheets', ['id' => $source, 'last_status' => 'failed']);
+        $this->assertDatabaseCount('leads', 0);
+        $this->travelBack();
+    }
+
+    public function test_monthly_reconciliation_rejects_a_changed_spreadsheet_period(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-10 12:00:00', 'Asia/Jakarta'));
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        \DB::table('branch_monthly_sheets')->insert(['branch_id' => $branch, 'period' => '2026-12', 'spreadsheet_id' => 'december']);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->once()->andReturn('token');
+        $sync->shouldReceive('readBranch')->once()->andReturn(['rows' => [], 'tabs' => ['1'], 'spreadsheet_title' => 'November 2026', 'missing_source_fields' => 0, 'errors' => []]);
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Periode');
+        $sync->previewReconciliation($branch);
+    }
+
+    public function test_monthly_source_can_be_replaced_without_changing_leads(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $source = \DB::table('branch_monthly_sheets')->insertGetId(['branch_id' => $branch, 'period' => '2026-11', 'spreadsheet_id' => 'old']);
+        $admin = $this->user('admin');
+        $cs = $this->user('cs', ['branch_id' => $branch]);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->twice()->andReturn('token');
+        $sync->shouldReceive('readBranch')->twice()->andReturn(
+            ['rows' => [], 'spreadsheet_title' => 'Desember 2026', 'missing_source_fields' => 0, 'errors' => []],
+            ['rows' => [], 'spreadsheet_title' => 'November 2026', 'missing_source_fields' => 0, 'errors' => []],
+        );
+        $this->app->instance(GoogleSheetSyncService::class, $sync);
+        $url = "/branches/{$branch}/monthly-sheets/{$source}";
+        $this->actingAs($cs)->patch($url, ['spreadsheet_id' => 'new'])->assertForbidden();
+        $this->actingAs($admin)->patch($url, ['spreadsheet_id' => 'new'])->assertSessionHasErrors('spreadsheet_id');
+        $this->assertDatabaseHas('branch_monthly_sheets', ['id' => $source, 'spreadsheet_id' => 'old']);
+        $this->actingAs($admin)->patch($url, ['spreadsheet_id' => 'new'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('branch_monthly_sheets', ['id' => $source, 'spreadsheet_id' => 'new']);
+        $this->assertDatabaseHas('branch_source_events', ['branch_id' => $branch, 'action' => 'replaced', 'previous_spreadsheet_id' => 'old', 'spreadsheet_id' => 'new']);
+        $this->assertDatabaseCount('leads', 0);
+    }
+
+    public function test_reconciliation_can_select_a_historical_month(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-10 12:00:00', 'Asia/Jakarta'));
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $source = \DB::table('branch_monthly_sheets')->insertGetId(['branch_id' => $branch, 'period' => '2026-11', 'spreadsheet_id' => 'november']);
+        \DB::table('branch_monthly_sheets')->insert(['branch_id' => $branch, 'period' => '2026-12', 'spreadsheet_id' => 'december']);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [app(LeadImportService::class), app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->once()->andReturn('token');
+        $sync->shouldReceive('readBranch')->once()->with(Mockery::any(), 'november')->andReturn(['rows' => [], 'spreadsheet_title' => 'November 2026', 'missing_source_fields' => 0, 'errors' => []]);
+        $preview = $sync->previewReconciliation($branch, $source);
+        $this->assertSame('november', $preview['spreadsheet_id']);
+        $this->assertSame('2026-11', $preview['source_period']);
+        $this->assertSame([], $preview['changes']);
+        $this->travelBack();
+    }
+
+    public function test_historical_scheduler_only_reads_past_registered_months(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-10 12:00:00', 'Asia/Jakarta'));
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $past = \DB::table('branch_monthly_sheets')->insertGetId(['branch_id' => $branch, 'period' => '2026-11', 'spreadsheet_id' => 'november']);
+        \DB::table('branch_monthly_sheets')->insert(['branch_id' => $branch, 'period' => '2026-12', 'spreadsheet_id' => 'december']);
+        \DB::table('branch_monthly_sheets')->insert(['branch_id' => $branch, 'period' => '2027-01', 'spreadsheet_id' => 'january']);
+        $sync = Mockery::mock(GoogleSheetSyncService::class);
+        $sync->shouldReceive('syncMonthly')->once()->with(null, $branch, $past)->andReturn(['failed' => 0, 'partial' => 0]);
+        $this->app->instance(GoogleSheetSyncService::class, $sync);
+        $this->artisan('leads:sync-historical-google-sheets')->assertSuccessful();
+        $this->travelBack();
+    }
+
+    public function test_monthly_preview_only_offers_safe_current_source_archive_candidates(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-10 12:00:00', 'Asia/Jakarta'));
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $this->user('cs', ['branch_id' => $branch, 'name' => 'Dilla']);
+        \DB::table('branch_monthly_sheets')->insert(['branch_id' => $branch, 'period' => '2026-12', 'spreadsheet_id' => 'december']);
+        $row = ['source_row_no' => '1', 'source_date_raw' => '2026-12-01', 'source_tab' => '1', 'contact_raw' => '081234567890', 'imported_cs_name' => 'Dilla'];
+        $missing = [...$row, 'source_row_no' => '2', 'contact_raw' => '081234567891'];
+        $shared = [...$row, 'source_row_no' => '3', 'contact_raw' => '081234567892'];
+        $importer = app(LeadImportService::class);
+        $importer->import([$row, $missing, $shared], null, 'december', $branch);
+        $sharedId = (int) \DB::table('leads')->where('contact_key', 'phone:6281234567892')->value('id');
+        \DB::table('lead_source_occurrences')->insert(['lead_id' => $sharedId, 'source_branch_id' => $branch, 'spreadsheet_id' => 'november', 'source_tab' => '1', 'source_hash' => str_repeat('a', 64)]);
+        config(['leads.google_sheets.credentials_path' => __FILE__]);
+        $sync = Mockery::mock(GoogleSheetSyncService::class, [$importer, app(DailyLeadTabParser::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('accessToken')->once()->andReturn('token');
+        $sync->shouldReceive('readBranch')->once()->andReturn(['rows' => [$row], 'tabs' => ['1'], 'spreadsheet_title' => 'Desember 2026', 'missing_source_fields' => 0, 'errors' => []]);
+        $preview = $sync->previewReconciliation($branch);
+        $this->assertSame('december', $preview['spreadsheet_id']);
+        $this->assertSame(['081234567891'], array_column($preview['archive_candidates'], 'contact'));
+        $this->travelBack();
     }
 
     public function test_google_sheet_sync_refuses_to_overlap_an_existing_sync(): void

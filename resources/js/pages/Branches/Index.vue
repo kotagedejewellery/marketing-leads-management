@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import MonthlySheetSources from '@/components/MonthlySheetSources.vue';
 import {
     Dialog,
     DialogClose,
@@ -24,6 +25,15 @@ type Branch = {
     cs_accounts: { id: number; name: string; email: string }[];
     import_status: string;
     google_spreadsheet_id: string | null;
+    legacy_spreadsheet_id: string | null;
+    monthly_sources: {
+        id: number;
+        period: string;
+        spreadsheet_id: string;
+        last_attempt_at: string | null;
+        last_status: 'success' | 'partial' | 'failed' | null;
+        last_error: string | null;
+    }[];
     google_sheets_synced_at: string | null;
     google_sheets_sync_error: string | null;
     auto_archive_24h: number;
@@ -181,6 +191,7 @@ const reconciliationForm = useForm({
     source_coverage_confirmed: false,
     lead_ids: [] as number[],
     month: '',
+    source_id: null as number | null,
 });
 const reconciliationPreview = computed(() =>
     reconciliationBranch.value?.id === props.reconciliation_preview?.branch_id
@@ -294,7 +305,7 @@ const save = () => {
 const edit = (branch: Branch) => {
     editingId.value = branch.id;
     form.name = branch.name;
-    form.google_spreadsheet_id = branch.google_spreadsheet_id || '';
+    form.google_spreadsheet_id = branch.legacy_spreadsheet_id || '';
     form.default_import_user_id = branch.default_import_user_id
         ? String(branch.default_import_user_id)
         : '';
@@ -333,9 +344,10 @@ const previewSource = () => {
         preserveState: true,
     });
 };
-const previewReconciliation = (branch: Branch) => {
+const previewReconciliation = (branch: Branch, sourceId?: number) => {
     reconciliationBranch.value = branch;
     reconciliationForm.reset();
+    reconciliationForm.source_id = sourceId ?? null;
     reconciliationForm.post(`/branches/${branch.id}/preview-reconciliation`, {
         preserveScroll: true,
         preserveState: true,
@@ -774,8 +786,20 @@ const syncBranch = (branch: Branch) =>
                         </p>
                     </details>
                     <p v-else class="mt-1 text-xs text-kgj-muted">
-                        Hubungkan spreadsheet sumber dari menu Lainnya.
+                        {{
+                            branch.monthly_sources.length
+                                ? 'Belum ada spreadsheet untuk bulan berjalan.'
+                                : 'Hubungkan spreadsheet sumber dari menu Lainnya.'
+                        }}
                     </p>
+                    <MonthlySheetSources
+                        :branch-id="branch.id"
+                        :sources="branch.monthly_sources"
+                        @review="
+                            (sourceId) =>
+                                previewReconciliation(branch, sourceId)
+                        "
+                    />
                     <details
                         v-if="branch.source_events.length"
                         class="mt-2 text-xs text-kgj-muted"
@@ -892,6 +916,7 @@ const syncBranch = (branch: Branch) =>
                             align="end"
                             class="border-kgj-line bg-kgj-paper text-kgj-ink"
                             ><DropdownMenuItem
+                                v-if="!branch.monthly_sources.length"
                                 @select="openSourceChange(branch)"
                                 >{{
                                     branch.google_spreadsheet_id
@@ -903,7 +928,10 @@ const syncBranch = (branch: Branch) =>
                                 @select="previewReconciliation(branch)"
                                 >Periksa data historis</DropdownMenuItem
                             ><DropdownMenuItem
-                                v-if="branch.google_spreadsheet_id"
+                                v-if="
+                                    branch.google_spreadsheet_id &&
+                                    !branch.monthly_sources.length
+                                "
                                 variant="destructive"
                                 @select="branchToDisconnect = branch"
                                 >Putuskan koneksi Google
@@ -1033,6 +1061,14 @@ const syncBranch = (branch: Branch) =>
                                     {{ branch.google_spreadsheet_id }}
                                 </p>
                             </details>
+                            <MonthlySheetSources
+                                :branch-id="branch.id"
+                                :sources="branch.monthly_sources"
+                                @review="
+                                    (sourceId) =>
+                                        previewReconciliation(branch, sourceId)
+                                "
+                            />
                             <details
                                 v-if="branch.source_events.length"
                                 class="mt-2 text-xs text-kgj-muted"
@@ -1145,6 +1181,9 @@ const syncBranch = (branch: Branch) =>
                                             historis</DropdownMenuItem
                                         >
                                         <DropdownMenuItem
+                                            v-if="
+                                                !branch.monthly_sources.length
+                                            "
                                             @select="openSourceChange(branch)"
                                             >{{
                                                 branch.google_spreadsheet_id
@@ -1152,7 +1191,10 @@ const syncBranch = (branch: Branch) =>
                                                     : 'Hubungkan spreadsheet sumber'
                                             }}</DropdownMenuItem
                                         ><DropdownMenuItem
-                                            v-if="branch.google_spreadsheet_id"
+                                            v-if="
+                                                branch.google_spreadsheet_id &&
+                                                !branch.monthly_sources.length
+                                            "
                                             variant="destructive"
                                             @select="
                                                 branchToDisconnect = branch

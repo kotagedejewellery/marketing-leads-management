@@ -30,11 +30,13 @@ Panduan ini membantu Admin mengelola sumber data, akun, lead, dan pemantauan. Gu
 ### Menghubungkan atau mengganti spreadsheet bulanan
 
 1. Pada halaman **Cabang**, bagikan spreadsheet ke email service account yang ditampilkan pada **Sumber data lead** dengan akses **Pelihat**. Jika email tidak tersedia, minta pengelola teknis memeriksa konfigurasi.
-2. Pada cabang yang sesuai pilih **Lainnya → Hubungkan spreadsheet sumber** atau **Ganti spreadsheet sumber**. Tempel ID spreadsheet baru.
-3. Pilih **Periksa dampak**. Periksa periode terdeteksi, jumlah baris, kontak cocok, lead baru, data yang diperbarui, konflik cabang, dan tab yang gagal. Nama spreadsheet perlu memuat satu bulan dan tahun yang dikenali, misalnya `Desember 2026`, agar tanggal lead dapat ditentukan dari nomor tab.
-4. Setelah hasil sesuai, pilih **Simpan dan sinkronkan**. Lead yang cocok tetap satu record; penugasan dan data kerja CS dipertahankan. Lead yang tidak ada di spreadsheet baru tidak otomatis dihapus atau diarsipkan. Jika sebagian tab gagal, perbaiki tab tersebut dan sinkronkan kembali.
+2. Pada cabang yang sesuai buka **Spreadsheet per bulan**, pilih bulan, isi ID, dan pilih **Tambahkan bulan**. Judul spreadsheet harus memuat bulan dan tahun yang sama, misalnya `Desember 2026`.
+3. Daftarkan juga ID bulan berjalan saat mulai memakai daftar ini. Setelah ada sumber bulanan, sinkronisasi otomatis hanya membaca bulan berjalan yang terdaftar; jika belum terdaftar, sistem menunggu konfigurasi tersebut.
+4. Untuk membaca kembali spreadsheet bulan sebelumnya, pilih **Sinkronkan** pada bulan tersebut. Pemeriksaan historis ini tidak mengarsipkan lead otomatis. Nama yang sama tanpa nomor tetap memerlukan peninjauan.
 
-Pergantian ID dilakukan per cabang dan tidak otomatis saat bulan berganti. Setelah diganti, sinkronisasi rutin membaca sumber aktif yang baru. Pastikan pengisian spreadsheet bulan lama sudah selesai sebelum menggantinya; perubahan berikutnya pada sumber lama tidak lagi terbaca otomatis. Sinkronisasi rutin dijadwalkan setiap dua menit; gunakan **Sinkronkan** pada cabang atau **Sinkronkan semua cabang** untuk menjalankan pemeriksaan sekarang.
+ID lama dan data lead tetap tersimpan. Konfigurasi lama tetap bekerja sampai sumber bulanan pertama didaftarkan. Sinkronisasi bulan berjalan dijadwalkan setiap dua menit; lihat status pada masing-masing bulan untuk mengetahui hasilnya.
+
+Spreadsheet bulan sebelumnya disinkronkan setiap hari pukul 01.00 WIB tanpa pengarsipan otomatis. Gunakan **Periksa bulan ini** untuk meninjau dan mengarsipkan lead yang memenuhi syarat, atau **Ganti ID** jika file bulan tersebut berubah. Pemeriksaan dan sinkronisasi hanya membaca tab harian, bukan tabel referensi.
 
 Lead bernomor yang dibuat dari Google Sheets setelah fitur ini aktif dapat diarsipkan otomatis jika tidak ditemukan dalam dua pembacaan lengkap berturut-turut. Data dan riwayat tetap tersimpan; lead yang kembali ditemukan dapat dipulihkan otomatis jika sebelumnya diarsipkan oleh sistem. Lead tanpa nomor, lead dari sumber lain, dan lead lama yang asalnya belum dapat dipastikan perlu diperiksa Admin.
 

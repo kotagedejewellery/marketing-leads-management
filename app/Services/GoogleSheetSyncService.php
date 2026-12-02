@@ -41,7 +41,50 @@ class GoogleSheetSyncService
         }
     }
 
-    /** @return array{rows: int, matching: int, new: int, updates: int, conflicts: int, missing_source_fields: int, failed_tabs: int} */
+    /** @return array{enriched: int, inserted: int, skipped: int, resurfaced: int, unassigned: int, awaiting_account: int, needs_review: int, missing_dates: int, chat_time_review: int, missing_source_fields: int, failed: int, partial: int} */
+    public function syncMonthly(?int $actorId, int $branchId, int $sourceId): array
+    {
+        $source = DB::table('branch_monthly_sheets')->where('id', $sourceId)->where('branch_id', $branchId)->first() ?? abort(404);
+        if ($source->period > now('Asia/Jakarta')->format('Y-m')) {
+            throw new RuntimeException('Spreadsheet bulan mendatang akan disinkronkan saat bulannya tiba.');
+        }
+        $lock = Cache::lock(self::LOCK_NAME, self::LOCK_SECONDS);
+        if (! $lock->get()) {
+            throw new RuntimeException('Sinkronisasi Google Sheets sedang berjalan. Coba lagi beberapa saat lagi.');
+        }
+        try {
+            return $this->syncUnlocked($actorId, $branchId, false, $sourceId);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function replaceMonthlySource(int $actorId, int $branchId, int $sourceId, string $spreadsheetId): void
+    {
+        $lock = Cache::lock(self::LOCK_NAME, self::LOCK_SECONDS);
+        if (! $lock->get()) {
+            throw new RuntimeException('Sinkronisasi Google Sheets sedang berjalan. Coba lagi beberapa saat lagi.');
+        }
+        try {
+            $source = DB::table('branch_monthly_sheets')->where('id', $sourceId)->where('branch_id', $branchId)->first() ?? abort(404);
+            $data = $this->readBranch($this->googleClient(), $spreadsheetId);
+            $date = LeadSourceDate::fromDailyTab('1', $data['spreadsheet_title'] ?? '');
+            if ($date === null || substr($date, 0, 7) !== $source->period || $data['errors'] !== [] || ($data['coverage_errors'] ?? []) !== []) {
+                throw new RuntimeException('Periode judul harus sesuai bulan dan semua tab harus dapat dibaca lengkap.');
+            }
+            DB::transaction(function () use ($actorId, $branchId, $sourceId, $spreadsheetId, $source): void {
+                DB::table('branch_monthly_sheets')->where('id', $sourceId)->where('branch_id', $branchId)->update([
+                    'spreadsheet_id' => $spreadsheetId, 'last_attempt_at' => null, 'last_success_at' => null,
+                    'last_status' => null, 'last_error' => null, 'last_summary' => null,
+                ]);
+                $this->recordSourceEvent($branchId, $actorId, 'replaced', $source->spreadsheet_id, $spreadsheetId, 'Spreadsheet bulanan '.$source->period.' diganti.');
+            });
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** @return array{rows: int, matching: int, new: int, updates: int, conflicts: int, period: string|null, missing_source_fields: int, failed_tabs: int, coverage_errors: list<string>} */
     public function previewReplacement(int $branchId, string $spreadsheetId): array
     {
         $lock = Cache::lock(self::LOCK_NAME, self::LOCK_SECONDS);
@@ -58,6 +101,7 @@ class GoogleSheetSyncService
                 'period' => substr(LeadSourceDate::fromDailyTab('1', $sourceData['spreadsheet_title'] ?? '') ?? '', 0, 7) ?: null,
                 'missing_source_fields' => $sourceData['missing_source_fields'],
                 'failed_tabs' => count($sourceData['errors']),
+                'coverage_errors' => $sourceData['coverage_errors'] ?? [],
             ];
         } finally {
             $lock->release();
@@ -65,27 +109,27 @@ class GoogleSheetSyncService
     }
 
     /** @return array{spreadsheet_id: string, spreadsheet_title: string, source_period: string|null, source_rows: int, source_fingerprint: string, source_comparison: array{rows: int, matching: int, new: int, updates: int, conflicts: int}, changes: list<array{lead_id: int, contact: string, tab: string, old_date: string|null, old_source_date: string|null, old_revision: int, new_date: string, old_cs: string|null, new_cs: string|null, old_chat_time: string|null, new_chat_time: string|null}>, matched: int, conflicts: int, uncertain: int, missing: int, archive_candidates: list<array{lead_id: int, contact: string, revision: int, lead_created_on: string|null, archive_reason: string}>, reappeared_archived: list<array{lead_id: int, contact: string, tab: string}>, coverage_errors: list<string>, chat_time_review: int, review: list<array{contact: string, tab: string, reason: string}>, failed_tabs: int} */
-    public function previewReconciliation(int $branchId): array
+    public function previewReconciliation(int $branchId, ?int $sourceId = null): array
     {
         $lock = Cache::lock(self::LOCK_NAME, self::LOCK_SECONDS);
         if (! $lock->get()) {
             throw new RuntimeException('Sinkronisasi Google Sheets sedang berjalan. Coba lagi beberapa saat lagi.');
         }
         try {
-            return $this->reconciliationPlan($branchId);
+            return $this->reconciliationPlan($branchId, $sourceId);
         } finally {
             $lock->release();
         }
     }
 
-    public function applyReconciliation(int $branchId, int $actorId, string $expectedHash): int
+    public function applyReconciliation(int $branchId, int $actorId, string $expectedHash, ?int $sourceId = null): int
     {
         $lock = Cache::lock(self::LOCK_NAME, self::LOCK_SECONDS);
         if (! $lock->get()) {
             throw new RuntimeException('Sinkronisasi Google Sheets sedang berjalan. Coba lagi beberapa saat lagi.');
         }
         try {
-            $plan = $this->reconciliationPlan($branchId);
+            $plan = $this->reconciliationPlan($branchId, $sourceId);
             if ($plan['failed_tabs'] > 0 || $plan['changes'] === []
                 || ! hash_equals($expectedHash, hash('sha256', json_encode($plan, JSON_THROW_ON_ERROR)))) {
                 throw new RuntimeException('Sumber atau data lead berubah, atau ada tab gagal dibaca. Buat pratinjau baru.');
@@ -98,14 +142,14 @@ class GoogleSheetSyncService
     }
 
     /** @param list<int> $selectedLeadIds */
-    public function archiveMissing(int $branchId, int $actorId, string $expectedHash, array $selectedLeadIds, ?string $month = null): int
+    public function archiveMissing(int $branchId, int $actorId, string $expectedHash, array $selectedLeadIds, ?string $month = null, ?int $sourceId = null): int
     {
         $lock = Cache::lock(self::LOCK_NAME, self::LOCK_SECONDS);
         if (! $lock->get()) {
             throw new RuntimeException('Sinkronisasi Google Sheets sedang berjalan. Coba lagi beberapa saat lagi.');
         }
         try {
-            $plan = $this->reconciliationPlan($branchId);
+            $plan = $this->reconciliationPlan($branchId, $sourceId);
             if ($plan['failed_tabs'] > 0 || $plan['coverage_errors'] !== [] || $plan['source_rows'] === 0 || $selectedLeadIds === []
                 || ! hash_equals($expectedHash, hash('sha256', json_encode($plan, JSON_THROW_ON_ERROR)))) {
                 throw new RuntimeException('Sumber atau data lead berubah, tidak ada data sumber, atau ada tab gagal dibaca. Buat pratinjau baru.');
@@ -123,9 +167,17 @@ class GoogleSheetSyncService
     }
 
     /** @return array{spreadsheet_id: string, spreadsheet_title: string, source_period: string|null, source_rows: int, source_fingerprint: string, source_comparison: array{rows: int, matching: int, new: int, updates: int, conflicts: int}, changes: list<array{lead_id: int, contact: string, tab: string, old_date: string|null, old_source_date: string|null, old_revision: int, new_date: string, old_cs: string|null, new_cs: string|null, old_chat_time: string|null, new_chat_time: string|null}>, matched: int, conflicts: int, uncertain: int, missing: int, archive_candidates: list<array{lead_id: int, contact: string, revision: int, lead_created_on: string|null, archive_reason: string}>, reappeared_archived: list<array{lead_id: int, contact: string, tab: string}>, coverage_errors: list<string>, chat_time_review: int, review: list<array{contact: string, tab: string, reason: string}>, failed_tabs: int} */
-    private function reconciliationPlan(int $branchId): array
+    private function reconciliationPlan(int $branchId, ?int $sourceId = null): array
     {
-        $spreadsheetId = DB::table('branches')->where('id', $branchId)->value('google_spreadsheet_id');
+        $monthly = DB::table('branch_monthly_sheets')->where('branch_id', $branchId);
+        $registered = (clone $monthly)->exists();
+        $selected = $registered ? (clone $monthly)->when($sourceId !== null, fn ($query) => $query->where('id', $sourceId), fn ($query) => $query->where('period', now('Asia/Jakarta')->format('Y-m')))->first() : null;
+        if ($sourceId !== null && ! $selected) {
+            throw new RuntimeException('Spreadsheet bulanan tidak ditemukan pada cabang ini.');
+        }
+        $spreadsheetId = $registered
+            ? $selected?->spreadsheet_id
+            : DB::table('branches')->where('id', $branchId)->value('google_spreadsheet_id');
         if (! is_string($spreadsheetId) || $spreadsheetId === '') {
             throw new RuntimeException('Cabang ini belum memiliki spreadsheet sumber.');
         }
@@ -135,10 +187,24 @@ class GoogleSheetSyncService
             throw new RuntimeException($this->failureMessage($exception), previous: $exception);
         }
 
+        $sourceDate = LeadSourceDate::fromDailyTab('1', $sourceData['spreadsheet_title'] ?? '');
+        if ($registered && ($sourceDate === null || substr($sourceDate, 0, 7) !== $selected->period)) {
+            throw new RuntimeException('Periode judul spreadsheet tidak sesuai dengan bulan yang didaftarkan.');
+        }
         $reconciliation = $this->leadImporter->previewReconciliation($sourceData['rows'], $branchId);
+        if ($selected && $selected->period < now('Asia/Jakarta')->format('Y-m')) {
+            $reconciliation['changes'] = [];
+        }
         $reconciliation['archive_candidates'] = $this->explainArchiveCandidates($reconciliation['archive_candidates'], $branchId, $spreadsheetId, $sourceData['spreadsheet_title'] ?? '');
 
-        $sourceDate = LeadSourceDate::fromDailyTab('1', $sourceData['spreadsheet_title'] ?? '');
+        if ($registered) {
+            $ids = array_column($reconciliation['archive_candidates'], 'lead_id');
+            $origins = DB::table('lead_sheet_origins')->whereIn('lead_id', $ids)->where('spreadsheet_id', $spreadsheetId)->where('source_branch_id', $branchId)->pluck('lead_id')->all();
+            $other = DB::table('lead_source_occurrences')->whereIn('lead_id', $ids)->where(function ($query) use ($spreadsheetId, $branchId): void {
+                $query->where('spreadsheet_id', '<>', $spreadsheetId)->orWhereNull('source_branch_id')->orWhere('source_branch_id', '<>', $branchId);
+            })->pluck('lead_id')->all();
+            $reconciliation['archive_candidates'] = array_values(array_filter($reconciliation['archive_candidates'], fn (array $candidate): bool => in_array($candidate['lead_id'], $origins) && ! in_array($candidate['lead_id'], $other) && $sourceDate !== null && $candidate['lead_created_on'] !== null && substr($candidate['lead_created_on'], 0, 7) === substr($sourceDate, 0, 7)));
+        }
 
         return ['spreadsheet_id' => $spreadsheetId, 'spreadsheet_title' => $sourceData['spreadsheet_title'] ?? '', 'source_period' => $sourceDate === null ? null : substr($sourceDate, 0, 7), 'source_rows' => count($sourceData['rows']), 'source_fingerprint' => hash('sha256', json_encode($sourceData, JSON_THROW_ON_ERROR)), 'source_comparison' => $this->leadImporter->preview($sourceData['rows'], $branchId, $spreadsheetId), ...$reconciliation, 'failed_tabs' => count($sourceData['errors']), 'coverage_errors' => $sourceData['coverage_errors'] ?? []];
     }
@@ -181,14 +247,14 @@ class GoogleSheetSyncService
         return $candidates;
     }
 
-    public function acceptCoverage(int $branchId, int $actorId, string $expectedHash): void
+    public function acceptCoverage(int $branchId, int $actorId, string $expectedHash, ?int $sourceId = null): void
     {
         $lock = Cache::lock(self::LOCK_NAME, self::LOCK_SECONDS);
         if (! $lock->get()) {
             throw new RuntimeException('Sinkronisasi Google Sheets sedang berjalan. Coba lagi beberapa saat lagi.');
         }
         try {
-            $plan = $this->reconciliationPlan($branchId);
+            $plan = $this->reconciliationPlan($branchId, $sourceId);
             if ($plan['failed_tabs'] > 0 || $plan['coverage_errors'] !== [] || LeadSourceDate::fromDailyTab('1', $plan['spreadsheet_title']) === null || ! hash_equals($expectedHash, hash('sha256', json_encode($plan, JSON_THROW_ON_ERROR)))) {
                 throw new RuntimeException('Sumber berubah atau belum lengkap. Perbaiki sumber dan buat pratinjau baru.');
             }
@@ -230,6 +296,9 @@ class GoogleSheetSyncService
     /** @return array{enriched: int, inserted: int, skipped: int, resurfaced: int, unassigned: int, awaiting_account: int, needs_review: int, missing_dates: int, chat_time_review: int, missing_source_fields: int, failed: int, partial: int} */
     public function replaceSource(?int $actorId, int $branchId, string $spreadsheetId): array
     {
+        if (DB::table('branch_monthly_sheets')->where('branch_id', $branchId)->exists()) {
+            throw new RuntimeException('Cabang memakai sumber bulanan. Tambahkan spreadsheet melalui daftar bulan.');
+        }
         $lock = Cache::lock(self::LOCK_NAME, self::LOCK_SECONDS);
         if (! $lock->get()) {
             throw new RuntimeException('Sinkronisasi Google Sheets sedang berjalan. Coba lagi beberapa saat lagi.');
@@ -273,6 +342,9 @@ class GoogleSheetSyncService
 
     public function disconnect(?int $actorId, int $branchId): void
     {
+        if (DB::table('branch_monthly_sheets')->where('branch_id', $branchId)->exists()) {
+            throw new RuntimeException('Cabang memakai sumber bulanan dan tidak dapat diputus melalui pengaturan lama.');
+        }
         $lock = Cache::lock(self::LOCK_NAME, self::LOCK_SECONDS);
         if (! $lock->get()) {
             throw new RuntimeException('Sinkronisasi Google Sheets sedang berjalan. Coba lagi beberapa saat lagi.');
@@ -294,13 +366,25 @@ class GoogleSheetSyncService
     }
 
     /** @return array{enriched: int, inserted: int, skipped: int, resurfaced: int, unassigned: int, awaiting_account: int, needs_review: int, missing_dates: int, chat_time_review: int, missing_source_fields: int, failed: int, partial: int} */
-    private function syncUnlocked(?int $actorId, ?int $branchId, bool $refreshKnownSourceData = false): array
+    private function syncUnlocked(?int $actorId, ?int $branchId, bool $refreshKnownSourceData = false, ?int $sourceId = null): array
     {
         $sources = DB::table('branches')
-            ->whereNotNull('google_spreadsheet_id')
             ->when($branchId, fn ($query) => $query->where('id', $branchId))
             ->orderBy('name')
             ->get(['id', 'name', 'google_spreadsheet_id']);
+        $period = now('Asia/Jakarta')->format('Y-m');
+        $monthly = DB::table('branch_monthly_sheets')->whereIn('branch_id', $sources->pluck('id'))->get()->groupBy('branch_id');
+        $sources = $sources->map(function (object $source) use ($monthly, $period, $sourceId): object {
+            $registered = $monthly->get($source->id, collect());
+            $selected = $sourceId !== null ? $registered->firstWhere('id', $sourceId) : $registered->firstWhere('period', $period);
+            $source->monthly_source_id = $selected?->id;
+            $source->monthly_period = $selected?->period;
+            if ($sourceId !== null || $registered->isNotEmpty()) {
+                $source->google_spreadsheet_id = $selected?->spreadsheet_id;
+            }
+
+            return $source;
+        })->filter(fn (object $source): bool => $source->google_spreadsheet_id !== null)->values();
         if ($sources->isEmpty()) {
             throw new RuntimeException($branchId ? 'Cabang ini belum memiliki Spreadsheet ID.' : 'Belum ada Spreadsheet ID pada konfigurasi cabang.');
         }
@@ -311,8 +395,13 @@ class GoogleSheetSyncService
             $message = $this->failureMessage($exception);
             foreach ($sources as $source) {
                 app(SheetPresenceService::class)->invalidate((int) $source->id, (string) $source->google_spreadsheet_id);
+                if ($source->monthly_source_id !== null) {
+                    DB::table('branch_monthly_sheets')->where('id', $source->monthly_source_id)->update(['last_attempt_at' => now(), 'last_status' => 'failed', 'last_error' => $message]);
+                }
+                if ($source->monthly_period === null || $source->monthly_period === $period) {
+                    $this->recordFailure((int) $source->id, $message);
+                }
             }
-            $this->recordFailures($this->sourceIds($sources), $message);
             $this->record('failed', null, $message);
 
             throw new RuntimeException($message, previous: $exception);
@@ -323,6 +412,9 @@ class GoogleSheetSyncService
         foreach ($sources as $source) {
             try {
                 $sourceData = $this->readBranch($client, (string) $source->google_spreadsheet_id);
+                if ($source->monthly_source_id !== null && substr(LeadSourceDate::fromDailyTab('1', $sourceData['spreadsheet_title'] ?? '') ?? '', 0, 7) !== $source->monthly_period) {
+                    throw new RuntimeException('Periode judul spreadsheet tidak sesuai dengan bulan yang didaftarkan.');
+                }
                 $sourceSummary = DB::transaction(function () use ($actorId, $source, $sourceData, $refreshKnownSourceData): array {
                     $importSummary = $this->leadImporter->import(
                         $sourceData['rows'],
@@ -330,8 +422,9 @@ class GoogleSheetSyncService
                         (string) $source->google_spreadsheet_id,
                         (int) $source->id,
                         $refreshKnownSourceData,
+                        $source->monthly_period !== null && $source->monthly_period < now('Asia/Jakarta')->format('Y-m'),
                     );
-                    if (isset($sourceData['tabs'])) {
+                    if (isset($sourceData['tabs']) && ($source->monthly_period === null || $source->monthly_period === now('Asia/Jakarta')->format('Y-m'))) {
                         [$counts, $blocks] = $this->coverageCounts($sourceData);
                         $presence = app(SheetPresenceService::class)->reconcile(
                             (int) $source->id,
@@ -344,19 +437,23 @@ class GoogleSheetSyncService
                         );
                         $importSummary = [...$importSummary, ...$presence];
                     }
-                    $errors = $sourceData['errors'];
+                    $errors = [...$sourceData['errors'], ...($sourceData['coverage_errors'] ?? [])];
                     if ($importSummary['archive_held'] ?? false) {
                         $errors[] = 'Pengarsipan otomatis ditahan. Periksa periode, cakupan, dan tab pada Periksa data historis.';
                     }
                     $partialError = $errors === [] ? null : implode(' ', $errors);
                     $chatTimeReview = $this->leadImporter->previewReconciliation($sourceData['rows'], (int) $source->id)['chat_time_review'];
-                    $branchSummary = [...$importSummary, 'chat_time_review' => $chatTimeReview, 'missing_source_fields' => $sourceData['missing_source_fields'], 'failed_tabs' => count($sourceData['errors'])];
+                    $branchSummary = [...$importSummary, 'chat_time_review' => $chatTimeReview, 'missing_source_fields' => $sourceData['missing_source_fields'], 'failed_tabs' => count($errors)];
 
-                    DB::table('branches')->where('id', $source->id)->update([
-                        'google_sheets_synced_at' => now(),
-                        'google_sheets_sync_error' => $partialError,
-                    ]);
-                    $this->record($partialError === null ? 'success' : 'partial', $branchSummary, $partialError, (int) $source->id);
+                    if ($source->monthly_period === null || $source->monthly_period === now('Asia/Jakarta')->format('Y-m')) {
+                        DB::table('branches')->where('id', $source->id)->update(['google_sheets_synced_at' => now(), 'google_sheets_sync_error' => $partialError]);
+                    }
+                    if ($source->monthly_source_id !== null) {
+                        DB::table('branch_monthly_sheets')->where('id', $source->monthly_source_id)->update(['last_attempt_at' => now(), 'last_success_at' => now(), 'last_status' => $partialError === null ? 'success' : 'partial', 'last_error' => $partialError, 'last_summary' => json_encode($branchSummary, JSON_THROW_ON_ERROR)]);
+                    }
+                    if ($source->monthly_period === null || $source->monthly_period === now('Asia/Jakarta')->format('Y-m')) {
+                        $this->record($partialError === null ? 'success' : 'partial', $branchSummary, $partialError, (int) $source->id);
+                    }
 
                     return $branchSummary;
                 });
@@ -367,7 +464,12 @@ class GoogleSheetSyncService
             } catch (Throwable $exception) {
                 $message = $this->failureMessage($exception);
                 app(SheetPresenceService::class)->invalidate((int) $source->id, (string) $source->google_spreadsheet_id);
-                $this->recordFailure((int) $source->id, $message);
+                if ($source->monthly_source_id !== null) {
+                    DB::table('branch_monthly_sheets')->where('id', $source->monthly_source_id)->update(['last_attempt_at' => now(), 'last_status' => 'failed', 'last_error' => $message]);
+                }
+                if ($source->monthly_period === null || $source->monthly_period === now('Asia/Jakarta')->format('Y-m')) {
+                    $this->recordFailure((int) $source->id, $message);
+                }
                 $failures[] = "{$source->name}: {$message}";
                 $summary['failed']++;
             }
@@ -462,27 +564,6 @@ class GoogleSheetSyncService
         }
 
         return Http::withToken($this->accessToken($credentialsPath))->acceptJson()->timeout(25)->retry(3, 500);
-    }
-
-    /** @param array<int, int> $branchIds */
-    private function recordFailures(array $branchIds, string $message): void
-    {
-        foreach ($branchIds as $branchId) {
-            $this->recordFailure($branchId, $message);
-        }
-    }
-
-    /** @param iterable<object> $sources
-     * @return array<int, int>
-     */
-    private function sourceIds(iterable $sources): array
-    {
-        $branchIds = [];
-        foreach ($sources as $source) {
-            $branchIds[] = (int) data_get($source, 'id');
-        }
-
-        return $branchIds;
     }
 
     private function recordFailure(int $branchId, string $message): void

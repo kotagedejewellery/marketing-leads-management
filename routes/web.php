@@ -43,6 +43,9 @@ Route::middleware('auth')->group(function () {
         Route::delete('branches/{branch}/google-sheet', [DashboardController::class, 'disconnectBranchGoogleSheet'])->name('branches.disconnect-google-sheet');
         Route::delete('branches/{branch}', [DashboardController::class, 'destroyBranch'])->name('branches.destroy');
         Route::post('branches/{branch}/sync-google-sheet', [DashboardController::class, 'syncBranchGoogleSheet'])->name('branches.sync-google-sheet');
+        Route::post('branches/{branch}/monthly-sheets', [DashboardController::class, 'storeMonthlySheet'])->name('branches.monthly-sheets.store');
+        Route::post('branches/{branch}/monthly-sheets/{source}/sync', [DashboardController::class, 'syncMonthlySheet'])->name('branches.monthly-sheets.sync');
+        Route::patch('branches/{branch}/monthly-sheets/{source}', [DashboardController::class, 'replaceMonthlySheet'])->name('branches.monthly-sheets.replace');
         Route::get('accounts', [DashboardController::class, 'accounts'])->name('accounts.index');
         Route::post('accounts', [DashboardController::class, 'storeAccount'])->name('accounts.store');
         Route::patch('accounts/{account}', [DashboardController::class, 'updateAccount'])->name('accounts.update');

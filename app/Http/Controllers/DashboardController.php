@@ -300,10 +300,20 @@ class DashboardController extends Controller
             ->groupBy('lead.source_branch_id', 'activity.action')
             ->get()
             ->groupBy('source_branch_id');
+        $monthlyByBranch = DB::table('branch_monthly_sheets')->orderByDesc('period')->get()->groupBy('branch_id');
         $branches = DB::table('branches')
             ->orderBy('name')
             ->get(['id', 'name', 'default_import_user_id', 'google_spreadsheet_id', 'google_sheets_synced_at', 'google_sheets_sync_error'])
-            ->map(function (object $branch) use ($csByBranch, $lastRunsByBranch, $sourceEventsByBranch, $recentArchiveActions): object {
+            ->map(function (object $branch) use ($csByBranch, $lastRunsByBranch, $sourceEventsByBranch, $recentArchiveActions, $monthlyByBranch): object {
+                $branch->legacy_spreadsheet_id = $branch->google_spreadsheet_id;
+                $branch->monthly_sources = $monthlyByBranch->get($branch->id, collect())->values()->all();
+                $current = null;
+                if ($branch->monthly_sources !== []) {
+                    $current = collect($branch->monthly_sources)->firstWhere('period', now('Asia/Jakarta')->format('Y-m'));
+                    $branch->google_spreadsheet_id = $current?->spreadsheet_id;
+                    $branch->google_sheets_synced_at = $current?->last_success_at;
+                    $branch->google_sheets_sync_error = $current?->last_error;
+                }
                 $branch->cs_accounts = array_values($csByBranch->get($branch->id, collect())->all());
                 $hasDefaultImportCs = collect($branch->cs_accounts)->contains(
                     fn (object $account): bool => (int) data_get($account, 'id') === (int) $branch->default_import_user_id,
@@ -313,18 +323,21 @@ class DashboardController extends Controller
                     ! $hasDefaultImportCs => 'Nama CS kosong perlu fallback impor',
                     default => 'Siap impor',
                 };
-                $lastRun = $lastRunsByBranch[(int) $branch->id] ?? null;
+                $lastRun = $branch->monthly_sources !== [] ? null : ($lastRunsByBranch[(int) $branch->id] ?? null);
                 $lastRunSummary = is_string($lastRun?->summary)
                     ? json_decode($lastRun->summary, true)
                     : null;
-                $branch->last_sync = $lastRun
+                $currentSummary = is_string($current?->last_summary) ? json_decode($current->last_summary, true) : null;
+                $branch->last_sync = $current?->last_status
+                    ? ['status' => $current->last_status, 'completed_at' => $current->last_attempt_at, 'summary' => is_array($currentSummary) ? $currentSummary : null, 'error' => $current->last_error]
+                    : ($lastRun
                     ? [
                         'status' => $lastRun->status,
                         'completed_at' => $lastRun->completed_at,
                         'summary' => is_array($lastRunSummary) ? $lastRunSummary : null,
                         'error' => $lastRun->error,
                     ]
-                    : null;
+                    : null);
                 $branch->source_events = $sourceEventsByBranch
                     ->get($branch->id, collect())
                     ->take(5)
@@ -514,19 +527,89 @@ class DashboardController extends Controller
         return back()->with('source_preview', [...$preview, 'branch_id' => $record->id, 'spreadsheet_id' => $spreadsheetId]);
     }
 
+    public function storeMonthlySheet(Request $request, GoogleSheetSyncService $sync, int $branch): RedirectResponse
+    {
+        abort_unless(DB::table('branches')->where('id', $branch)->exists(), 404);
+        $data = $request->validate([
+            'period' => ['required', 'date_format:Y-m', Rule::unique('branch_monthly_sheets', 'period')->where('branch_id', $branch)],
+            'spreadsheet_id' => ['required', 'string', 'max:128', Rule::unique('branch_monthly_sheets', 'spreadsheet_id')],
+        ]);
+        $id = trim((string) $data['spreadsheet_id']);
+        if ($id === '') {
+            throw ValidationException::withMessages(['spreadsheet_id' => 'ID spreadsheet wajib diisi.']);
+        }
+        $this->assertSpreadsheetBelongsToBranch($id, $branch, 'spreadsheet_id');
+        try {
+            $preview = $sync->previewReplacement($branch, $id);
+        } catch (\Throwable $exception) {
+            report($exception);
+            throw ValidationException::withMessages(['spreadsheet_id' => 'Spreadsheet tidak dapat dibaca. Periksa ID dan akses service account.']);
+        }
+        if ($preview['period'] !== $data['period'] || $preview['failed_tabs'] > 0 || $preview['coverage_errors'] !== []) {
+            throw ValidationException::withMessages(['spreadsheet_id' => 'Periode judul harus sesuai bulan dan semua tab harus dapat dibaca lengkap.']);
+        }
+        DB::transaction(function () use ($branch, $data, $id, $request): void {
+            DB::table('branch_monthly_sheets')->insert(['branch_id' => $branch, 'period' => $data['period'], 'spreadsheet_id' => $id, 'created_at' => now()]);
+            $this->recordSourceEvent($branch, (int) $request->user()->id, 'connected', null, $id, 'Spreadsheet bulanan '.$data['period'].' didaftarkan.');
+        });
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Spreadsheet bulanan disimpan. Pastikan bulan berjalan juga terdaftar untuk sinkronisasi otomatis.']);
+
+        return back();
+    }
+
+    public function replaceMonthlySheet(Request $request, GoogleSheetSyncService $sync, int $branch, int $source): RedirectResponse
+    {
+        abort_unless(DB::table('branch_monthly_sheets')->where('id', $source)->where('branch_id', $branch)->exists(), 404);
+        if (is_string($request->input('spreadsheet_id'))) {
+            $request->merge(['spreadsheet_id' => trim($request->input('spreadsheet_id'))]);
+        }
+        $data = $request->validate(['spreadsheet_id' => ['required', 'string', 'max:128', Rule::unique('branch_monthly_sheets', 'spreadsheet_id')->ignore($source)]]);
+        $id = trim($data['spreadsheet_id']);
+        if ($id === '') {
+            throw ValidationException::withMessages(['spreadsheet_id' => 'ID spreadsheet wajib diisi.']);
+        }
+        $this->assertSpreadsheetBelongsToBranch($id, $branch, 'spreadsheet_id');
+        try {
+            $sync->replaceMonthlySource((int) $request->user()->id, $branch, $source, $id);
+        } catch (\Throwable $exception) {
+            report($exception);
+            throw ValidationException::withMessages(['spreadsheet_id' => 'Spreadsheet tidak dapat digunakan. Periksa ID, akses, periode, dan kelengkapan tab.']);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Spreadsheet bulanan diganti. Sinkronkan sumber baru untuk membaca datanya.']);
+
+        return back();
+    }
+
+    public function syncMonthlySheet(Request $request, GoogleSheetSyncService $sync, int $branch, int $source): RedirectResponse
+    {
+        abort_unless(DB::table('branch_monthly_sheets')->where('id', $source)->where('branch_id', $branch)->exists(), 404);
+        try {
+            $summary = $sync->syncMonthly((int) $request->user()->id, $branch, $source);
+        } catch (\RuntimeException $exception) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => $exception->getMessage()]);
+
+            return back();
+        }
+        Inertia::flash('toast', ['type' => $summary['partial'] ? 'warning' : 'success', 'message' => "Sinkronisasi selesai: {$summary['inserted']} lead baru, {$summary['enriched']} data sumber diperbarui."]);
+
+        return back();
+    }
+
     public function previewBranchReconciliation(Request $request, GoogleSheetSyncService $sync, int $branch): RedirectResponse
     {
         abort_unless(DB::table('branches')->where('id', $branch)->exists(), 404);
+        $data = $request->validate(['source_id' => ['nullable', 'integer']]);
+        $sourceId = isset($data['source_id']) ? (int) $data['source_id'] : null;
         $request->session()->forget('reconciliation_preview');
         try {
-            $plan = $sync->previewReconciliation($branch);
+            $plan = $sync->previewReconciliation($branch, $sourceId);
         } catch (\RuntimeException $exception) {
             Inertia::flash('toast', ['type' => 'error', 'message' => $exception->getMessage()]);
 
             return back();
         }
         $request->session()->put('reconciliation_preview', [
-            ...$plan, 'branch_id' => $branch,
+            ...$plan, 'branch_id' => $branch, 'source_id' => $sourceId,
             'hash' => hash('sha256', json_encode($plan, JSON_THROW_ON_ERROR)),
         ]);
 
@@ -541,7 +624,7 @@ class DashboardController extends Controller
             throw ValidationException::withMessages(['reconciliation' => 'Buat pratinjau baru sebelum menerapkan koreksi.']);
         }
         try {
-            $updated = $sync->applyReconciliation($branch, (int) $request->user()->id, $preview['hash']);
+            $updated = $sync->applyReconciliation($branch, (int) $request->user()->id, $preview['hash'], $preview['source_id'] ?? null);
         } catch (\RuntimeException $exception) {
             $request->session()->forget('reconciliation_preview');
             Inertia::flash('toast', ['type' => 'error', 'message' => $exception->getMessage()]);
@@ -562,7 +645,7 @@ class DashboardController extends Controller
             throw ValidationException::withMessages(['reconciliation' => 'Buat pratinjau baru sebelum mengarsipkan lead.']);
         }
         try {
-            $archived = $sync->archiveMissing($branch, (int) $request->user()->id, $preview['hash'], array_values(array_map('intval', $data['lead_ids'])), $data['month'] ?? null);
+            $archived = $sync->archiveMissing($branch, (int) $request->user()->id, $preview['hash'], array_values(array_map('intval', $data['lead_ids'])), $data['month'] ?? null, $preview['source_id'] ?? null);
         } catch (\RuntimeException $exception) {
             $request->session()->forget('reconciliation_preview');
             Inertia::flash('toast', ['type' => 'error', 'message' => $exception->getMessage()]);
@@ -583,7 +666,7 @@ class DashboardController extends Controller
             throw ValidationException::withMessages(['reconciliation' => 'Buat pratinjau baru sebelum melanjutkan.']);
         }
         try {
-            $sync->acceptCoverage($branch, (int) $request->user()->id, $preview['hash']);
+            $sync->acceptCoverage($branch, (int) $request->user()->id, $preview['hash'], $preview['source_id'] ?? null);
         } catch (\RuntimeException $exception) {
             $request->session()->forget('reconciliation_preview');
             Inertia::flash('toast', ['type' => 'error', 'message' => $exception->getMessage()]);
@@ -596,7 +679,7 @@ class DashboardController extends Controller
         return back();
     }
 
-    private function assertSpreadsheetBelongsToBranch(?string $spreadsheetId, ?int $branchId): void
+    private function assertSpreadsheetBelongsToBranch(?string $spreadsheetId, ?int $branchId, string $errorField = 'google_spreadsheet_id'): void
     {
         if (! $spreadsheetId) {
             return;
@@ -609,6 +692,9 @@ class DashboardController extends Controller
             ->when($branchId, fn ($query) => $query->where('event.branch_id', '!=', $branchId))
             ->orderBy('branch.name')
             ->value('branch.name');
+        $sourceBranch ??= DB::table('branch_monthly_sheets as source')->join('branches as branch', 'branch.id', '=', 'source.branch_id')
+            ->where('source.spreadsheet_id', $spreadsheetId)->when($branchId, fn ($query) => $query->where('source.branch_id', '!=', $branchId))->value('branch.name');
+        $sourceBranch ??= DB::table('branches')->where('google_spreadsheet_id', $spreadsheetId)->when($branchId, fn ($query) => $query->where('id', '!=', $branchId))->value('name');
         $sourceBranch ??= DB::table('lead_source_occurrences as occurrence')
             ->join('branches as branch', 'branch.id', '=', 'occurrence.source_branch_id')
             ->where('occurrence.spreadsheet_id', $spreadsheetId)
@@ -624,7 +710,7 @@ class DashboardController extends Controller
             ->orderBy('branch.name')
             ->value('branch.name');
         if ($sourceBranch) {
-            throw ValidationException::withMessages(['google_spreadsheet_id' => "Spreadsheet ini memiliki riwayat sumber lead di cabang {$sourceBranch}. Gunakan alur pindah sumber khusus agar atribusi lead tetap tepat."]);
+            throw ValidationException::withMessages([$errorField => "Spreadsheet ini memiliki riwayat sumber lead di cabang {$sourceBranch}. Gunakan alur pindah sumber khusus agar atribusi lead tetap tepat."]);
         }
     }
 
@@ -685,6 +771,9 @@ class DashboardController extends Controller
         }
         if (DB::table('leads')->where('source_branch_id', $record->id)->exists()) {
             throw ValidationException::withMessages(['branch' => 'Cabang masih menjadi sumber lead. Pertahankan jejak asal data tersebut.']);
+        }
+        if (DB::table('branch_monthly_sheets')->where('branch_id', $record->id)->exists()) {
+            throw ValidationException::withMessages(['branch' => 'Cabang memiliki sumber spreadsheet bulanan dan tidak dapat dihapus.']);
         }
         DB::table('branches')->where('id', $record->id)->delete();
 

@@ -12,6 +12,11 @@ Schedule::command('leads:sync-google-sheet')
     ->everyTwoMinutes()
     ->withoutOverlapping();
 
+Schedule::command('leads:sync-historical-google-sheets')
+    ->dailyAt('01:00')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping();
+
 Schedule::command('leads:mark-overdue-crm')
     ->everyMinute()
     ->withoutOverlapping();

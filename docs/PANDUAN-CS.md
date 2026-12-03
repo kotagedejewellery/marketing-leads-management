@@ -1,0 +1,71 @@
+# Panduan CS KGJ Leads
+
+Panduan ini membantu CS memantau dan menindaklanjuti lead sehari-hari. Buka [KGJ Leads](https://leadcontrol.kotagedejewellery.tech), masuk menggunakan akun CS yang diberikan Admin, lalu buka **Dashboard**, **Leads**, atau **Statistik Saya**.
+
+_Lihat SS 1._
+
+## 1. Mulai dari Dashboard
+
+1. Buka **Dashboard** untuk melihat pekerjaan yang perlu diperhatikan, seperti follow-up terlewati dan data kualifikasi yang belum lengkap.
+2. Pilih salah satu prioritas untuk membuka daftar terkait, atau pilih **Buka leads** untuk melihat seluruh daftar yang dapat Anda akses.
+
+CS dapat melihat dan memperbarui lead aktif dari cabang sumbernya. Jika lead yang seharusnya tersedia tidak muncul, hubungi Admin.
+
+_Lihat SS 2._
+
+## 2. Cari dan filter lead
+
+1. Di halaman **Leads**, ketik nama atau nomor pada kolom pencarian, lalu pilih **Cari**.
+2. Gunakan filter tahap atau **Filter lengkap** untuk mempersempit daftar, misalnya berdasarkan hasil akhir atau follow-up.
+3. Pada **Periode lead**, pilih **Bulan ini**, **Bulan sebelumnya**, **Pilih bulan**, **Tanggal belum tercatat**, atau **Semua lead aktif**.
+
+Periode menggunakan **tanggal pertama lead tercatat**, bukan tanggal follow-up. Jika pelanggan lama kembali pada bulan ini, cari juga di **Semua lead aktif** atau bulan asalnya.
+
+_Lihat SS 3._
+
+## 3. Perbarui perkembangan lead
+
+1. Pada baris lead, centang tahap yang sesuai: **Cold** (Klik saja), **Warm** (Tanya-Tanya atau Sampai Pricelist), dan **Hot** (Datang Offline, Diskusi Online, atau Closing / Repeat Order).
+2. Isi **Intent Buying**, **Waktu pemakaian**, **Budget**, dan **Keterangan** sesuai informasi pelanggan. Geser tabel ke kanan jika kolom belum terlihat.
+3. Perubahan pada daftar disimpan otomatis. Tunggu informasi penyimpanan selesai; jika muncul pesan gagal, periksa pesan tersebut dan coba lagi. Jika lead telah diubah CS lain, buka kembali detail untuk memeriksa data terbaru.
+4. Pilih **Riwayat** atau buka detail lead untuk melihat aktivitas sebelumnya.
+
+_Lihat SS 4._
+
+## 4. Atur follow-up dan hasil akhir
+
+1. Buka detail lead, isi **Tindak lanjut berikutnya** dan **Keterangan**, lalu pilih **Simpan perubahan**.
+2. Setelah hasil diketahui, pilih **Closing** atau **Loss** pada **Hasil akhir**, lalu pilih faktor yang sesuai. Jika memilih faktor lainnya, isi penjelasannya.
+3. Pastikan perubahan tersimpan. Hasil akhir menghentikan jadwal follow-up; jika Closing perlu dibuka kembali, gunakan **Buka kembali hasil akhir**.
+
+Jika follow-up terlewati tanpa aktivitas lanjutan, lead dapat ditandai sebagai **diambil alih CRM**. Penanda ini tidak mengganti CS utama.
+
+_Lihat SS 5 dan SS 6._
+
+## 5. Tambah lead melalui spreadsheet
+
+Masukkan lead baru pada tab tanggal di spreadsheet cabang. Lead akan tersedia di sistem setelah sinkronisasi berhasil. Jika belum muncul, hubungi Admin.
+
+## 6. Laporan dan pengaturan akun
+
+- Buka **Statistik Saya** untuk melihat ringkasan dan hasil akhir dalam cakupan akun. Atur periode hasil akhir jika diperlukan.
+- Gunakan menu akun untuk mengatur profil atau keamanan dan untuk keluar dari sistem.
+- Lead dari tab harian Google Sheets masuk melalui sinkronisasi yang dikelola Admin. Jika data belum muncul, Nama CS sumber kosong, atau ada nomor lintas cabang, hubungi Admin. Pengarsipan, pemulihan, dan penghapusan lead dikelola Admin.
+
+_Lihat SS 7._
+
+## Daftar screenshot untuk melengkapi panduan
+
+Ambil gambar dengan **akun CS** dan gunakan data contoh atau samarkan nama, nomor telepon, email, dan informasi pelanggan.
+
+| SS  | Halaman dan bagian yang ditampilkan                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Halaman masuk**: kolom email, kata sandi, dan tombol masuk.                                                             |
+| 2   | **Dashboard**: prioritas kerja dan tombol **Buka leads**.                                                                 |
+| 3   | **Leads**: pencarian, filter tahap, dan **Periode lead**.                                                                 |
+| 4   | **Leads**: satu baris yang memperlihatkan tahap, kualifikasi, keterangan, dan status penyimpanan. Geser tabel bila perlu. |
+| 5   | **Detail lead**: tindak lanjut berikutnya, keterangan, dan tombol **Simpan perubahan**.                                   |
+| 6   | **Detail lead**: pilihan **Hasil akhir** dan faktor Closing/Loss.                                                         |
+| 7   | **Statistik Saya**: ringkasan dan filter periode hasil akhir.                                                             |
+
+Letakkan setiap screenshot setelah bagian yang memuat penanda SS terkait. Bila satu layar terlalu lebar, gunakan dua potongan yang tetap memperlihatkan judul kolom dan lead yang sama.

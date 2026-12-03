@@ -30,11 +30,11 @@ The initial data source is the existing KGJ monitoring spreadsheet. The working 
 ## Capabilities and Constraints
 
 - CS can see and update active leads from their own source branch; admins see all branches.
-- Admins manage archives and permanent deletion, and can import CSV. Manual leads created by admins require a source branch; all CS in that branch can update them.
+- Admins manage archives and permanent deletion. New leads are created through synchronization from connected daily Google Sheets tabs. Existing manually created and file-imported leads remain available.
 - The first surface provides lead filtering, lead detail/update, milestone history, and monitoring summaries.
 - Import-ready fields preserve the spreadsheet's No, Nama/Nomor, Respond Time, Nama CS, Keterangan, Kebutuhan, Greeting, Waktu Chat, source, campaign, and initial lead definition alongside CS-maintained fields.
 - CS-maintained qualification is separate from imported source text: Intent Buying (Tunangan, Lamaran, Nikahan, Anniversary, or Lainnya), usage date, budget, keterangan, and grouped Cold/Warm/Hot milestones.
-- CSV and XLSX imports are one-way, select the `All Leads` worksheet when available, and reject duplicates by a stable contact key.
+- Google Sheets synchronization is one-way; source identity matching and review rules protect existing leads.
 - Lead milestones are: Cold (Klik saja), Warm (Tanya-Tanya, Sampai Pricelist), and Hot (Datang Offline, Diskusi Online, Closing / Repeat Order).
 
 ## Evidence on Hand

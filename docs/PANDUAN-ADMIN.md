@@ -8,7 +8,7 @@ Panduan ini membantu Admin mengelola sumber data, akun, lead, dan pemantauan. Gu
 2. Di **Leads**, gunakan pencarian nama/nomor, filter cabang, tahap, dan queue. Queue membantu menemukan lead yang menunggu akun CS, perlu kualifikasi, jatuh tempo, diambil alih CRM, atau memiliki nomor lintas cabang.
 3. Gunakan **Periode lead** untuk memilih semua lead, bulan ini, bulan sebelumnya, bulan tertentu, atau tanggal yang belum tercatat. Bulan menggunakan tanggal pertama lead tercatat; pelanggan lama yang kembali pada bulan lain tetap termasuk berdasarkan tanggal pertamanya.
 4. Buka detail lead untuk melihat **Data dari import** dan **Riwayat**, serta mengubah kebutuhan, budget, tindak lanjut, hasil akhir, keterangan, dan perjalanan lead bila diperlukan. Simpan perubahan di halaman detail.
-5. Untuk menambah lead manual, pilih **Tambah lead**, isi data yang diperlukan termasuk cabang sumber, lalu simpan. Untuk tindakan massal, pilih lead pada daftar; Admin dapat mengarsipkan pilihan atau menetapkan cabang untuk lead yang belum memiliki cabang sumber.
+5. Untuk menambahkan lead, isi tab tanggal pada spreadsheet cabang yang terhubung. Lead masuk melalui sinkronisasi. Untuk tindakan massal, pilih lead pada daftar; Admin dapat mengarsipkan pilihan atau menetapkan cabang untuk lead yang belum memiliki cabang sumber.
 
 ## Mengelola cabang dan akun
 
@@ -47,10 +47,6 @@ Jika pengarsipan tertahan karena tab atau kelompok data hilang, buka **Periksa d
 Pada cabang yang terhubung, pilih **Lainnya → Periksa data historis**. Filter berdasarkan bulan tanggal pertama lead, lalu periksa alasan dan pilih lead yang ingin diarsipkan, maksimal 100 sekaligus. Gunakan **Semua bulan** untuk melihat lead tanpa tanggal. Periksa cadangan dan cakupan sumber sebelum mengonfirmasi; spreadsheet satu bulan belum tentu memuat lead bulan sebelumnya.
 
 Jika Nama CS sumber masih kosong, buka **Leads → Isi Nama CS sumber**, lalu pilih **Periksa kandidat dari spreadsheet**. Periksa identitas, tanggal, tab, dan baris sebelum memilih nama CS dan mengonfirmasi. Kandidat dengan tanggal atau format kontak berbeda perlu diperiksa; nama yang sama belum tentu orang yang sama. Saat disimpan, kandidat yang dipilih diperiksa kembali ke spreadsheet. CS utama tetap sama; gunakan rekonsiliasi akun jika penugasan perlu diubah.
-
-## Impor berkas
-
-Di **Cabang → Impor berkas**, pilih mode **All Leads** untuk CSV atau XLSX master, atau **Tab harian** untuk XLSX dengan tab angka. Untuk **Tab harian**, pilih cabang sumber, pilih berkas, lalu tekan **Impor berkas**. Batas unggahan 10 MB dan maksimal 5.000 lead per impor. Periksa pesan hasil dan perbaiki tab yang gagal. Untuk impor **All Leads**, tetapkan cabang sumber pada daftar Leads agar tim cabang dapat menindaklanjutinya.
 
 ## Arsip, hasil akhir, dan laporan
 

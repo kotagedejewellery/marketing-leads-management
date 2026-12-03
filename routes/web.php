@@ -10,8 +10,8 @@ Route::redirect('/', '/dashboard')->name('home');
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'dashboard'])->name('dashboard');
     Route::get('leads', [DashboardController::class, 'leads'])->name('leads.index');
-    Route::post('leads', [LeadController::class, 'store'])->name('leads.store');
-    Route::post('leads/import', [LeadController::class, 'import'])->middleware(EnsureAdmin::class)->name('leads.import');
+    Route::post('leads', [LeadController::class, 'retiredLeadCreation'])->name('leads.store');
+    Route::post('leads/import', [LeadController::class, 'retiredLeadCreation'])->middleware(EnsureAdmin::class)->name('leads.import');
     Route::post('leads/sync-google-sheet', [LeadController::class, 'syncGoogleSheet'])->middleware(EnsureAdmin::class)->name('leads.sync-google-sheet');
     Route::post('leads/assign', [LeadController::class, 'retiredAssignment'])->middleware(EnsureAdmin::class)->name('leads.assign');
     Route::post('leads/source-branch', [LeadController::class, 'setSourceBranch'])->middleware(EnsureAdmin::class)->name('leads.source-branch');

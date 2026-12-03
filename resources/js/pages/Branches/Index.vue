@@ -136,18 +136,6 @@ const form = useForm({
     google_spreadsheet_id: '',
     default_import_user_id: '',
 });
-const importForm = useForm<{
-    csv_file: File | null;
-    import_mode: 'all_leads' | 'daily_tabs';
-    branch_id: string;
-    return_to: 'branches';
-}>({
-    csv_file: null,
-    import_mode: 'all_leads',
-    branch_id: '',
-    return_to: 'branches',
-});
-const fileInputKey = ref(0);
 const syncingAll = ref(false);
 const copyStatus = ref('');
 const copyServiceAccountEmail = async () => {
@@ -160,18 +148,6 @@ const copyServiceAccountEmail = async () => {
             'Email belum dapat disalin. Pilih dan salin email secara manual.';
     }
 };
-const selectImportFile = (event: Event) => {
-    importForm.csv_file = (event.target as HTMLInputElement).files?.[0] || null;
-};
-const importFile = () =>
-    importForm.post('/leads/import', {
-        forceFormData: true,
-        preserveScroll: true,
-        onSuccess: () => {
-            importForm.reset();
-            fileInputKey.value++;
-        },
-    });
 const syncAll = () =>
     router.post(
         '/leads/sync-google-sheet',
@@ -498,7 +474,6 @@ const syncBranch = (branch: Branch) =>
                             class="kgj-button-secondary"
                             :disabled="
                                 syncingAll ||
-                                importForm.processing ||
                                 syncingBranchId !== null ||
                                 !branches.some(
                                     (branch) => branch.google_spreadsheet_id,
@@ -647,97 +622,6 @@ const syncBranch = (branch: Branch) =>
                 </div>
             </form>
         </div>
-        <form
-            class="kgj-surface mt-6 min-w-0 p-5 sm:p-6"
-            @submit.prevent="importFile"
-        >
-            <h2 class="font-semibold">Impor berkas</h2>
-            <p class="mt-1 text-sm text-kgj-muted">
-                {{
-                    importForm.import_mode === 'daily_tabs'
-                        ? 'Unggah XLSX monitoring dan pilih cabang sumber untuk tab 1–31.'
-                        : 'Unggah CSV atau XLSX dari tab All Leads. Tetapkan cabang sumber di daftar Leads agar tim cabang dapat menindaklanjutinya.'
-                }}
-            </p>
-            <div
-                class="mt-4 grid items-end gap-3 sm:grid-cols-2"
-                :class="
-                    importForm.import_mode === 'daily_tabs'
-                        ? 'xl:grid-cols-[minmax(10rem,1fr)_minmax(10rem,1fr)_minmax(16rem,2fr)_auto]'
-                        : 'xl:grid-cols-[minmax(10rem,1fr)_minmax(16rem,3fr)_auto]'
-                "
-            >
-                <label class="grid min-w-0 gap-1.5 text-sm font-medium"
-                    >Mode impor
-                    <select
-                        v-model="importForm.import_mode"
-                        class="kgj-input"
-                        :disabled="importForm.processing"
-                        @change="importForm.branch_id = ''"
-                    >
-                        <option value="all_leads">All Leads</option>
-                        <option value="daily_tabs">Tab harian</option>
-                    </select>
-                </label>
-                <label
-                    v-if="importForm.import_mode === 'daily_tabs'"
-                    class="grid min-w-0 gap-1.5 text-sm font-medium"
-                    >Cabang sumber
-                    <select
-                        v-model="importForm.branch_id"
-                        class="kgj-input"
-                        :disabled="importForm.processing"
-                        required
-                    >
-                        <option value="">Pilih cabang</option>
-                        <option
-                            v-for="branch in branches"
-                            :key="branch.id"
-                            :value="String(branch.id)"
-                        >
-                            {{ branch.name }}
-                        </option>
-                    </select>
-                </label>
-                <label
-                    class="grid min-w-0 gap-1.5 text-sm font-medium sm:col-span-2 xl:col-span-1"
-                    >Berkas CSV / XLSX
-                    <input
-                        :key="fileInputKey"
-                        type="file"
-                        class="kgj-input w-full min-w-0 p-0 text-sm text-kgj-muted file:mr-3 file:h-full file:cursor-pointer file:border-0 file:border-r file:border-kgj-line file:bg-[#f6f2ea] file:px-4 file:font-semibold file:text-kgj-ink"
-                        accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                        :disabled="importForm.processing"
-                        @change="selectImportFile"
-                    />
-                </label>
-                <button
-                    class="kgj-button-gold justify-self-start"
-                    :disabled="
-                        !importForm.csv_file ||
-                        importForm.processing ||
-                        syncingAll ||
-                        syncingBranchId !== null
-                    "
-                >
-                    {{ importForm.processing ? 'Mengimpor…' : 'Impor berkas' }}
-                </button>
-            </div>
-            <p
-                v-if="importForm.errors.csv_file"
-                class="mt-2 text-sm text-kgj-rose"
-                role="alert"
-            >
-                {{ importForm.errors.csv_file }}
-            </p>
-            <p
-                v-if="importForm.errors.branch_id"
-                class="mt-2 text-sm text-kgj-rose"
-                role="alert"
-            >
-                {{ importForm.errors.branch_id }}
-            </p>
-        </form>
         <div class="mt-6 grid gap-3 md:hidden">
             <article
                 v-for="branch in branches"
@@ -913,7 +797,6 @@ const syncBranch = (branch: Branch) =>
                         :disabled="
                             !canSync(branch) ||
                             syncingAll ||
-                            importForm.processing ||
                             syncingBranchId !== null
                         "
                         @click="syncBranch(branch)"
@@ -1181,7 +1064,6 @@ const syncBranch = (branch: Branch) =>
                                     :disabled="
                                         !canSync(branch) ||
                                         syncingAll ||
-                                        importForm.processing ||
                                         syncingBranchId !== null
                                     "
                                     @click="syncBranch(branch)"

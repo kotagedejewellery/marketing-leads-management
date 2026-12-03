@@ -455,29 +455,6 @@ const desktopVisibleLeadRange = computed(() => {
         end: Math.max(firstVisible + 1, lastVisible),
     };
 });
-const newLead = useForm({
-    inline: true,
-    contact_raw: '',
-    name: '',
-    phone: '',
-    source_branch_id: '',
-    source_date_raw: '',
-    respond_time: '',
-    imported_cs_name: '',
-    imported_keterangan: '',
-    raw_kebutuhan: '',
-    greeting: '',
-    chat_time: '',
-    source_description: '',
-    campaign_description: '',
-    intent_buying: '',
-    usage_date: '',
-    budget: '',
-    keterangan: '',
-    next_follow_up_at: '',
-    milestone: '',
-});
-const showingNewLead = ref(false);
 const toQuickUpdateFields = (lead: Lead): QuickUpdateFields => ({
     intent_buying: lead.intent_buying || '',
     usage_date: lead.usage_date || '',
@@ -789,14 +766,6 @@ const clearFilters = () =>
 const toggleArchiveNow = () =>
     router.get('/leads', { archived: props.archiveMode ? undefined : '1' });
 const toggleArchive = () => guardUnsavedChanges(toggleArchiveNow);
-const createLeadNow = () =>
-    newLead.post('/leads', {
-        onSuccess: () => {
-            newLead.reset();
-            showingNewLead.value = false;
-        },
-    });
-const createLead = () => guardUnsavedChanges(createLeadNow);
 const stageLabel = (value: string | null) =>
     ({
         clicked: 'Klik saja',
@@ -1033,228 +1002,12 @@ onBeforeUnmount(() => {
                 >
                     {{ archiveMode ? 'Kembali ke aktif' : 'Lihat arsip' }}
                 </button>
-                <button
-                    v-if="!archiveMode"
-                    class="kgj-button-primary"
-                    type="button"
-                    @click="showingNewLead = !showingNewLead"
-                >
-                    {{ showingNewLead ? 'Tutup' : 'Tambah lead' }}
-                </button>
                 <p class="text-[#62665b]">
                     <strong class="text-[#22231f]">{{ leads.total }}</strong>
                     lead {{ archiveMode ? 'arsip' : 'ditampilkan' }}
                 </p>
             </div>
         </div>
-
-        <form
-            v-if="showingNewLead"
-            class="kgj-surface mt-6 grid gap-4 p-4 sm:p-5 lg:grid-cols-2"
-            @submit.prevent="createLead"
-        >
-            <label class="sr-only" for="new-lead-contact"
-                >Nama atau nomor lead</label
-            >
-            <input
-                id="new-lead-contact"
-                v-model="newLead.contact_raw"
-                class="kgj-input min-w-[220px] flex-1"
-                placeholder="Nama / nomor WhatsApp"
-                required
-                :aria-invalid="Boolean(newLead.errors.contact_raw)"
-            />
-            <button
-                class="kgj-button-gold shrink-0"
-                :disabled="newLead.processing"
-            >
-                {{ newLead.processing ? 'Menyimpan…' : 'Simpan' }}
-            </button>
-            <p
-                v-if="newLead.errors.contact_raw"
-                class="basis-full text-sm text-[#a23e2b]"
-                role="alert"
-            >
-                {{ newLead.errors.contact_raw }}
-            </p>
-            <label v-if="isAdmin" class="grid gap-2 text-sm font-semibold">
-                Cabang sumber
-                <select
-                    v-model="newLead.source_branch_id"
-                    class="kgj-input"
-                    required
-                    :aria-invalid="Boolean(newLead.errors.source_branch_id)"
-                >
-                    <option value="">Pilih cabang</option>
-                    <option
-                        v-for="branch in branches"
-                        :key="branch.id"
-                        :value="String(branch.id)"
-                    >
-                        {{ branch.name }}
-                    </option>
-                </select>
-                <span
-                    v-if="newLead.errors.source_branch_id"
-                    class="text-[#a23e2b]"
-                    role="alert"
-                    >{{ newLead.errors.source_branch_id }}</span
-                >
-            </label>
-            <details
-                class="col-span-full rounded-xl border border-kgj-line bg-[#fffdf8] p-4"
-            >
-                <summary
-                    class="cursor-pointer text-sm font-semibold text-kgj-gold-deep"
-                >
-                    Tambahkan data sumber dan kualifikasi
-                </summary>
-                <p class="mt-2 text-sm text-[#62665b]">
-                    Opsional untuk lead baru; gunakan saat data berasal dari
-                    chat, spreadsheet, atau kampanye.
-                </p>
-                <div class="mt-5 grid gap-4 lg:grid-cols-2">
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Nama lead<input
-                            v-model="newLead.name"
-                            class="kgj-input"
-                    /></label>
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Nomor WhatsApp<input
-                            v-model="newLead.phone"
-                            class="kgj-input"
-                    /></label>
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Tanggal lead<input
-                            v-model="newLead.source_date_raw"
-                            type="date"
-                            class="kgj-input"
-                    /></label>
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Respond time<input
-                            v-model="newLead.respond_time"
-                            class="kgj-input"
-                            placeholder="Contoh: +-1 jam"
-                    /></label>
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Nama CS di sumber<input
-                            v-model="newLead.imported_cs_name"
-                            class="kgj-input"
-                    /></label>
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Waktu chat<input
-                            v-model="newLead.chat_time"
-                            class="kgj-input"
-                            placeholder="Contoh: 10.38"
-                    /></label>
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Sumber<select
-                            v-model="newLead.source_description"
-                            class="kgj-input"
-                        >
-                            <option value="">Pilih sumber</option>
-                            <option>Iklan</option>
-                            <option>Instagram</option>
-                            <option>Google</option>
-                            <option>Website</option>
-                            <option>Organik</option>
-                            <option>Teman</option>
-                            <option>Lainnya</option>
-                        </select></label
-                    >
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Campaign<input
-                            v-model="newLead.campaign_description"
-                            class="kgj-input"
-                            placeholder="Contoh: Bio atau DM"
-                    /></label>
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Keterangan awal<input
-                            v-model="newLead.imported_keterangan"
-                            class="kgj-input"
-                            placeholder="Contoh: tanya-tanya"
-                    /></label>
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Kebutuhan awal<input
-                            v-model="newLead.raw_kebutuhan"
-                            class="kgj-input"
-                            placeholder="Contoh: cincin lamaran"
-                    /></label>
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Tahap awal<select
-                            v-model="newLead.milestone"
-                            class="kgj-input"
-                        >
-                            <option value="">Belum dikualifikasi</option>
-                            <option value="clicked">Klik saja</option>
-                            <option value="asked">Tanya-Tanya</option>
-                            <option value="price_list">Sampai Pricelist</option>
-                            <option value="offline">Datang Offline</option>
-                            <option value="online">Diskusi Online</option>
-                            <option value="closing_repeat">
-                                Closing / Repeat Order
-                            </option>
-                        </select></label
-                    >
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Intent Buying<select
-                            v-model="newLead.intent_buying"
-                            class="kgj-input"
-                        >
-                            <option value="">Pilih kebutuhan</option>
-                            <option>Tunangan</option>
-                            <option>Lamaran</option>
-                            <option>Nikahan</option>
-                            <option>Anniversary</option>
-                            <option>Lainnya</option>
-                        </select></label
-                    >
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Waktu pemakaian<input
-                            v-model="newLead.usage_date"
-                            type="date"
-                            class="kgj-input"
-                    /></label>
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Budget<select
-                            v-model="newLead.budget"
-                            class="kgj-input"
-                        >
-                            <option value="">Pilih budget</option>
-                            <option
-                                v-for="option in budgetOptions"
-                                :key="option"
-                                :value="option"
-                            >
-                                {{ option }}
-                            </option>
-                        </select></label
-                    >
-                    <label class="grid gap-2 text-sm font-semibold"
-                        >Tindak lanjut berikutnya<input
-                            v-model="newLead.next_follow_up_at"
-                            type="datetime-local"
-                            class="kgj-input"
-                    /></label>
-                    <label
-                        class="grid gap-2 text-sm font-semibold lg:col-span-2"
-                        >Greeting<textarea
-                            v-model="newLead.greeting"
-                            rows="3"
-                            class="kgj-input"
-                        />
-                    </label>
-                    <label
-                        class="grid gap-2 text-sm font-semibold lg:col-span-2"
-                        >Catatan internal<textarea
-                            v-model="newLead.keterangan"
-                            rows="3"
-                            class="kgj-input"
-                        />
-                    </label>
-                </div>
-            </details>
-        </form>
 
         <div
             class="kgj-surface mt-7 grid gap-3 p-4 lg:grid-cols-[1fr_auto_auto_auto_auto]"
@@ -1889,7 +1642,9 @@ onBeforeUnmount(() => {
                 {{
                     hasFilters
                         ? 'Tidak ada lead yang cocok dengan filter ini.'
-                        : 'Belum ada lead. Tambahkan lead untuk memulai.'
+                        : archiveMode
+                          ? 'Belum ada lead di arsip.'
+                          : 'Belum ada lead. Tambahkan data di tab tanggal spreadsheet dan tunggu sinkronisasi.'
                 }}
                 <button
                     v-if="hasFilters"
@@ -2277,7 +2032,9 @@ onBeforeUnmount(() => {
                             {{
                                 hasFilters
                                     ? 'Tidak ada lead yang cocok dengan filter ini.'
-                                    : 'Belum ada lead. Tambahkan lead untuk memulai.'
+                                    : archiveMode
+                                      ? 'Belum ada lead di arsip.'
+                                      : 'Belum ada lead. Tambahkan data di tab tanggal spreadsheet dan tunggu sinkronisasi.'
                             }}
                         </td>
                     </tr>

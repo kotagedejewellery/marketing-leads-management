@@ -13,17 +13,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
-use OpenSpout\Common\Entity\Cell;
-use OpenSpout\Common\Entity\Cell\FormulaCell;
-use OpenSpout\Common\Entity\Row;
-use OpenSpout\Writer\XLSX\Writer;
 use Tests\TestCase;
 
 class LeadManagementTest extends TestCase
@@ -177,6 +172,48 @@ class LeadManagementTest extends TestCase
             $table->string('spreadsheet_id');
             $table->unsignedBigInteger('source_branch_id')->nullable();
         });
+    }
+
+    public function test_manual_and_file_creation_are_retired_without_changing_existing_leads(): void
+    {
+        $admin = $this->user('admin');
+        $cs = $this->user('cs');
+        $leadId = \DB::table('leads')->insertGetId(['contact_raw' => 'Existing', 'contact_key' => 'contact:existing', 'created_at' => now(), 'updated_at' => now()]);
+
+        foreach ([$admin, $cs] as $user) {
+            $this->actingAs($user)->post('/leads', ['contact_raw' => 'New'])->assertStatus(410);
+        }
+        $this->actingAs($admin)->post('/leads/import')->assertStatus(410);
+        $this->actingAs($cs)->post('/leads/import')->assertForbidden();
+        $this->assertDatabaseCount('leads', 1);
+        $this->assertDatabaseHas('leads', ['id' => $leadId, 'contact_raw' => 'Existing']);
+    }
+
+    public function test_existing_manual_and_file_imported_leads_keep_access_history_and_assignment(): void
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $cs = $this->user('cs', ['branch_id' => $branch]);
+        $admin = $this->user('admin');
+
+        foreach (['Lead dibuat manual', 'Diimpor dari CSV/XLSX'] as $index => $action) {
+            $leadId = \DB::table('leads')->insertGetId([
+                'contact_raw' => 'Lead lama '.$index,
+                'contact_key' => 'contact:lama'.$index,
+                'source_branch_id' => $branch,
+                'assigned_user_id' => $cs->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            \DB::table('lead_activity')->insert(['lead_id' => $leadId, 'actor_id' => $admin->id, 'action' => $action, 'detail' => 'Riwayat lama', 'created_at' => now()]);
+
+            foreach ([$admin, $cs] as $user) {
+                $this->actingAs($user)->get("/leads/{$leadId}")->assertOk();
+                $this->get("/leads/{$leadId}/history-preview")->assertOk()->assertJsonFragment(['action' => $action, 'detail' => 'Riwayat lama']);
+            }
+            $this->actingAs($cs)->patch("/leads/{$leadId}", ['inline' => true, 'keterangan' => 'Tindak lanjut lama'])->assertRedirect();
+            $this->assertDatabaseHas('leads', ['id' => $leadId, 'source_branch_id' => $branch, 'assigned_user_id' => $cs->id, 'keterangan' => 'Tindak lanjut lama']);
+            $this->assertDatabaseHas('lead_activity', ['lead_id' => $leadId, 'action' => $action, 'detail' => 'Riwayat lama']);
+        }
     }
 
     public function test_monthly_sources_select_current_month_and_sync_historical_without_archiving(): void
@@ -377,41 +414,6 @@ class LeadManagementTest extends TestCase
         } finally {
             $lock->release();
         }
-    }
-
-    public function test_file_import_refuses_to_run_while_sheet_sync_holds_the_lock(): void
-    {
-        $admin = $this->user('admin');
-        $csv = "No,Nama/Nomor,Respond Time,Nama CS,Keterangan,Kebutuhan,Greeting*,Waktu Chat,Keterangan Sumber*,Keterangan Campaign*,Definisi Leads\n1,081234567890,0,Dilla,klik saja,nikah,halo,10.00,Iklan,Bio,Cold";
-        $lock = Cache::lock('lead-google-sheets-sync', 120);
-        $this->assertTrue($lock->get());
-        try {
-            $this->actingAs($admin)->from('/branches')->post('/leads/import', ['csv_file' => UploadedFile::fake()->createWithContent('leads.csv', $csv), 'return_to' => 'branches'])->assertSessionHasErrors('csv_file');
-            $this->assertDatabaseCount('leads', 0);
-        } finally {
-            $lock->release();
-        }
-        $this->actingAs($admin)->from('/branches')->post('/leads/import', ['csv_file' => UploadedFile::fake()->createWithContent('leads.csv', $csv), 'return_to' => 'branches'])->assertRedirect('/branches')->assertSessionHasNoErrors();
-        $this->assertDatabaseCount('leads', 1);
-    }
-
-    public function test_sheet_sync_is_blocked_during_file_import(): void
-    {
-        $admin = $this->user('admin');
-        $csv = "No,Nama/Nomor,Respond Time,Nama CS,Keterangan,Kebutuhan,Greeting*,Waktu Chat,Keterangan Sumber*,Keterangan Campaign*,Definisi Leads\n1,081234567890,0,Dilla,klik saja,nikah,halo,10.00,Iklan,Bio,Cold";
-        $importer = Mockery::mock(LeadImportService::class);
-        $importer->shouldReceive('import')->once()->andReturnUsing(function () {
-            try {
-                app(GoogleSheetSyncService::class)->sync();
-                $this->fail('Sinkronisasi tidak boleh berjalan bersamaan dengan impor.');
-            } catch (\RuntimeException $exception) {
-                $this->assertStringContainsString('sedang berjalan', $exception->getMessage());
-            }
-
-            return ['inserted' => 0, 'skipped' => 0, 'unassigned' => 0, 'needs_review' => 0, 'missing_dates' => 0, 'awaiting_account' => 0];
-        });
-        $this->app->instance(LeadImportService::class, $importer);
-        $this->actingAs($admin)->post('/leads/import', ['csv_file' => UploadedFile::fake()->createWithContent('leads.csv', $csv)])->assertSessionHasNoErrors();
     }
 
     public function test_google_sheet_sync_rejects_an_incomplete_batch_response(): void
@@ -866,94 +868,6 @@ class LeadManagementTest extends TestCase
         }
     }
 
-    public function test_admin_imports_a_phone_once_and_maps_its_first_milestone(): void
-    {
-        $admin = $this->user('admin');
-        $csv = implode("\n", [
-            'No,Nama/Nomor,Respond Time,Nama CS,Keterangan,Kebutuhan,Greeting*,Waktu Chat,Keterangan Sumber*,Keterangan Campaign*,Definisi Leads',
-            '1,+62 851-8772-5089,0,nanda,sampai pricelist,nikah,halo,10.38,Iklan,Bio,Warm',
-        ]);
-
-        $response = $this->actingAs($admin)->post('/leads/import', ['csv_file' => UploadedFile::fake()->createWithContent('leads.csv', $csv)]);
-        $response->assertRedirect('/leads');
-        $response->assertSessionHas('inertia.flash_data.toast', [
-            'type' => 'success',
-            'message' => 'Import selesai: 1 baru, 0 duplikat dilewati, 1 perlu ditugaskan, 0 perlu review, 1 tanpa tanggal lead.',
-        ]);
-        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6285187725089', 'current_stage' => 'price_list']);
-        $this->assertDatabaseHas('lead_milestones', ['milestone' => 'price_list', 'is_active' => true]);
-
-        $this->actingAs($admin)->post('/leads/import', ['csv_file' => UploadedFile::fake()->createWithContent('leads.csv', $csv)]);
-        $this->assertDatabaseCount('leads', 1);
-    }
-
-    public function test_admin_imports_the_all_leads_header_and_derives_its_classification(): void
-    {
-        $admin = $this->user('admin');
-        $csv = implode("\n", [
-            'Tanggal,Nama/Nomor,Respond Time,Nama CS,Keterangan,Kebutuhan,Greeting*,Waktu Chat,Keterangan Sumber*,Keterangan Campaign*',
-            '31,+62 851-7777-1111,0,Dila,sampai pl banding,nikah 10jt,halo,10.38,Iklan,Bio',
-        ]);
-
-        $response = $this->actingAs($admin)->post('/leads/import', ['csv_file' => UploadedFile::fake()->createWithContent('all-leads.csv', $csv)]);
-
-        $response->assertRedirect('/leads');
-        $this->assertDatabaseHas('leads', [
-            'contact_key' => 'phone:6285177771111',
-            'source_date_raw' => '31',
-            'imported_definition' => 'Warm',
-            'imported_keterangan' => 'sampai pl banding',
-        ]);
-        $this->assertDatabaseHas('lead_milestones', ['milestone' => 'price_list', 'is_active' => true]);
-    }
-
-    public function test_admin_import_preserves_a_long_chat_time_from_the_source(): void
-    {
-        $admin = $this->user('admin');
-        $chatTime = 'Diikuti pada 17 November 2026 pukul 11.13 melalui WhatsApp.';
-        $csv = implode("\n", [
-            'No,Nama/Nomor,Respond Time,Nama CS,Keterangan,Kebutuhan,Greeting*,Waktu Chat,Keterangan Sumber*,Keterangan Campaign*,Definisi Leads',
-            "1,+62 851-7777-1222,0,Dila,tanya-tanya,nikah,halo,{$chatTime},Iklan,Bio,Warm",
-        ]);
-
-        $this->actingAs($admin)->post('/leads/import', [
-            'csv_file' => UploadedFile::fake()->createWithContent('long-chat-time.csv', $csv),
-        ])->assertRedirect('/leads');
-
-        $this->assertDatabaseHas('leads', [
-            'contact_key' => 'phone:6285177771222',
-            'chat_time' => $chatTime,
-        ]);
-    }
-
-    public function test_hot_import_and_inline_update_use_the_combined_closing_repeat_order_stage(): void
-    {
-        $admin = $this->user('admin');
-        $csv = implode("\n", [
-            'No,Nama/Nomor,Respond Time,Nama CS,Keterangan,Kebutuhan,Greeting*,Waktu Chat,Keterangan Sumber*,Keterangan Campaign*,Definisi Leads',
-            '1,+62 851-7777-1999,0,Dila,closing tapi belum transfer,nikah 10jt,halo,10.38,Iklan,Bio,Hot',
-        ]);
-
-        $this->actingAs($admin)->post('/leads/import', [
-            'csv_file' => UploadedFile::fake()->createWithContent('hot-leads.csv', $csv),
-        ])->assertRedirect('/leads');
-
-        $leadId = (int) \DB::table('leads')->where('contact_key', 'phone:6285177771999')->value('id');
-        $this->assertDatabaseHas('leads', [
-            'id' => $leadId,
-            'current_stage' => 'closing_repeat',
-            'outcome' => null,
-        ]);
-        $this->assertDatabaseHas('lead_milestones', ['lead_id' => $leadId, 'milestone' => 'closing_repeat', 'is_active' => true]);
-
-        $this->actingAs($admin)->from('/leads')->patch("/leads/{$leadId}", [
-            'inline' => true,
-            'milestones' => ['offline', 'online', 'closing_repeat'],
-        ])->assertRedirect('/leads');
-
-        $this->assertDatabaseHas('leads', ['id' => $leadId, 'current_stage' => 'closing_repeat']);
-    }
-
     public function test_cs_can_record_a_single_closing_or_loss_outcome_with_its_factor(): void
     {
         $branchId = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
@@ -1131,282 +1045,6 @@ class LeadManagementTest extends TestCase
         ])->assertSessionHasErrors('outcome_note');
     }
 
-    public function test_admin_can_create_a_lead_with_optional_source_data(): void
-    {
-        $admin = $this->user('admin');
-        $branchId = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
-
-        $response = $this->actingAs($admin)->post('/leads', [
-            'contact_raw' => '+62 851-7777-2222',
-            'source_branch_id' => $branchId,
-            'source_date_raw' => '31',
-            'imported_keterangan' => 'tanya-tanya',
-            'raw_kebutuhan' => 'lamaran',
-            'source_description' => 'Instagram',
-            'campaign_description' => 'DM',
-            'milestone' => 'asked',
-        ]);
-
-        $response->assertRedirect();
-        $this->assertDatabaseHas('leads', [
-            'contact_key' => 'phone:6285177772222',
-            'source_date_raw' => '31',
-            'imported_definition' => 'Warm',
-            'source_description' => 'Instagram',
-        ]);
-        $this->assertDatabaseHas('lead_milestones', ['milestone' => 'asked', 'is_active' => true]);
-    }
-
-    public function test_local_and_international_indonesian_phone_formats_are_the_same_lead(): void
-    {
-        $admin = $this->user('admin');
-        $branchId = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
-
-        $this->actingAs($admin)->post('/leads', ['contact_raw' => '0812-3456-7890', 'source_branch_id' => $branchId])->assertRedirect();
-        $this->actingAs($admin)->post('/leads', ['contact_raw' => '+62 812 3456 7890', 'source_branch_id' => $branchId])
-            ->assertSessionHasErrors('contact_raw');
-
-        $this->assertDatabaseCount('leads', 1);
-        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6281234567890']);
-    }
-
-    public function test_international_phone_format_does_not_duplicate_a_legacy_local_phone_key(): void
-    {
-        $admin = $this->user('admin');
-        $branchId = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
-        \DB::table('leads')->insert([
-            'contact_raw' => '0812-3456-7890',
-            'contact_key' => 'phone:081234567890',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $this->actingAs($admin)->post('/leads', ['contact_raw' => '+62 812 3456 7890', 'source_branch_id' => $branchId])
-            ->assertSessionHasErrors('contact_raw');
-
-        $this->assertDatabaseCount('leads', 1);
-    }
-
-    public function test_admin_can_import_the_all_leads_shape_from_xlsx(): void
-    {
-        $admin = $this->user('admin');
-        $branchId = \DB::table('branches')->insertGetId(['name' => 'Yogyakarta']);
-        $path = tempnam(sys_get_temp_dir(), 'all-leads-').'.xlsx';
-        $writer = new Writer;
-        $writer->openToFile($path);
-        $writer->addRow(Row::fromValues(['Tanggal', 'Nama/Nomor', 'Respond Time', 'Nama CS', 'Keterangan', 'Kebutuhan', 'Greeting*', 'Waktu Chat', 'Keterangan Sumber*', 'Keterangan Campaign*']));
-        $writer->addRow(Row::fromValues(['31', '+62 851-7777-3333', '0', 'Dila', 'klik saja', '', 'halo', '10.38', 'Iklan', 'Bio']));
-        $writer->close();
-
-        $response = $this->actingAs($admin)->post('/leads/import', [
-            'csv_file' => new UploadedFile($path, 'all-leads.XLSX', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
-            'import_mode' => 'all_leads',
-            'branch_id' => $branchId,
-        ]);
-
-        $response->assertRedirect('/leads');
-        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6285177773333', 'source_date_raw' => '31', 'imported_definition' => 'Cold', 'source_branch_id' => null]);
-        @unlink($path);
-    }
-
-    public function test_admin_can_import_leads_from_all_numeric_daily_tabs_in_an_xlsx(): void
-    {
-        $admin = $this->user('admin');
-        $branchId = \DB::table('branches')->insertGetId(['name' => 'Yogyakarta']);
-        $cs = $this->user('cs', ['branch_id' => $branchId, 'name' => 'CS Yogyakarta']);
-        \DB::table('branches')->where('id', $branchId)->update(['default_import_user_id' => $cs->id]);
-        $path = tempnam(sys_get_temp_dir(), 'daily-leads-').'.xlsx';
-        $writer = new Writer;
-        $writer->openToFile($path);
-
-        $this->writeDailyLeadSheet($writer, '1', '26 November 2026', '+62 851-7777-4444', '');
-        $writer->addNewSheetAndMakeItCurrent();
-        $this->writeDailyLeadSheet($writer, '2', '26 November 2026', '+62 851-7777-5555', '');
-        $writer->addNewSheetAndMakeItCurrent()->setName('All Leads');
-        $writer->addRow(Row::fromValues(['Tanggal', 'Nama/Nomor']));
-        $writer->addRow(Row::fromValues(['1', '+62 851-7777-6666']));
-        $writer->close();
-
-        $response = $this->actingAs($admin)->post('/leads/import', [
-            'csv_file' => new UploadedFile($path, 'monitoring NOVEMBER 2026.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
-            'import_mode' => 'daily_tabs',
-            'branch_id' => $branchId,
-        ]);
-
-        $response->assertRedirect('/leads');
-        $this->assertDatabaseCount('leads', 2);
-        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6285177774444', 'source_date_raw' => '2026-11-01', 'lead_created_on' => '2026-11-01', 'source_branch_id' => $branchId, 'assigned_user_id' => $cs->id]);
-        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6285177775555', 'source_date_raw' => '2026-11-02']);
-        $this->assertDatabaseHas('lead_activity', ['action' => 'Diimpor dari tab harian', 'detail' => 'Sumber: tab 1 (2026-11-01). Nama CS sumber kosong; ditugaskan sementara ke CS Yogyakarta (Yogyakarta).']);
-        $this->assertDatabaseMissing('leads', ['contact_key' => 'phone:6285177776666']);
-        @unlink($path);
-    }
-
-    public function test_daily_xlsx_preserves_previous_note_from_neighbor_table(): void
-    {
-        $admin = $this->user('admin');
-        $branchId = \DB::table('branches')->insertGetId(['name' => 'Yogyakarta']);
-        $cs = $this->user('cs', ['branch_id' => $branchId, 'name' => 'CS Yogyakarta']);
-        \DB::table('branches')->where('id', $branchId)->update(['default_import_user_id' => $cs->id]);
-        $path = tempnam(sys_get_temp_dir(), 'daily-previous-').'.xlsx';
-        $writer = new Writer;
-        $writer->openToFile($path);
-        $writer->getCurrentSheet()->setName('1');
-        $writer->addRow(Row::fromValues(['', '1 November 2026']));
-        $writer->addRow(Row::fromValues(['No', 'Nama/Nomor', 'Respond Time', 'Nama CS', 'Keterangan', 'Kebutuhan', 'Greeting', 'Waktu Chat', 'Keterangan Sumber', 'Keterangan Campaign', 'Definisi Leads', '', 'No', 'Nama/Nomor', 'Nama CS', 'Keterangan Sebelumnya', 'Keterangan', 'Kebutuhan', 'Greeting', 'Waktu Chat', 'Keterangan Sumber', 'Keterangan Campaign', 'Definisi Leads']));
-        $writer->addRow(Row::fromValues(['1', '081234567890', '0', '', 'Tanya', 'Cincin', 'Halo', '10.30', 'Iklan', 'Bio', 'Warm', '', '1', '081234567891', '', 'Tanya sebelumnya', 'Closing', 'Cincin', 'Halo', '', 'Teman', 'Bio', 'Hot']));
-        $writer->close();
-        $this->actingAs($admin)->post('/leads/import', ['csv_file' => new UploadedFile($path, 'November 2026.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true), 'import_mode' => 'daily_tabs', 'branch_id' => $branchId])->assertRedirect('/leads');
-        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6281234567891', 'imported_previous_keterangan' => 'Tanya sebelumnya']);
-        @unlink($path);
-    }
-
-    public function test_daily_xlsx_uses_earliest_numeric_tab_even_if_workbook_order_is_reversed(): void
-    {
-        $admin = $this->user('admin');
-        $branchId = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
-        $this->user('cs', ['branch_id' => $branchId, 'name' => 'Dilla']);
-        $path = tempnam(sys_get_temp_dir(), 'daily-order-').'.xlsx';
-        $writer = new Writer;
-        $writer->openToFile($path);
-        $this->writeDailyLeadSheet($writer, '13', '13 November 2026', '081234567890', 'Dilla');
-        $writer->addNewSheetAndMakeItCurrent();
-        $this->writeDailyLeadSheet($writer, '1', '1 November 2026', '081234567890', 'Dilla');
-        $writer->close();
-        $this->actingAs($admin)->post('/leads/import', [
-            'csv_file' => new UploadedFile($path, 'monitoring NOVEMBER 2026.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
-            'import_mode' => 'daily_tabs', 'branch_id' => $branchId,
-        ])->assertRedirect('/leads');
-        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6281234567890', 'lead_created_on' => '2026-11-01']);
-        @unlink($path);
-    }
-
-    public function test_daily_xlsx_import_keeps_valid_tabs_when_another_tab_is_incomplete(): void
-    {
-        $admin = $this->user('admin');
-        $branchId = \DB::table('branches')->insertGetId(['name' => 'Yogyakarta']);
-        $cs = $this->user('cs', ['branch_id' => $branchId, 'name' => 'CS Yogyakarta']);
-        \DB::table('branches')->where('id', $branchId)->update(['default_import_user_id' => $cs->id]);
-        $path = tempnam(sys_get_temp_dir(), 'daily-partial-').'.xlsx';
-        $writer = new Writer;
-        $writer->openToFile($path);
-        $this->writeDailyLeadSheet($writer, '1', '1 November 2026', '+62 851-7777-7001');
-        $writer->addNewSheetAndMakeItCurrent()->setName('2');
-        $writer->addRow(Row::fromValues([null, '2 November 2026']));
-        $writer->addRow(Row::fromValues(['No', 'Nama/Nomor', 'Respond Time']));
-        $writer->close();
-
-        $this->actingAs($admin)->post('/leads/import', [
-            'csv_file' => new UploadedFile($path, 'daily-partial.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
-            'import_mode' => 'daily_tabs',
-            'branch_id' => $branchId,
-        ])->assertRedirect('/leads')
-            ->assertSessionHas('inertia.flash_data.toast.type', 'warning');
-
-        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6285177777001']);
-        @unlink($path);
-    }
-
-    public function test_daily_xlsx_with_formula_date_and_unknown_period_does_not_guess_a_date(): void
-    {
-        $admin = $this->user('admin');
-        $branchId = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
-        $cs = $this->user('cs', ['branch_id' => $branchId, 'name' => 'Dilla']);
-        $path = tempnam(sys_get_temp_dir(), 'daily-formula-').'.xlsx';
-        $writer = new Writer;
-        $writer->openToFile($path);
-        $writer->getCurrentSheet()->setName('1');
-        $writer->addRow(Row::fromValues([null, 'Monitoring Leads']));
-        $writer->addRow(new Row([Cell::fromValue(null), new FormulaCell('TODAY()', '26 November 2026')]));
-        $writer->addRow(Row::fromValues(['Whatsapp 1']));
-        $writer->addRow(Row::fromValues(['No', 'Nama/Nomor', 'Respond Time', 'Nama CS', 'Keterangan', 'Kebutuhan', 'Greeting', 'Waktu Chat', 'Keterangan Sumber', 'Keterangan Campaign', 'Definisi Leads']));
-        $writer->addRow(Row::fromValues(['1', '+62 851-7777-7002', '0', 'Dilla', 'klik saja', '', '', '', '', '', 'Cold']));
-        $writer->close();
-
-        $this->actingAs($admin)->post('/leads/import', [
-            'csv_file' => new UploadedFile($path, 'daily.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
-            'import_mode' => 'daily_tabs', 'branch_id' => $branchId,
-        ])->assertRedirect('/leads');
-        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6285177777002', 'assigned_user_id' => $cs->id, 'lead_created_on' => null]);
-        @unlink($path);
-    }
-
-    public function test_daily_xlsx_with_empty_source_cs_requires_an_active_fallback(): void
-    {
-        $admin = $this->user('admin');
-        $branchId = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
-        $path = tempnam(sys_get_temp_dir(), 'daily-no-fallback-').'.xlsx';
-        $writer = new Writer;
-        $writer->openToFile($path);
-        $this->writeDailyLeadSheet($writer, '1', '1 November 2026', '+62 851-7777-7003', '');
-        $writer->close();
-
-        $this->actingAs($admin)->post('/leads/import', [
-            'csv_file' => new UploadedFile($path, 'daily.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
-            'import_mode' => 'daily_tabs', 'branch_id' => $branchId,
-        ])->assertSessionHasErrors('branch_id');
-        $this->assertDatabaseCount('leads', 0);
-        @unlink($path);
-    }
-
-    public function test_daily_xlsx_import_reads_each_whatsapp_block_and_the_definition_column(): void
-    {
-        $admin = $this->user('admin');
-        $branchId = \DB::table('branches')->insertGetId(['name' => 'Yogyakarta']);
-        $cs = $this->user('cs', ['branch_id' => $branchId, 'name' => 'CS Yogyakarta']);
-        \DB::table('branches')->where('id', $branchId)->update(['default_import_user_id' => $cs->id]);
-        $path = tempnam(sys_get_temp_dir(), 'daily-blocks-').'.xlsx';
-        $writer = new Writer;
-        $writer->openToFile($path);
-        $writer->getCurrentSheet()->setName('1');
-        $writer->addRow(Row::fromValues([null, 'Monitoring Leads']));
-        $writer->addRow(Row::fromValues([null, '1 November 2026']));
-        $headers = ['No', 'Nama/Nomor', 'Respond Time', 'Nama CS', 'Keterangan', 'Kebutuhan', 'Greeting*', 'Waktu Chat', 'Keterangan Sumber*', 'Keterangan Campaign*', 'Definisi Leads'];
-        $writer->addRow(Row::fromValues(array_merge(array_fill(0, 15, ''), ['Whatsapp 1'])));
-        $neighbor = ['', 'No', 'Nama/Nomor', 'Nama CS', 'Keterangan', 'Kebutuhan', 'Greeting', 'Waktu Chat', 'Keterangan Sumber', 'Keterangan Campaign', 'Definisi Leads'];
-        $writer->addRow(Row::fromValues(array_merge(array_fill(0, 15, ''), $headers, $neighbor)));
-        $writer->addRow(Row::fromValues(array_merge(array_fill(0, 15, ''), ['1', '+62 851-7777-7111', '0', 'Dila', 'klik saja', '', 'Halo pertama', '10.38', 'Iklan', 'Bio', 'Cold'])));
-        $writer->addRow(Row::fromValues(array_merge(array_fill(0, 15, ''), ['Whatsapp 2'])));
-        $writer->addRow(Row::fromValues(array_merge(array_fill(0, 15, ''), $headers, $neighbor)));
-        $writer->addRow(Row::fromValues(array_merge(array_fill(0, 15, ''), ['1', '+62 851-7777-7222', '0', 'Dila', 'diskusi online', 'nikah', 'Halo kedua', '11.40', 'Organik', 'Other', 'Hot'])));
-        $writer->close();
-
-        $this->actingAs($admin)->post('/leads/import', [
-            'csv_file' => new UploadedFile($path, 'daily-blocks.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
-            'import_mode' => 'daily_tabs',
-            'branch_id' => $branchId,
-        ])->assertRedirect('/leads');
-
-        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6285177777111', 'greeting' => 'Halo pertama', 'imported_definition' => 'Cold']);
-        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6285177777222', 'greeting' => 'Halo kedua', 'imported_definition' => 'Hot']);
-        @unlink($path);
-    }
-
-    public function test_daily_import_normalizes_an_indonesian_source_date(): void
-    {
-        $admin = $this->user('admin');
-        $branchId = \DB::table('branches')->insertGetId(['name' => 'Jakarta']);
-        $cs = $this->user('cs', ['branch_id' => $branchId, 'name' => 'CS Jakarta']);
-        \DB::table('branches')->where('id', $branchId)->update(['default_import_user_id' => $cs->id]);
-        $path = tempnam(sys_get_temp_dir(), 'daily-leads-id-').'.xlsx';
-        $writer = new Writer;
-        $writer->openToFile($path);
-        $this->writeDailyLeadSheet($writer, '1', '1 Januari 2027', '+62 851-7777-7777');
-        $writer->close();
-
-        $this->actingAs($admin)->post('/leads/import', [
-            'csv_file' => new UploadedFile($path, 'daily-leads-id.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
-            'import_mode' => 'daily_tabs',
-            'branch_id' => $branchId,
-        ])->assertRedirect('/leads');
-
-        $this->assertDatabaseHas('leads', [
-            'contact_key' => 'phone:6285177777777',
-            'lead_created_on' => '2027-01-01',
-        ]);
-        @unlink($path);
-    }
-
     public function test_cs_cannot_open_a_lead_owned_by_another_cs(): void
     {
         $owner = $this->user('cs');
@@ -1544,22 +1182,6 @@ class LeadManagementTest extends TestCase
         $this->assertDatabaseHas('leads', ['id' => $leadId, 'assigned_user_id' => null]);
     }
 
-    public function test_admin_creates_manual_lead_for_a_branch_team(): void
-    {
-        $admin = $this->user('admin');
-        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
-        $cs = $this->user('cs', ['branch_id' => $branch]);
-        $other = $this->user('cs', ['branch_id' => $branch]);
-        $outsider = $this->user('cs', ['branch_id' => \DB::table('branches')->insertGetId(['name' => 'Solo'])]);
-        $this->actingAs($admin)->post('/leads', ['contact_raw' => '081234567890'])->assertSessionHasErrors('source_branch_id');
-        $this->actingAs($admin)->post('/leads', ['contact_raw' => '081234567890', 'source_branch_id' => $branch])->assertRedirect();
-        $leadId = (int) \DB::table('leads')->where('contact_raw', '081234567890')->value('id');
-        $this->assertDatabaseHas('leads', ['id' => $leadId, 'source_branch_id' => $branch, 'assigned_user_id' => null]);
-        $this->actingAs($cs)->patch("/leads/{$leadId}", ['inline' => true, 'keterangan' => 'Follow-up pertama'])->assertRedirect();
-        $this->actingAs($other)->patch("/leads/{$leadId}", ['inline' => true, 'keterangan' => 'Follow-up kedua'])->assertRedirect();
-        $this->actingAs($outsider)->patch("/leads/{$leadId}", ['inline' => true, 'keterangan' => 'Luar cabang'])->assertNotFound();
-    }
-
     public function test_lead_list_has_the_data_needed_for_inline_quick_updates(): void
     {
         $admin = $this->user('admin');
@@ -1613,16 +1235,6 @@ class LeadManagementTest extends TestCase
                 ->where('leads.data.0.id', $new2)->where('leads.data.1.id', $new1)
                 ->where('leads.data.2.id', $old)->where('leads.data.3.id', $missing));
         }
-    }
-
-    public function test_admin_import_from_branches_returns_to_source_management(): void
-    {
-        $admin = $this->user('admin');
-        $csv = "No,Nama/Nomor,Respond Time,Nama CS,Keterangan,Kebutuhan,Greeting*,Waktu Chat,Keterangan Sumber*,Keterangan Campaign*,Definisi Leads\n1,081234567890,0,Dilla,klik saja,nikah,halo,10.00,Iklan,Bio,Cold";
-        $this->actingAs($admin)->from('/branches')->post('/leads/import', [
-            'csv_file' => UploadedFile::fake()->createWithContent('leads.csv', $csv), 'return_to' => 'branches',
-        ])->assertRedirect('/branches');
-        $this->assertDatabaseHas('leads', ['contact_raw' => '081234567890']);
     }
 
     public function test_sync_all_from_branches_keeps_admin_on_source_management(): void
@@ -3047,22 +2659,6 @@ class LeadManagementTest extends TestCase
             );
     }
 
-    public function test_inline_lead_creation_returns_to_the_lead_list(): void
-    {
-        $cs = $this->user('cs');
-
-        $this->actingAs($cs)->from('/leads')->post('/leads', [
-            'inline' => true,
-            'contact_raw' => '+6285100000997',
-            'milestone' => 'asked',
-        ])->assertRedirect('/leads');
-
-        $this->assertDatabaseHas('leads', [
-            'contact_key' => 'phone:6285100000997',
-            'assigned_user_id' => $cs->id,
-        ]);
-    }
-
     public function test_inline_lead_update_can_schedule_the_next_follow_up(): void
     {
         $admin = $this->user('admin');
@@ -3254,22 +2850,6 @@ class LeadManagementTest extends TestCase
                 ->where('history.current_page', 2)
                 ->where('history.total', 31),
             );
-    }
-
-    public function test_cs_can_create_a_lead_that_is_automatically_assigned_to_them(): void
-    {
-        $cs = $this->user('cs');
-        $response = $this->actingAs($cs)->post('/leads', [
-            'contact_raw' => '+62 851-7777-7777',
-            'milestone' => 'asked',
-        ]);
-
-        $response->assertRedirect();
-        $this->assertDatabaseHas('leads', [
-            'contact_key' => 'phone:6285177777777',
-            'assigned_user_id' => $cs->id,
-            'current_stage' => 'asked',
-        ]);
     }
 
     public function test_legacy_collaborator_can_update_and_cannot_be_removed_through_retired_endpoint(): void
@@ -3718,21 +3298,6 @@ class LeadManagementTest extends TestCase
         $this->assertDatabaseMissing('lead_collaborators', ['lead_id' => $leadId, 'user_id' => $bandungCs->id]);
     }
 
-    public function test_manual_lead_created_by_cs_uses_their_branch_as_its_source(): void
-    {
-        $palaganId = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
-        $cs = $this->user('cs', ['branch_id' => $palaganId]);
-
-        $this->actingAs($cs)->post('/leads', [
-            'contact_raw' => '+6285100000024',
-        ])->assertRedirect();
-
-        $this->assertDatabaseHas('leads', [
-            'contact_key' => 'phone:6285100000024',
-            'source_branch_id' => $palaganId,
-        ]);
-    }
-
     public function test_stale_inline_lead_update_is_rejected_instead_of_overwriting(): void
     {
         $cs = $this->user('cs');
@@ -3760,15 +3325,5 @@ class LeadManagementTest extends TestCase
         $user->forceFill(['role' => $role] + $attributes)->save();
 
         return $user;
-    }
-
-    private function writeDailyLeadSheet(Writer $writer, string $tab, string $date, string $phone, string $csName = 'Dila'): void
-    {
-        $writer->getCurrentSheet()->setName($tab);
-        $writer->addRow(Row::fromValues([null, 'Monitoring Leads']));
-        $writer->addRow(Row::fromValues([null, $date]));
-        $writer->addRow(Row::fromValues(array_merge(array_fill(0, 15, ''), ['Whatsapp 1'])));
-        $writer->addRow(Row::fromValues(array_merge(array_fill(0, 15, ''), ['No', 'Nama/Nomor', 'Respond Time', 'Nama CS', 'Keterangan', 'Kebutuhan', 'Greeting*', 'Waktu Chat', 'Keterangan Sumber*', 'Keterangan Campaign*', 'Definisi Leads'])));
-        $writer->addRow(Row::fromValues(array_merge(array_fill(0, 15, ''), ['1', $phone, '0', $csName, 'klik saja', 'nikah', 'halo', '10.38', 'Iklan', 'Bio', 'Cold'])));
     }
 }

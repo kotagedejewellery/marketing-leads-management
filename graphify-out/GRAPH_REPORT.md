@@ -1,7 +1,7 @@
 # Graph Report - marketing-leads  (2026-12-03)
 
 ## Corpus Check
-- 342 files · ~176,694 words
+- 342 files · ~176,673 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 25 file(s) not represented in the graph (top: (none) 19, .example 2, .neon 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c3a4b339`
+- Built from commit: `5ee79a2c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -605,7 +605,7 @@ Nodes (3): emailInput, form, passwordInput
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `vue` connect `vue` to `LeadSaveFeedback.vue`, `reka-ui`, `app.ts`, `dialog/index.ts`, `@vueuse/core`, `Sidebar.vue`, `SelectContent.vue`, `Leads/Index.vue`, `AppHeader.vue`, `AppLayout.vue`, `lead-period.ts`, `Statistics.vue`, `package.json`, `UserInfo.vue`, `SidebarMenuSkeleton.vue`, `Branches/Index.vue`, `AppSidebar.vue`, `InputOTPSlot.vue`, `AvatarFallback.vue`, `@lucide/vue`, `Login.vue`, `PasskeyRegister.vue`, `Show.vue`, `useCurrentUrl.ts`, `LeadQuickUpdate.vue`, `LeadHistoryPopover.vue`, `types/index.ts`, `TwoFactorSetupModal.vue`, `Accounts/Index.vue`, `AlertError.vue`, `MonthlySheetSources.vue`, `Badge.vue`, `TwoFactorRecoveryCodes.vue`, `useAppearance.ts`, `SidebarProvider.vue`, `global.d.ts`, `@inertiajs/vue3`, `button/index.ts`, `SheetContent.vue`?**
-  _High betweenness centrality (0.123) - this node is a cross-community bridge._
+  _High betweenness centrality (0.121) - this node is a cross-community bridge._
 - **Why does `GoogleSheetSyncService` connect `GoogleSheetSyncService` to `DashboardController`, `LeadController.php`, `GoogleSheetSyncService.php`, `DailyLeadTabParser`, `LeadManagementTest.php`, `DashboardController.php`, `LeadImportService`, `Illuminate\Http\Request`, `DashboardTest.php`?**
   _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **Why does `reka-ui` connect `reka-ui` to `@lucide/vue`, `Sidebar.vue`, `dialog/index.ts`, `@vueuse/core`, `SelectContent.vue`, `tooltip/index.ts`, `vue`, `Badge.vue`, `package.json`, `SidebarProvider.vue`, `InputOTPSlot.vue`, `Popover.vue`, `AvatarFallback.vue`, `SheetContent.vue`, `Collapsible.vue`?**

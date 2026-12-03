@@ -2,7 +2,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     ArrowRight,
-    BarChart3,
     CalendarClock,
     CheckCircle2,
     ClipboardCheck,
@@ -169,7 +168,6 @@ const workloadLeadsHref = (item: (typeof props.workload)[number]) =>
                     }}</strong>
                 </p>
             </div>
-            <BarChart3 class="hidden size-7 text-kgj-gold sm:block" />
         </div>
 
         <form

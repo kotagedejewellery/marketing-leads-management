@@ -42,7 +42,25 @@ When rules conflict, use this order: data safety; security and permission; corre
 
 **Understand → Trace → Change minimally → Protect data → Test → Validate → Stop.**
 
-## Docker runtime verification
+## Docker
+
+The local stack has three Compose services: `laravel` (app), `db` (Postgres holding development data), and `migrate` (one-shot SQL migrations). Persistent data lives in the `postgres_data` and `app_storage` volumes.
+
+- **Existing services first.** Run application commands in the running service, e.g. `docker compose exec laravel php artisan <command>`. The `laravel` image is a production build without dev dependencies or Node, so run formatters, lint, unit tests, and frontend checks with the project's host scripts (`composer`, `npm`). Create a temporary container or image only when a task needs isolation that neither provides, and state why.
+- **Isolated database for disposable work.** Integration tests, migration tests, and destructive database operations run against a separate test container or database, never against `db`, staging, or production. The PHPUnit suite already uses in-memory SQLite (`phpunit.xml`); verifying `database/postgres/*.sql` needs a disposable Postgres container.
+- **Clean up temporary resources.** Start temporary containers with `--rm` when possible, and remove every container, network, image, or volume created for testing or validation before handoff.
+- **Persistent data stays.** `docker compose down -v`, `docker system prune --volumes`, deleting a persistent volume, or any other action that can remove project data requires explicit user approval.
+- **Touch only task-related services.** Stop, recreate, remove, or reconfigure a project container only when the task requires it; the runtime verification rebuild below counts as required.
+
+```text
+Existing command      → existing service or host script
+Isolated test         → disposable test container
+Destructive DB test   → isolated test database
+Task done             → temporary resources cleaned up
+Persistent data       → never deleted without approval
+```
+
+### Runtime verification
 
 After a change to runtime code or configuration (`app/`, `resources/`, `routes/`, `config/`, `database/`, `Dockerfile`, Compose files, or dependency manifests), rebuild and recreate the local Docker application with `docker compose up -d --build`.
 

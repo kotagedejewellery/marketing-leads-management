@@ -17,6 +17,9 @@ class LeadImportService
         'closing_repeat' => 'Closing / Repeat Order',
     ];
 
+    /** @var array<string, array<string, true>> Non-empty source CS names per "contactKey|lead date" in the current import. */
+    private array $sourceCsNamesByDate = [];
+
     /**
      * @param  list<array<string, string|null>>  $rows
      * @return array{enriched: int, inserted: int, skipped: int, resurfaced: int, unassigned: int, awaiting_account: int, needs_review: int, missing_dates: int}
@@ -65,10 +68,16 @@ class LeadImportService
             ->all();
         $summary = ['enriched' => 0, 'inserted' => 0, 'skipped' => 0, 'resurfaced' => 0, 'unassigned' => 0, 'awaiting_account' => 0, 'needs_review' => 0, 'missing_dates' => 0];
         $lastPhoneRow = [];
+        $this->sourceCsNamesByDate = [];
         foreach ($rows as $index => $row) {
             $key = $this->contactKey((string) ($row['contact_raw'] ?? ''));
             if (str_starts_with($key, 'phone:')) {
                 $lastPhoneRow[$key] = $index;
+            }
+            $date = LeadSourceDate::parse($row['source_date_raw'] ?? null);
+            $name = trim((string) ($row['imported_cs_name'] ?? ''));
+            if ($date !== null && $name !== '') {
+                $this->sourceCsNamesByDate[$key.'|'.$date][CsName::key($name)] = true;
             }
         }
 
@@ -143,6 +152,8 @@ class LeadImportService
                             $leadId,
                             $refreshKnownSourceData ? $row : ['imported_previous_keterangan' => $row['imported_previous_keterangan'] ?? null],
                         );
+                        $sourceCsFilled = ! $isCrossBranch && $this->fillMissingSourceCs($leadId, $row, $sourceBranchId);
+                        $sourceDataUpdated = $sourceDataUpdated || $sourceCsFilled;
                         $this->recordSourceOccurrence($leadId, $spreadsheetId, $sourceBranchId, $row, $sourceHash);
                         if ($isCrossBranch) {
                             DB::table('leads')->where('id', $leadId)->update([
@@ -393,22 +404,25 @@ class LeadImportService
             }
             usort($sourceRows, fn (array $a, array $b): int => $a['date'] <=> $b['date']);
             $first = $sourceRows[0];
+            $lead = $group['lead'];
+            $ignoreBlankNames = trim((string) $lead['imported_cs_name']) === '';
             $names = [];
             $times = [];
             foreach ($sourceRows as $sourceRow) {
                 if ($sourceRow['date'] === $first['date']) {
-                    $names[CsName::key($sourceRow['name'])] = $sourceRow['name'];
+                    if (! $ignoreBlankNames || $sourceRow['name'] !== '') {
+                        $names[CsName::key($sourceRow['name'])] = $sourceRow['name'];
+                    }
                     $times[$sourceRow['chat_time']] = true;
                 }
             }
-            $lead = $group['lead'];
             if ($lead['lead_created_on'] !== null && $lead['lead_created_on'] < $first['date']) {
                 $uncertain++;
                 $review[] = ['contact' => $group['contact'], 'tab' => $group['tab'], 'reason' => 'Tanggal tersimpan lebih awal dari spreadsheet aktif; periksa sumber historis.'];
 
                 continue;
             }
-            $newCs = $first['name'];
+            $newCs = count($names) === 1 ? (string) reset($names) : $first['name'];
             $needsReview = false;
             if (count($names) !== 1 || $newCs === '') {
                 $needsReview = true;
@@ -631,12 +645,8 @@ class LeadImportService
         }
 
         $updates = $refreshOtherFields ? $this->sourceDataUpdates($lead, $row) : [];
-        $sourceName = trim((string) ($row['imported_cs_name'] ?? ''));
-        if ($spreadsheetId && $sourceBranchId && $sourceName !== '' && trim((string) ($lead['imported_cs_name'] ?? '')) === ''
-            && (int) $lead['source_branch_id'] === $sourceBranchId && ! empty($row['source_tab'])
-            && ! empty($row['source_row_no']) && $row['source_row_no'] === $lead['source_row_no']
-            && $lead['lead_created_on'] !== null && LeadSourceDate::parse($row['source_date_raw'] ?? null) === $lead['lead_created_on']
-            && DB::table('lead_sheet_origins')->where('lead_id', $leadId)->where('spreadsheet_id', $spreadsheetId)->where('source_branch_id', $sourceBranchId)->exists()) {
+        $sourceName = $spreadsheetId ? $this->missingSourceCsName($leadId, $lead, $row, $sourceBranchId) : null;
+        if ($sourceName !== null) {
             $updates['imported_cs_name'] = $sourceName;
             $updates['revision'] = DB::raw('revision + 1');
         }
@@ -647,6 +657,41 @@ class LeadImportService
         DB::table('leads')->where('id', $leadId)->update([...$updates, 'updated_at' => now()]);
 
         return true;
+    }
+
+    /** @param array<string, string|null> $row */
+    private function fillMissingSourceCs(int $leadId, array $row, ?int $sourceBranchId): bool
+    {
+        $lead = (array) DB::table('leads')->where('id', $leadId)->lockForUpdate()->first(['source_branch_id', 'imported_cs_name', 'lead_created_on']);
+        $sourceName = $lead ? $this->missingSourceCsName($leadId, $lead, $row, $sourceBranchId) : null;
+        if ($sourceName === null) {
+            return false;
+        }
+        DB::table('leads')->where('id', $leadId)->update(['imported_cs_name' => $sourceName, 'revision' => DB::raw('revision + 1'), 'updated_at' => now()]);
+
+        return true;
+    }
+
+    /**
+     * A blank source CS name is filled from a synced row of the lead's own branch and first date,
+     * whatever spreadsheet or row it now sits in, when that date carries exactly one name.
+     * Only the source name changes; the primary CS stays as assigned.
+     *
+     * @param  array<string, int|string|null>  $lead
+     * @param  array<string, string|null>  $row
+     */
+    private function missingSourceCsName(int $leadId, array $lead, array $row, ?int $sourceBranchId): ?string
+    {
+        $sourceName = trim((string) ($row['imported_cs_name'] ?? ''));
+        $date = LeadSourceDate::parse($row['source_date_raw'] ?? null);
+        if (! $sourceBranchId || $sourceName === '' || trim((string) ($lead['imported_cs_name'] ?? '')) !== ''
+            || (int) $lead['source_branch_id'] !== $sourceBranchId || empty($row['source_tab'])
+            || $lead['lead_created_on'] === null || $date !== $lead['lead_created_on']
+            || count($this->sourceCsNamesByDate[$this->contactKey((string) ($row['contact_raw'] ?? '')).'|'.$date] ?? []) !== 1) {
+            return null;
+        }
+
+        return DB::table('lead_sheet_origins')->where('lead_id', $leadId)->where('source_branch_id', $sourceBranchId)->exists() ? $sourceName : null;
     }
 
     /** @param array<string, int|string|null> $lead

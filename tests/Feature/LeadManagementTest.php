@@ -2198,6 +2198,60 @@ class LeadManagementTest extends TestCase
         $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6281234567890', 'imported_cs_name' => 'Dila', 'assigned_user_id' => $fallback->id]);
     }
 
+    /** @return array{0: int, 1: User, 2: array<string, string>} */
+    private function blankSourceCsLead(): array
+    {
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $fallback = $this->user('cs', ['branch_id' => $branch, 'name' => 'Fallback']);
+        $this->user('cs', ['branch_id' => $branch, 'name' => 'Nanda']);
+        \DB::table('branches')->where('id', $branch)->update(['default_import_user_id' => $fallback->id]);
+        $row = ['source_row_no' => 'Whatsapp 1 #5', 'source_date_raw' => '2026-12-02', 'source_tab' => '2', 'contact_raw' => '+62 858-1531-6702', 'imported_cs_name' => ''];
+        app(LeadImportService::class)->import([$row], null, 'sheet-a', $branch);
+
+        return [$branch, $fallback, $row];
+    }
+
+    public function test_sync_fills_blank_source_cs_after_the_spreadsheet_id_changes(): void
+    {
+        [$branch, $fallback, $row] = $this->blankSourceCsLead();
+        app(LeadImportService::class)->import([[...$row, 'imported_cs_name' => 'Nanda']], null, 'sheet-b', $branch);
+        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6285815316702', 'imported_cs_name' => 'Nanda', 'assigned_user_id' => $fallback->id, 'owner_resolution' => 'fallback']);
+    }
+
+    public function test_replacement_sync_fills_blank_source_cs(): void
+    {
+        [$branch, $fallback, $row] = $this->blankSourceCsLead();
+        app(LeadImportService::class)->import([[...$row, 'imported_cs_name' => 'Nanda']], null, 'sheet-b', $branch, true);
+        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6285815316702', 'imported_cs_name' => 'Nanda', 'assigned_user_id' => $fallback->id]);
+    }
+
+    public function test_sync_fills_blank_source_cs_after_the_source_row_changes(): void
+    {
+        [$branch, $fallback, $row] = $this->blankSourceCsLead();
+        app(LeadImportService::class)->import([[...$row, 'source_row_no' => 'Whatsapp 2 #1', 'imported_cs_name' => 'Nanda']], null, 'sheet-a', $branch);
+        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6285815316702', 'imported_cs_name' => 'Nanda', 'assigned_user_id' => $fallback->id]);
+    }
+
+    public function test_sync_keeps_blank_source_cs_when_first_date_names_conflict(): void
+    {
+        [$branch, , $row] = $this->blankSourceCsLead();
+        app(LeadImportService::class)->import([
+            [...$row, 'source_row_no' => 'Whatsapp 2 #1', 'imported_cs_name' => 'Nanda'],
+            [...$row, 'source_row_no' => 'Whatsapp 2 #2', 'imported_cs_name' => 'Dila'],
+        ], null, 'sheet-b', $branch);
+        $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6285815316702', 'imported_cs_name' => '']);
+    }
+
+    public function test_reconciliation_ignores_blank_duplicate_rows_only_for_blank_source_cs(): void
+    {
+        [$branch, , $row] = $this->blankSourceCsLead();
+        $importer = app(LeadImportService::class);
+        $rows = [[...$row, 'source_row_no' => 'TAMBAHAN LEADS SERIUS #1 (kolom 28)'], [...$row, 'imported_cs_name' => 'Nanda']];
+        $this->assertSame('Nanda', $importer->previewReconciliation($rows, $branch)['changes'][0]['new_cs']);
+        \DB::table('leads')->update(['imported_cs_name' => 'Dila']);
+        $this->assertSame([], $importer->previewReconciliation($rows, $branch)['changes']);
+    }
+
     public function test_same_name_without_phone_creates_separate_reviewable_leads_and_resync_is_idempotent(): void
     {
         $first = ['source_row_no' => '1', 'source_date_raw' => '2026-11-01', 'source_tab' => '1', 'contact_raw' => 'Nama Sama'];

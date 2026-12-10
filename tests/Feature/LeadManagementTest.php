@@ -1366,6 +1366,12 @@ class LeadManagementTest extends TestCase
             fn (Assert $page) => $page->component('Leads/Index'),
         );
         $version = $initialResponse->inertiaPage()['version'];
+        $leadListQueries = [];
+        \DB::listen(function ($query) use (&$leadListQueries): void {
+            if (preg_match('/from "(leads|lead_milestones|lead_activity|lead_collaborators)"/', $query->sql) === 1) {
+                $leadListQueries[] = $query->sql;
+            }
+        });
 
         $this->get('/leads', [
             'X-Inertia' => 'true',
@@ -1376,6 +1382,51 @@ class LeadManagementTest extends TestCase
             ->assertOk()
             ->assertHeader('X-Inertia', 'true')
             ->assertJsonMissingPath('props.leads');
+        $this->assertSame([], $leadListQueries);
+    }
+
+    public function test_lead_list_is_paginated_by_one_hundred_newest_first(): void
+    {
+        $admin = $this->user('admin');
+        \DB::table('leads')->insert(array_map(fn (int $n): array => [
+            'contact_raw' => "+62851000{$n}",
+            'contact_key' => "phone:62851000{$n}",
+            'lead_created_on' => Carbon::parse('2026-09-01')->addDays($n)->toDateString(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], range(1, 101)));
+        $newestId = (int) \DB::table('leads')->where('contact_key', 'phone:62851000101')->value('id');
+        $oldestId = (int) \DB::table('leads')->where('contact_key', 'phone:628510001')->value('id');
+
+        $this->actingAs($admin)->get('/leads')->assertInertia(fn (Assert $page) => $page
+            ->has('leads.data', 100)
+            ->where('leads.data.0.id', $newestId)
+            ->where('leads.total', 101)
+            ->where('leads.current_page', 1)
+            ->where('leads.last_page', 2)
+            ->where('leads.from', 1)
+            ->where('leads.to', 100));
+        $this->get('/leads?page=2')->assertInertia(fn (Assert $page) => $page
+            ->has('leads.data', 1)
+            ->where('leads.data.0.id', $oldestId)
+            ->where('leads.current_page', 2)
+            ->where('leads.from', 101)
+            ->where('leads.to', 101));
+        $this->get('/leads?page=9')->assertInertia(fn (Assert $page) => $page
+            ->has('leads.data', 1)
+            ->where('leads.current_page', 2));
+        $this->get('/leads?page=0')->assertSessionHasErrors('page');
+    }
+
+    public function test_empty_lead_list_reports_an_empty_first_page(): void
+    {
+        $this->actingAs($this->user('admin'))->get('/leads')->assertInertia(fn (Assert $page) => $page
+            ->has('leads.data', 0)
+            ->where('leads.total', 0)
+            ->where('leads.current_page', 1)
+            ->where('leads.last_page', 1)
+            ->where('leads.from', 0)
+            ->where('leads.to', 0));
     }
 
     public function test_budget_updates_only_accept_the_supported_ranges(): void

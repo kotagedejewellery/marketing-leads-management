@@ -23,6 +23,8 @@ RUN apt-get update \
     && sed -ri -e 's!AllowOverride None!AllowOverride All!g' /etc/apache2/apache2.conf \
     && rm -rf /var/lib/apt/lists/*
 RUN printf "upload_max_filesize=12M\npost_max_size=12M\n" > /usr/local/etc/php/conf.d/uploads.ini
+RUN printf "<IfModule mod_deflate.c>\n    AddOutputFilterByType DEFLATE application/json\n</IfModule>\n" > /etc/apache2/conf-available/json-deflate.conf \
+    && a2enconf json-deflate
 WORKDIR /var/www/html
 COPY . .
 COPY --from=dependencies /app/vendor ./vendor

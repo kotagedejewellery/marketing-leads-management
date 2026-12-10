@@ -9,6 +9,7 @@ use App\Support\LeadOutcomeFactors;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,9 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
+    /** Matches the 100-lead limit of bulk actions, so selecting a whole page stays within it. */
+    private const LEADS_PER_PAGE = 100;
+
     public function dashboard(Request $request): Response
     {
         return Inertia::render('Dashboard', [
@@ -150,7 +154,43 @@ class DashboardController extends Controller
         }
         $this->restrictToVisibleLeads($query, $request, 'l');
 
-        $leads = $query->get();
+        $csAccounts = DB::table('users as u')
+            ->join('branches as b', 'b.id', '=', 'u.branch_id')
+            ->where('u.role', 'cs')
+            ->where('u.active', true)
+            ->when($request->user()->role === 'cs', fn (Builder $builder) => $builder->where('u.branch_id', $request->user()->branch_id))
+            ->orderBy('b.name')
+            ->get(['u.id', 'u.name', 'u.branch_id', 'b.name as branch_name']);
+        $leadList = fn (): array => $this->leadList($query, $request, $showArchived, $filteredCsUserId, $csAccounts);
+        $sheetSync = $request->user()->role === 'admin'
+            ? DB::table('lead_sync_runs')->where('source', 'google_sheets')->whereNull('branch_id')->orderByDesc('completed_at')->first(['status', 'completed_at', 'summary'])
+            : null;
+        if ($sheetSync && $sheetSync->summary) {
+            $sheetSync->summary = json_decode((string) $sheetSync->summary, true) ?: null;
+        }
+
+        return Inertia::render('Leads/Index', [
+            'leads' => $leadList,
+            'filters' => $request->only('q', 'branch', 'source_branch_missing', 'stage', 'outcome', 'outcome_factor', 'queue', 'intent', 'budget', 'lead_date_from', 'lead_date_to', 'lead_date_status', 'follow_up', 'handling', 'crm', 'cs_user_id', 'archived'),
+            'archiveMode' => $showArchived,
+            'branches' => $request->user()->role === 'admin' ? DB::table('branches')->orderBy('name')->get(['id', 'name']) : [],
+            'csAccounts' => $csAccounts,
+            'outcomeFactors' => LeadOutcomeFactors::all(),
+            'sheetSync' => $sheetSync,
+        ]);
+    }
+
+    /**
+     * @param  Collection<int, \stdClass>  $csAccounts
+     * @return array{data: Collection<int, \stdClass>, total: int, per_page: int, current_page: int, last_page: int, from: int, to: int}
+     */
+    private function leadList(Builder $query, Request $request, bool $showArchived, ?int $filteredCsUserId, Collection $csAccounts): array
+    {
+        $total = $query->cloneWithout(['orders'])->count();
+        $lastPage = max(1, (int) ceil($total / self::LEADS_PER_PAGE));
+        $currentPage = min(max(1, $request->integer('page', 1)), $lastPage);
+        $leads = $query->forPage($currentPage, self::LEADS_PER_PAGE)->get();
+        $offset = ($currentPage - 1) * self::LEADS_PER_PAGE;
         $leadIds = $leads->pluck('id')->all();
         $milestonesByLead = [];
         foreach (DB::table('lead_milestones')->whereIn('lead_id', $leadIds)->where('is_active', true)->orderBy('milestone')->get(['lead_id', 'milestone']) as $milestone) {
@@ -168,13 +208,6 @@ class DashboardController extends Controller
         foreach (DB::table('lead_collaborators as c')->join('users as u', 'u.id', '=', 'c.user_id')->whereIn('c.lead_id', $leadIds)->whereNull('c.removed_at')->orderBy('u.name')->get(['c.lead_id', 'u.id', 'u.name']) as $collaborator) {
             $collaboratorsByLead[$collaborator->lead_id][] = ['id' => (int) $collaborator->id, 'name' => (string) $collaborator->name];
         }
-        $csAccounts = DB::table('users as u')
-            ->join('branches as b', 'b.id', '=', 'u.branch_id')
-            ->where('u.role', 'cs')
-            ->where('u.active', true)
-            ->when($request->user()->role === 'cs', fn (Builder $builder) => $builder->where('u.branch_id', $request->user()->branch_id))
-            ->orderBy('b.name')
-            ->get(['u.id', 'u.name', 'u.branch_id', 'b.name as branch_name']);
         $sourceNameOwners = [];
         foreach ($csAccounts as $account) {
             $sourceNameOwners[$account->branch_id.'|'.CsName::key((string) $account->name)][$account->id] = true;
@@ -223,25 +256,15 @@ class DashboardController extends Controller
                         : 'team'));
         }
 
-        $sheetSync = $request->user()->role === 'admin'
-            ? DB::table('lead_sync_runs')->where('source', 'google_sheets')->whereNull('branch_id')->orderByDesc('completed_at')->first(['status', 'completed_at', 'summary'])
-            : null;
-        if ($sheetSync && $sheetSync->summary) {
-            $sheetSync->summary = json_decode((string) $sheetSync->summary, true) ?: null;
-        }
-
-        return Inertia::render('Leads/Index', [
-            'leads' => [
-                'data' => $leads,
-                'total' => $leads->count(),
-            ],
-            'filters' => $request->only('q', 'branch', 'source_branch_missing', 'stage', 'outcome', 'outcome_factor', 'queue', 'intent', 'budget', 'lead_date_from', 'lead_date_to', 'lead_date_status', 'follow_up', 'handling', 'crm', 'cs_user_id', 'archived'),
-            'archiveMode' => $showArchived,
-            'branches' => $request->user()->role === 'admin' ? DB::table('branches')->orderBy('name')->get(['id', 'name']) : [],
-            'csAccounts' => $csAccounts,
-            'outcomeFactors' => LeadOutcomeFactors::all(),
-            'sheetSync' => $sheetSync,
-        ]);
+        return [
+            'data' => $leads,
+            'total' => $total,
+            'per_page' => self::LEADS_PER_PAGE,
+            'current_page' => $currentPage,
+            'last_page' => $lastPage,
+            'from' => $leads->isEmpty() ? 0 : $offset + 1,
+            'to' => $offset + $leads->count(),
+        ];
     }
 
     public function statistics(Request $request): Response
@@ -1337,6 +1360,7 @@ class DashboardController extends Controller
             'crm' => ['nullable', Rule::in(['taken_over', 'not_taken_over'])],
             'cs_user_id' => ['nullable', Rule::exists('users', 'id')->where('role', 'cs')->where('active', true)],
             'archived' => ['nullable', 'boolean'],
+            'page' => ['nullable', 'integer', 'min:1'],
         ]);
     }
 

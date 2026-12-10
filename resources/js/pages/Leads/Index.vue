@@ -2,6 +2,8 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     ChevronDown,
+    ChevronLeft,
+    ChevronRight,
     ChevronUp,
     Pencil,
     SlidersHorizontal,
@@ -97,6 +99,11 @@ type Lead = {
 type Page = {
     data: Lead[];
     total: number;
+    per_page: number;
+    current_page: number;
+    last_page: number;
+    from: number;
+    to: number;
 };
 type LeadSaveState = {
     state: 'idle' | 'pending' | 'saving' | 'saved' | 'error' | 'conflict';
@@ -672,6 +679,28 @@ const applyFiltersNow = () =>
         },
     );
 const applyFilters = () => guardUnsavedChanges(applyFiltersNow);
+const goToPage = (page: number) =>
+    guardUnsavedChanges(() =>
+        router.get(
+            '/leads',
+            { ...props.filters, page: page > 1 ? page : undefined },
+            {
+                preserveState: true,
+                onStart: () => (isFiltering.value = true),
+                onSuccess: () => {
+                    if (desktopLeadViewport.value) {
+                        desktopLeadViewport.value.scrollTop = 0;
+                    }
+                },
+                onFinish: () => {
+                    isFiltering.value = false;
+                    selectedLeadIds.value = [];
+                },
+            },
+        ),
+    );
+const formatCount = (value: number) =>
+    new Intl.NumberFormat('id-ID').format(value);
 const applyDateRange = (event: Event, field: 'from' | 'to') => {
     const selected = field === 'from' ? leadDateFrom : leadDateTo;
     guardDateFilterChange(
@@ -1003,8 +1032,10 @@ onBeforeUnmount(() => {
                     {{ archiveMode ? 'Kembali ke aktif' : 'Lihat arsip' }}
                 </button>
                 <p class="text-[#62665b]">
-                    <strong class="text-[#22231f]">{{ leads.total }}</strong>
-                    lead {{ archiveMode ? 'arsip' : 'ditampilkan' }}
+                    <strong class="text-[#22231f] tabular-nums">{{
+                        formatCount(leads.total)
+                    }}</strong>
+                    lead {{ archiveMode ? 'arsip' : 'ditemukan' }}
                 </p>
             </div>
         </div>
@@ -1736,11 +1767,17 @@ onBeforeUnmount(() => {
             <p>
                 Menampilkan baris
                 <strong class="font-semibold text-kgj-ink"
-                    >{{ desktopVisibleLeadRange.start }}–{{
-                        desktopVisibleLeadRange.end
+                    >{{
+                        formatCount(
+                            desktopVisibleLeadRange.start + leads.from - 1,
+                        )
+                    }}–{{
+                        formatCount(
+                            desktopVisibleLeadRange.end + leads.from - 1,
+                        )
                     }}</strong
                 >
-                dari {{ leads.data.length }} lead
+                dari {{ formatCount(leads.total) }} lead
             </p>
             <div class="flex flex-wrap items-center gap-2">
                 <div
@@ -1797,7 +1834,7 @@ onBeforeUnmount(() => {
             }"
             :aria-label="
                 desktopVisibleLeadRange
-                    ? `Tabel lead, baris ${desktopVisibleLeadRange.start} sampai ${desktopVisibleLeadRange.end} dari ${leads.data.length}`
+                    ? `Tabel lead, baris ${desktopVisibleLeadRange.start + leads.from - 1} sampai ${desktopVisibleLeadRange.end + leads.from - 1} dari ${leads.total}`
                     : 'Tabel lead'
             "
             @scroll.passive="onDesktopTableScroll"
@@ -2041,6 +2078,46 @@ onBeforeUnmount(() => {
                 </tbody>
             </table>
         </div>
+
+        <nav
+            v-if="leads.last_page > 1"
+            aria-label="Halaman daftar lead"
+            class="mt-4 flex flex-wrap items-center justify-between gap-3"
+        >
+            <p class="text-sm text-kgj-muted tabular-nums" aria-live="polite">
+                Lead
+                <strong class="font-semibold text-kgj-ink"
+                    >{{ formatCount(leads.from) }}–{{
+                        formatCount(leads.to)
+                    }}</strong
+                >
+                dari {{ formatCount(leads.total) }} · Halaman
+                {{ formatCount(leads.current_page) }} dari
+                {{ formatCount(leads.last_page) }}
+            </p>
+            <div class="flex items-center gap-2">
+                <button
+                    class="kgj-button-secondary"
+                    type="button"
+                    :disabled="leads.current_page <= 1 || isFiltering"
+                    @click="goToPage(leads.current_page - 1)"
+                >
+                    <ChevronLeft class="size-4" aria-hidden="true" />
+                    Sebelumnya
+                </button>
+                <button
+                    class="kgj-button-secondary"
+                    type="button"
+                    :disabled="
+                        leads.current_page >= leads.last_page || isFiltering
+                    "
+                    @click="goToPage(leads.current_page + 1)"
+                >
+                    Berikutnya
+                    <ChevronRight class="size-4" aria-hidden="true" />
+                </button>
+            </div>
+        </nav>
 
         <Dialog
             :open="Boolean(sourceCsLead)"

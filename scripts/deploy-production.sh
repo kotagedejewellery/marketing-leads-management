@@ -17,10 +17,6 @@ done
 
 "${compose[@]}" stop scheduler
 
-mkdir -p backups
-backup_file="backups/pre-migrate-$(date -u +%Y%m%dT%H%M%SZ).dump"
-"${compose[@]}" exec -T db pg_dump -U marketing_leads -Fc marketing_leads > "$backup_file"
-
 "${compose[@]}" run --rm --no-deps migrate
 "${compose[@]}" up -d --no-deps app scheduler
 

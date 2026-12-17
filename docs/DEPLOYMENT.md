@@ -26,7 +26,18 @@ Workflow hanya memperbarui project `leadcontrol`, lalu memeriksa endpoint `/up` 
 
 Migrasi database aplikasi berada di `database/postgres/` dengan nama berurutan, misalnya `007_add_field.sql`. Saat deploy, file baru dijalankan otomatis satu kali dan dicatat dengan checksum. File migrasi yang sudah pernah diterapkan tidak boleh diubah.
 
-Sebelum runner migrasi berjalan, deploy membuat backup PostgreSQL pada folder `backups/`. Siapkan retensi backup sesuai kapasitas disk VPS.
+Deploy tidak membuat backup otomatis. Backup dilakukan manual ke `/opt/backups/leadcontrol` **sebelum** push ke `main`, karena push langsung memicu deploy dan migrasi:
+
+```bash
+mkdir -p /opt/backups/leadcontrol
+cd /opt/apps/sistem-management-leads
+docker compose --env-file .env.production -f compose.production.yml exec -T db \
+  pg_dump -U marketing_leads -Fc marketing_leads \
+  > /opt/backups/leadcontrol/leadcontrol-$(date +%Y%m%d-%H%M).dump
+ls -lh /opt/backups/leadcontrol
+```
+
+Pastikan file `.dump` terbaru berukuran lebih dari 0 byte sebelum deploy. Hapus backup lama secara manual sesuai kapasitas disk.
 
 Runner menolak migrasi yang mengandung `DROP DATABASE`, `DROP SCHEMA`, `DROP TABLE`, `DROP COLUMN`, atau `TRUNCATE`.
 

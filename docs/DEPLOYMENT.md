@@ -43,7 +43,7 @@ Runner menolak migrasi yang mengandung `DROP DATABASE`, `DROP SCHEMA`, `DROP TAB
 
 ### Mengisi perpindahan tahap dari riwayat (sekali jalan)
 
-Perpindahan tahap sebelum pencatatan otomatis aktif dapat dibangun ulang dari riwayat lead. Perintah ini hanya menambah baris bertanda `source = 'history'`, tidak mengubah lead, dan menolak berjalan dua kali. Jalankan setelah versi dengan migrasi `029` ter-deploy:
+Perpindahan tahap sebelum pencatatan otomatis aktif dapat dibangun ulang dari riwayat lead. Perintah ini hanya menambah baris bertanda `source = 'history'`, tidak mengubah lead, dan menolak berjalan dua kali. Sudah dijalankan di production pada 21 Desember 2026 (6.426 baris Masuk langsung, 292 perpindahan, 0 lead dilewati); bagian ini disimpan sebagai catatan. Jalankan setelah versi dengan migrasi `029` ter-deploy:
 
 ```bash
 cd /opt/apps/sistem-management-leads

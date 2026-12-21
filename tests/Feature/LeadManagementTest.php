@@ -1498,6 +1498,8 @@ class LeadManagementTest extends TestCase
             ['from' => 'hot', 'to' => 'warm', 'count' => 1],
         ], $response->inertiaProps('transitions'));
         $this->assertSame('2026-11-20', $response->inertiaProps('transitionsSince'));
+        // Lead-level totals: A, B and G moved up; D and G moved down; A and B entered in the period.
+        $this->assertSame(['up' => 3, 'down' => 2, 'entry' => 2], $response->inertiaProps('transitionSummary'));
         foreach ($response->inertiaProps('transitions') as $row) {
             $total = $this->get("/leads?transition={$row['from']}:{$row['to']}&transition_date_from=2026-12-01&transition_date_to=2026-12-20&branch={$palagan}")->inertiaProps('leads.total');
             $this->assertSame($row['count'], $total, "{$row['from']} ke {$row['to']}");

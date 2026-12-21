@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
+    ArrowDown,
     ArrowRight,
+    ArrowUp,
     CalendarClock,
     CheckCircle2,
     ChevronRight,
     ClipboardCheck,
+    Plus,
     UsersRound,
     X,
 } from '@lucide/vue';
@@ -66,6 +69,7 @@ const props = defineProps<{
     }>;
     transitions: Array<{ from: string; to: string; count: number }>;
     transitionsSince: string | null;
+    transitionSummary: { up: number; down: number; entry: number };
     panel: {
         key: string;
         total: number;
@@ -223,13 +227,65 @@ const transitionLeadsHref = (transition: { from: string; to: string }) => {
 
     return `/leads?${params.toString()}`;
 };
-// Moves are recorded only from the day the report went live, so earlier periods are incomplete.
+// Stage-move data starts on transitionsSince; only a period starting earlier is incomplete.
 const transitionsIncomplete = computed(
     () =>
         !props.transitionsSince ||
-        !props.outcomePeriod.from ||
-        props.outcomePeriod.from < props.transitionsSince,
+        Boolean(
+            props.outcomePeriod.from &&
+            props.outcomePeriod.from < props.transitionsSince,
+        ),
 );
+const stageGroupRank: Record<string, number> = {
+    none: 0,
+    cold: 1,
+    warm: 2,
+    hot: 3,
+    closing: 4,
+};
+const byCount = (
+    a: (typeof props.transitions)[number],
+    b: (typeof props.transitions)[number],
+) => b.count - a.count;
+const transitionGroups = computed(() => {
+    const moves = props.transitions.filter((item) => item.from !== 'entry');
+
+    return {
+        up: moves
+            .filter(
+                (item) => stageGroupRank[item.to] > stageGroupRank[item.from],
+            )
+            .sort(byCount),
+        down: moves
+            .filter(
+                (item) => stageGroupRank[item.to] < stageGroupRank[item.from],
+            )
+            .sort(byCount),
+        entry: props.transitions
+            .filter((item) => item.from === 'entry')
+            .sort(byCount),
+    };
+});
+const transitionColumns = computed(() => [
+    {
+        key: 'up',
+        title: 'Naik tahap',
+        icon: ArrowUp,
+        tone: 'text-[#49654e]',
+        total: props.transitionSummary.up,
+        items: transitionGroups.value.up,
+        empty: 'Tidak ada lead yang naik tahap.',
+    },
+    {
+        key: 'down',
+        title: 'Turun tahap',
+        icon: ArrowDown,
+        tone: 'text-[#865124]',
+        total: props.transitionSummary.down,
+        items: transitionGroups.value.down,
+        empty: 'Tidak ada lead yang turun tahap.',
+    },
+]);
 // The stage and stage-move rows open a read-only panel; its key lives in the URL so Back from a lead restores it.
 const panelKey = ref(props.panel?.key || '');
 const panelLoading = ref(false);
@@ -657,10 +713,9 @@ const stageLeadsHref = (stage: string) =>
                     Perpindahan tahap
                 </h2>
                 <p class="mt-1 text-sm text-kgj-muted">
-                    Jumlah lead yang berpindah tahap pada periode ini, menurut
-                    tanggal perpindahannya. Satu lead dihitung sekali per arah
-                    perpindahan; lead yang lompat tahap tercatat langsung, dan
-                    lead yang mundur tetap ditampilkan.
+                    Lead yang naik atau turun tahap pada periode ini, menurut
+                    tanggal perpindahannya. Lead yang lompat tahap tercatat
+                    langsung.
                 </p>
                 <p
                     v-if="transitionsIncomplete"
@@ -668,60 +723,177 @@ const stageLeadsHref = (stage: string) =>
                 >
                     {{
                         transitionsSince
-                            ? `Data perpindahan baru tersedia sejak ${transitionsSince}; perpindahan sebelum tanggal itu tidak tercatat.`
-                            : 'Perpindahan tahap mulai dicatat sejak fitur ini aktif; belum ada data.'
+                            ? `Data perpindahan tersedia sejak ${transitionsSince}; perpindahan sebelum tanggal itu tidak tercatat.`
+                            : 'Belum ada data perpindahan tahap.'
                     }}
                 </p>
             </div>
-            <ul
-                v-if="transitions.length"
-                class="divide-y divide-kgj-line border-t border-kgj-line"
+            <dl
+                class="grid divide-y divide-kgj-line border-t border-kgj-line sm:grid-cols-3 sm:divide-x sm:divide-y-0"
             >
-                <li
-                    v-for="transition in transitions"
-                    :key="`${transition.from}:${transition.to}`"
+                <div
+                    v-for="item in [
+                        {
+                            key: 'up',
+                            label: 'Naik tahap',
+                            icon: ArrowUp,
+                            tone: 'text-[#49654e]',
+                            value: transitionSummary.up,
+                        },
+                        {
+                            key: 'down',
+                            label: 'Turun tahap',
+                            icon: ArrowDown,
+                            tone: 'text-[#865124]',
+                            value: transitionSummary.down,
+                        },
+                        {
+                            key: 'entry',
+                            label: 'Lead masuk',
+                            icon: Plus,
+                            tone: 'text-kgj-gold-deep',
+                            value: transitionSummary.entry,
+                        },
+                    ]"
+                    :key="item.key"
+                    class="px-5 py-4 sm:px-7"
                 >
-                    <button
-                        type="button"
-                        :aria-label="`Lihat ${transition.count} lead dari ${stageGroupLabels[transition.from]} ke ${stageGroupLabels[transition.to]}`"
-                        aria-haspopup="dialog"
-                        class="flex min-h-14 w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-[#faf7ef] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kgj-gold sm:px-7"
-                        @click="
-                            openPanel(
-                                `transition:${transition.from}:${transition.to}`,
-                            )
-                        "
+                    <dt
+                        class="flex items-center gap-1.5 text-sm text-kgj-muted"
                     >
-                        <span
-                            class="flex min-w-0 flex-wrap items-center gap-2 text-sm"
+                        <component
+                            :is="item.icon"
+                            class="size-4"
+                            :class="item.tone"
+                            aria-hidden="true"
+                        />
+                        {{ item.label }}
+                    </dt>
+                    <dd class="mt-1 text-2xl font-semibold tabular-nums">
+                        {{ item.value.toLocaleString('id-ID') }}
+                        <span class="text-sm font-medium text-kgj-muted"
+                            >lead</span
                         >
-                            <strong>{{
-                                stageGroupLabels[transition.from]
-                            }}</strong>
-                            <ArrowRight
-                                class="size-4 shrink-0 text-kgj-gold-deep"
+                    </dd>
+                </div>
+            </dl>
+            <template v-if="transitions.length">
+                <div
+                    class="grid divide-y divide-kgj-line border-t border-kgj-line lg:grid-cols-2 lg:divide-x lg:divide-y-0"
+                >
+                    <section
+                        v-for="column in transitionColumns"
+                        :key="column.key"
+                        :aria-labelledby="`transitions-${column.key}-heading`"
+                    >
+                        <h3
+                            :id="`transitions-${column.key}-heading`"
+                            class="flex items-center gap-1.5 border-b border-kgj-line bg-[#f8f5ee] px-5 py-2.5 text-xs font-bold tracking-[0.12em] text-kgj-muted uppercase sm:px-7"
+                        >
+                            <component
+                                :is="column.icon"
+                                class="size-3.5"
+                                :class="column.tone"
                                 aria-hidden="true"
                             />
-                            <strong>{{
-                                stageGroupLabels[transition.to]
-                            }}</strong>
-                        </span>
-                        <span class="flex items-center gap-3">
-                            <span
-                                class="text-xs text-kgj-muted"
-                                aria-hidden="true"
-                                >Lihat lead</span
+                            {{ column.title }}
+                        </h3>
+                        <ul
+                            v-if="column.items.length"
+                            class="divide-y divide-kgj-line"
+                        >
+                            <li
+                                v-for="transition in column.items"
+                                :key="`${transition.from}:${transition.to}`"
                             >
-                            <strong class="text-lg tabular-nums"
-                                >{{ transition.count }}
-                                <span class="text-xs font-medium text-kgj-muted"
-                                    >lead</span
-                                ></strong
+                                <button
+                                    type="button"
+                                    :aria-label="`Lihat ${transition.count} lead dari ${stageGroupLabels[transition.from]} ke ${stageGroupLabels[transition.to]}`"
+                                    aria-haspopup="dialog"
+                                    class="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 px-5 py-3 text-left transition hover:bg-[#faf7ef] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kgj-gold sm:px-7"
+                                    @click="
+                                        openPanel(
+                                            `transition:${transition.from}:${transition.to}`,
+                                        )
+                                    "
+                                >
+                                    <span
+                                        class="flex min-w-0 flex-wrap items-center gap-2 text-sm"
+                                    >
+                                        <strong>{{
+                                            stageGroupLabels[transition.from]
+                                        }}</strong>
+                                        <ArrowRight
+                                            class="size-4 shrink-0 text-kgj-gold-deep"
+                                            aria-hidden="true"
+                                        />
+                                        <strong>{{
+                                            stageGroupLabels[transition.to]
+                                        }}</strong>
+                                    </span>
+                                    <span class="flex items-center gap-3">
+                                        <span
+                                            class="text-xs text-kgj-muted"
+                                            aria-hidden="true"
+                                            >Lihat lead</span
+                                        >
+                                        <strong class="text-lg tabular-nums"
+                                            >{{ transition.count }}
+                                            <span
+                                                class="text-xs font-medium text-kgj-muted"
+                                                >lead</span
+                                            ></strong
+                                        >
+                                    </span>
+                                </button>
+                            </li>
+                        </ul>
+                        <p
+                            v-else
+                            class="px-5 py-6 text-sm text-kgj-muted sm:px-7"
+                        >
+                            {{ column.empty }}
+                        </p>
+                    </section>
+                </div>
+                <div
+                    v-if="transitionGroups.entry.length"
+                    class="flex flex-col gap-3 border-t border-kgj-line px-5 py-4 sm:flex-row sm:items-center sm:px-7"
+                >
+                    <h3
+                        class="flex shrink-0 items-center gap-1.5 text-sm font-semibold"
+                    >
+                        <Plus
+                            class="size-4 text-kgj-gold-deep"
+                            aria-hidden="true"
+                        />
+                        Tahap saat lead masuk
+                    </h3>
+                    <ul class="flex flex-wrap gap-2">
+                        <li
+                            v-for="transition in transitionGroups.entry"
+                            :key="transition.to"
+                        >
+                            <button
+                                type="button"
+                                :aria-label="`Lihat ${transition.count} lead yang masuk sebagai ${stageGroupLabels[transition.to]}`"
+                                aria-haspopup="dialog"
+                                class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-kgj-line bg-kgj-paper px-3 text-sm transition hover:border-[#c3b28f] hover:bg-[#faf7ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kgj-gold"
+                                @click="
+                                    openPanel(
+                                        `transition:entry:${transition.to}`,
+                                    )
+                                "
                             >
-                        </span>
-                    </button>
-                </li>
-            </ul>
+                                {{ stageGroupLabels[transition.to] }}
+                                <strong class="tabular-nums">{{
+                                    transition.count.toLocaleString('id-ID')
+                                }}</strong>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </template>
             <p
                 v-else
                 class="border-t border-kgj-line px-5 py-10 text-center text-sm text-kgj-muted sm:px-7"

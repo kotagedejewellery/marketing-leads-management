@@ -297,6 +297,7 @@ class DashboardController extends Controller
             ],
             'workload' => $request->user()->role === 'admin' ? $this->workload($request) : [],
             'transitions' => $this->transitions($request),
+            'transitionSummary' => $this->transitionSummary($request),
             'transitionsSince' => ($since = DB::table('lead_stage_transitions')->min('changed_at'))
                 ? Carbon::parse($since)->timezone(config('app.timezone'))->toDateString()
                 : null,
@@ -1409,6 +1410,37 @@ class DashboardController extends Controller
             ->map(fn (object $row): array => ['from' => (string) $row->from_group, 'to' => (string) $row->to_group, 'count' => (int) $row->total])
             ->sortBy(fn (array $row): int => $order[$row['from']] * 10 + $order[$row['to']])
             ->all());
+    }
+
+    /**
+     * Distinct active visible leads that moved up, moved down, or entered in the statistics period.
+     *
+     * @return array{up: int, down: int, entry: int}
+     */
+    private function transitionSummary(Request $request): array
+    {
+        $from = self::stageRankSql('t.from_stage');
+        $to = self::stageRankSql('t.to_stage');
+        $query = DB::table('lead_stage_transitions as t')
+            ->join('leads as l', 'l.id', '=', 't.lead_id')
+            ->whereNull('l.archived_at')
+            ->selectRaw("COUNT(DISTINCT CASE WHEN t.is_entry = ? THEN NULL WHEN {$to} > {$from} THEN t.lead_id END) as up, COUNT(DISTINCT CASE WHEN t.is_entry = ? THEN NULL WHEN {$to} < {$from} THEN t.lead_id END) as down, COUNT(DISTINCT CASE WHEN t.is_entry = ? THEN t.lead_id END) as entry", [true, true, true]);
+        $this->restrictToVisibleLeads($query, $request, 'l');
+        $this->applyTransitionPeriod($query, $request, 'outcome_date_from', 'outcome_date_to');
+        $counts = (array) $query->first();
+
+        return ['up' => (int) ($counts['up'] ?? 0), 'down' => (int) ($counts['down'] ?? 0), 'entry' => (int) ($counts['entry'] ?? 0)];
+    }
+
+    /**
+     * Stage group order, from "Belum ditandai" (0) to Closing (4).
+     *
+     * @param  literal-string  $column
+     * @return literal-string
+     */
+    private static function stageRankSql(string $column): string
+    {
+        return "CASE WHEN {$column} = 'clicked' THEN 1 WHEN {$column} IN ('asked', 'price_list') THEN 2 WHEN {$column} IN ('offline', 'online') THEN 3 WHEN {$column} = 'closing_repeat' THEN 4 ELSE 0 END";
     }
 
     private function applyTransitionPeriod(Builder $query, Request $request, string $fromKey, string $toKey): void

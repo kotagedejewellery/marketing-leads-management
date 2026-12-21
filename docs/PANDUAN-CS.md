@@ -49,8 +49,13 @@ Masukkan lead baru pada tab tanggal di spreadsheet cabang. Lead akan tersedia di
 ## 6. Laporan dan pengaturan akun
 
 - Buka **Statistik Saya** untuk melihat ringkasan dan hasil akhir dalam cakupan akun. Isi **Periode dari** dan **Periode sampai**, lalu pilih **Terapkan periode** untuk melihat rentang tertentu. Ringkasan dan tahap memakai tanggal pertama lead tercatat; perpindahan tahap memakai tanggal lead berpindah; laporan Closing dan Loss memakai tanggal hasil akhir dicatat.
-- **Perpindahan tahap** menampilkan berapa lead yang berpindah, misalnya **Cold → Warm**, dalam periode yang dipilih. Perubahan tahap yang Anda koreksi dalam 5 menit dihitung sebagai satu perpindahan, jadi salah klik tidak ikut terhitung. Data perpindahan baru tersedia sejak fitur ini aktif.
-- **Panel samping**: pilih baris pada **Sebaran tahap aktif** (**Cold**, **Warm**, **Hot**, **Closing**, **Belum ditandai**) atau **Perpindahan tahap** untuk melihat lead di baris tersebut tanpa meninggalkan Statistik. Jumlahnya selalu sesuai dengan angka di Statistik.
+- **Perpindahan tahap** menunjukkan pergerakan lead pada periode yang dipilih:
+    - Tiga angka di bagian atas menunjukkan berapa lead yang **Naik tahap**, **Turun tahap**, dan **Lead masuk**.
+    - Rinciannya, misalnya **Cold → Warm**, ada di kolom **Naik tahap** dan **Turun tahap**. **Belum ditandai → Cold** termasuk naik tahap.
+    - Baris **Tahap saat lead masuk** di bagian bawah menunjukkan tahap lead ketika pertama kali masuk.
+    - Perubahan tahap yang Anda koreksi dalam 5 menit dihitung sebagai satu perpindahan, jadi salah klik tidak ikut terhitung.
+    - Data perpindahan tersedia sejak 27 November 2026.
+- **Panel samping**: pilih baris pada **Sebaran tahap aktif** (**Cold**, **Warm**, **Hot**, **Closing**, **Belum ditandai**) atau **Perpindahan tahap** (termasuk tombol **Tahap saat lead masuk**) untuk melihat lead di baris tersebut tanpa meninggalkan Statistik. Jumlahnya selalu sesuai dengan angka di Statistik.
     - Setiap lead menampilkan nama, nomor, CS, tahap, dan jadwal follow-up. Panel perpindahan juga menampilkan tanggal lead berpindah.
     - Panel menampilkan 25 lead per halaman; gunakan **Sebelumnya** dan **Berikutnya** untuk halaman lain.
     - Pilih nama lead untuk membuka detailnya. Tombol kembali di browser membawa Anda ke Statistik dengan panel yang sama.

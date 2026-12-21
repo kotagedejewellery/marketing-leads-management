@@ -69,19 +69,6 @@
       "source_location": "L9"
     },
     {
-      "id": "app_http_requests_settings_profiledeleterequest_profiledeleterequest",
-      "label": "ProfileDeleteRequest",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 10,
-      "community_name": "PasswordValidationRules",
-      "file_type": "code",
-      "norm_label": "profiledeleterequest",
-      "source_file": "app/Http/Requests/Settings/ProfileDeleteRequest.php",
-      "source_location": "L9"
-    },
-    {
       "id": "app_http_requests_settings_profileupdaterequest_profileupdaterequest",
       "label": "ProfileUpdateRequest",
       "_callable": true,
@@ -121,13 +108,39 @@
       "source_location": "L41"
     },
     {
+      "id": "resources_js_components_managepasskeys_props",
+      "label": "Props",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 115,
+      "community_name": "UserMenuContent.vue",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ManagePasskeys.vue",
+      "source_location": "L10"
+    },
+    {
+      "id": "resources_js_components_usermenucontent_props",
+      "label": "Props",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 115,
+      "community_name": "UserMenuContent.vue",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/UserMenuContent.vue",
+      "source_location": "L15"
+    },
+    {
       "id": "resources_js_types_auth_auth",
       "label": "Auth",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 115,
-      "community_name": "global.d.ts",
+      "community_name": "UserMenuContent.vue",
       "file_type": "code",
       "norm_label": "auth",
       "source_file": "resources/js/types/auth.ts",
@@ -140,7 +153,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 115,
-      "community_name": "global.d.ts",
+      "community_name": "UserMenuContent.vue",
       "file_type": "code",
       "norm_label": "passkey",
       "source_file": "resources/js/types/auth.ts",
@@ -153,7 +166,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 115,
-      "community_name": "global.d.ts",
+      "community_name": "UserMenuContent.vue",
       "file_type": "code",
       "norm_label": "twofactorconfigcontent",
       "source_file": "resources/js/types/auth.ts",
@@ -166,7 +179,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 115,
-      "community_name": "global.d.ts",
+      "community_name": "UserMenuContent.vue",
       "file_type": "code",
       "norm_label": "user",
       "source_file": "resources/js/types/auth.ts",
@@ -179,7 +192,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 115,
-      "community_name": "global.d.ts",
+      "community_name": "UserMenuContent.vue",
       "file_type": "code",
       "norm_label": "componentcustomproperties",
       "source_file": "resources/js/types/global.d.ts",
@@ -192,7 +205,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 115,
-      "community_name": "global.d.ts",
+      "community_name": "UserMenuContent.vue",
       "file_type": "code",
       "norm_label": "globaldirectives",
       "source_file": "resources/js/types/global.d.ts",
@@ -205,7 +218,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 115,
-      "community_name": "global.d.ts",
+      "community_name": "UserMenuContent.vue",
       "file_type": "code",
       "norm_label": "importmeta",
       "source_file": "resources/js/types/global.d.ts",
@@ -218,7 +231,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 115,
-      "community_name": "global.d.ts",
+      "community_name": "UserMenuContent.vue",
       "file_type": "code",
       "norm_label": "importmetaenv",
       "source_file": "resources/js/types/global.d.ts",
@@ -231,7 +244,7 @@
       "_callable_class": true,
       "_origin": "ast",
       "community": 115,
-      "community_name": "global.d.ts",
+      "community_name": "UserMenuContent.vue",
       "file_type": "code",
       "norm_label": "inertiaconfig",
       "source_file": "resources/js/types/global.d.ts",
@@ -288,6 +301,19 @@
       "norm_label": "props",
       "source_file": "resources/js/components/PasskeyVerify.vue",
       "source_location": "L11"
+    },
+    {
+      "id": "resources_js_components_textlink_props",
+      "label": "Props",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 122,
+      "community_name": "button/index.ts",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/TextLink.vue",
+      "source_location": "L5"
     },
     {
       "id": "resources_js_components_ui_button_button_props",
@@ -381,6 +407,19 @@
       "source_location": "L9"
     },
     {
+      "id": "app_support_leadsourcedate_leadsourcedate",
+      "label": "LeadSourceDate",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 131,
+      "community_name": "LeadImportService",
+      "file_type": "code",
+      "norm_label": "leadsourcedate",
+      "source_file": "app/Support/LeadSourceDate.php",
+      "source_location": "L7"
+    },
+    {
       "id": "resources_js_components_ui_sidebar_index_sidebarmenubuttonvariants",
       "label": "SidebarMenuButtonVariants",
       "_callable": true,
@@ -412,8 +451,8 @@
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "community": 137,
-      "community_name": "SidebarMenuSkeleton.vue",
+      "community": 132,
+      "community_name": "vue",
       "file_type": "code",
       "norm_label": "skeletonprops",
       "source_file": "resources/js/components/ui/skeleton/Skeleton.vue",
@@ -457,6 +496,19 @@
       "norm_label": "verificationnotificationtest",
       "source_file": "tests/Feature/Auth/VerificationNotificationTest.php",
       "source_location": "L12"
+    },
+    {
+      "id": "resources_js_pages_settings_security_props",
+      "label": "Props",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/pages/settings/Security.vue",
+      "source_location": "L16"
     },
     {
       "id": "app_http_requests_updateleadrequest_updateleadrequest",
@@ -524,45 +576,6 @@
       "source_location": "L9"
     },
     {
-      "id": "resources_js_types_ui_appearance",
-      "label": "Appearance",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 157,
-      "community_name": "app.ts",
-      "file_type": "code",
-      "norm_label": "appearance",
-      "source_file": "resources/js/types/ui.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_types_ui_flashtoast",
-      "label": "FlashToast",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 157,
-      "community_name": "app.ts",
-      "file_type": "code",
-      "norm_label": "flashtoast",
-      "source_file": "resources/js/types/ui.ts",
-      "source_location": "L6"
-    },
-    {
-      "id": "resources_js_types_ui_resolvedappearance",
-      "label": "ResolvedAppearance",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 157,
-      "community_name": "app.ts",
-      "file_type": "code",
-      "norm_label": "resolvedappearance",
-      "source_file": "resources/js/types/ui.ts",
-      "source_location": "L2"
-    },
-    {
       "id": "resources_js_components_breadcrumbs_props",
       "label": "Props",
       "_callable": true,
@@ -628,19 +641,6 @@
       "source_location": "L8"
     },
     {
-      "id": "app_support_leadsourcedate_leadsourcedate",
-      "label": "LeadSourceDate",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 178,
-      "community_name": "LeadSourceDate",
-      "file_type": "code",
-      "norm_label": "leadsourcedate",
-      "source_file": "app/Support/LeadSourceDate.php",
-      "source_location": "L7"
-    },
-    {
       "id": "resources_js_components_alerterror_props",
       "label": "Props",
       "_callable": true,
@@ -665,19 +665,6 @@
       "norm_label": "props",
       "source_file": "resources/js/components/AppLogoIcon.vue",
       "source_location": "L8"
-    },
-    {
-      "id": "resources_js_components_textlink_props",
-      "label": "Props",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 19,
-      "community_name": "@inertiajs/vue3",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/TextLink.vue",
-      "source_location": "L5"
     },
     {
       "id": "resources_js_pages_branches_index_branch",
@@ -784,6 +771,32 @@
       "source_location": "L24"
     },
     {
+      "id": "app_http_middleware_ensureadmin_ensureadmin",
+      "label": "EnsureAdmin",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 28,
+      "community_name": "bootstrap/app.php",
+      "file_type": "code",
+      "norm_label": "ensureadmin",
+      "source_file": "app/Http/Middleware/EnsureAdmin.php",
+      "source_location": "L9"
+    },
+    {
+      "id": "app_http_middleware_handleappearance_handleappearance",
+      "label": "HandleAppearance",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 28,
+      "community_name": "bootstrap/app.php",
+      "file_type": "code",
+      "norm_label": "handleappearance",
+      "source_file": "app/Http/Middleware/HandleAppearance.php",
+      "source_location": "L10"
+    },
+    {
       "id": "app_http_middleware_handleinertiarequests_handleinertiarequests",
       "label": "HandleInertiaRequests",
       "_callable": true,
@@ -808,32 +821,6 @@
       "norm_label": "sidebarprops",
       "source_file": "resources/js/components/ui/sidebar/index.ts",
       "source_location": "L5"
-    },
-    {
-      "id": "app_http_middleware_ensureadmin_ensureadmin",
-      "label": "EnsureAdmin",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 31,
-      "community_name": "HandleAppearance.php",
-      "file_type": "code",
-      "norm_label": "ensureadmin",
-      "source_file": "app/Http/Middleware/EnsureAdmin.php",
-      "source_location": "L9"
-    },
-    {
-      "id": "app_http_middleware_handleappearance_handleappearance",
-      "label": "HandleAppearance",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 31,
-      "community_name": "HandleAppearance.php",
-      "file_type": "code",
-      "norm_label": "handleappearance",
-      "source_file": "app/Http/Middleware/HandleAppearance.php",
-      "source_location": "L10"
     },
     {
       "id": "app_http_controllers_dashboardcontroller_dashboardcontroller",
@@ -875,17 +862,17 @@
       "source_location": "L2"
     },
     {
-      "id": "resources_js_components_usermenucontent_props",
-      "label": "Props",
+      "id": "resources_js_pages_statistics_stagemove",
+      "label": "StageMove",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "community": 37,
-      "community_name": "Layout.vue",
+      "community": 39,
+      "community_name": "Statistics.vue",
       "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/UserMenuContent.vue",
-      "source_location": "L15"
+      "norm_label": "stagemove",
+      "source_file": "resources/js/pages/Statistics.vue",
+      "source_location": "L246"
     },
     {
       "id": "app_console_commands_backfillstagetransitions_backfillstagetransitions",
@@ -1005,32 +992,6 @@
       "source_location": "L35"
     },
     {
-      "id": "resources_js_components_managepasskeys_props",
-      "label": "Props",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 47,
-      "community_name": "Security.vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ManagePasskeys.vue",
-      "source_location": "L10"
-    },
-    {
-      "id": "resources_js_pages_settings_security_props",
-      "label": "Props",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 47,
-      "community_name": "Security.vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/pages/settings/Security.vue",
-      "source_location": "L16"
-    },
-    {
       "id": "resources_js_components_leadhistorypopover_historyentry",
       "label": "HistoryEntry",
       "_callable": true,
@@ -1094,6 +1055,19 @@
       "norm_label": "securitycontroller",
       "source_file": "app/Http/Controllers/Settings/SecurityController.php",
       "source_location": "L14"
+    },
+    {
+      "id": "app_http_requests_settings_profiledeleterequest_profiledeleterequest",
+      "label": "ProfileDeleteRequest",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "Inertia\\Response",
+      "file_type": "code",
+      "norm_label": "profiledeleterequest",
+      "source_file": "app/Http/Requests/Settings/ProfileDeleteRequest.php",
+      "source_location": "L9"
     },
     {
       "id": "tests_feature_auth_registrationtest_registrationtest",
@@ -1226,6 +1200,19 @@
       "source_location": "L4"
     },
     {
+      "id": "resources_js_types_ui_appearance",
+      "label": "Appearance",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "types/index.ts",
+      "file_type": "code",
+      "norm_label": "appearance",
+      "source_file": "resources/js/types/ui.ts",
+      "source_location": "L1"
+    },
+    {
       "id": "resources_js_types_ui_appvariant",
       "label": "AppVariant",
       "_callable": true,
@@ -1237,6 +1224,32 @@
       "norm_label": "appvariant",
       "source_file": "resources/js/types/ui.ts",
       "source_location": "L4"
+    },
+    {
+      "id": "resources_js_types_ui_flashtoast",
+      "label": "FlashToast",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "types/index.ts",
+      "file_type": "code",
+      "norm_label": "flashtoast",
+      "source_file": "resources/js/types/ui.ts",
+      "source_location": "L6"
+    },
+    {
+      "id": "resources_js_types_ui_resolvedappearance",
+      "label": "ResolvedAppearance",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "types/index.ts",
+      "file_type": "code",
+      "norm_label": "resolvedappearance",
+      "source_file": "resources/js/types/ui.ts",
+      "source_location": "L2"
     },
     {
       "id": "tests_feature_auth_authenticationtest_authenticationtest",
@@ -2129,18 +2142,6 @@
       "source_location": "L17"
     },
     {
-      "id": "app_http_controllers_settings_profilecontroller_profilecontroller_destroy",
-      "label": ".destroy()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 10,
-      "community_name": "PasswordValidationRules",
-      "file_type": "code",
-      "norm_label": ".destroy()",
-      "source_file": "app/Http/Controllers/Settings/ProfileController.php",
-      "source_location": "L49"
-    },
-    {
       "id": "app_http_requests_settings_passwordupdaterequest_passwordupdaterequest_rules",
       "label": ".rules()",
       "_callable": true,
@@ -2150,18 +2151,6 @@
       "file_type": "code",
       "norm_label": ".rules()",
       "source_file": "app/Http/Requests/Settings/PasswordUpdateRequest.php",
-      "source_location": "L18"
-    },
-    {
-      "id": "app_http_requests_settings_profiledeleterequest_profiledeleterequest_rules",
-      "label": ".rules()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 10,
-      "community_name": "PasswordValidationRules",
-      "file_type": "code",
-      "norm_label": ".rules()",
-      "source_file": "app/Http/Requests/Settings/ProfileDeleteRequest.php",
       "source_location": "L18"
     },
     {
@@ -2187,6 +2176,42 @@
       "norm_label": ".rules()",
       "source_file": "app/Http/Requests/Settings/TwoFactorAuthenticationRequest.php",
       "source_location": "L18"
+    },
+    {
+      "id": "resources_js_components_managepasskeys_handledelete",
+      "label": "handleDelete()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 115,
+      "community_name": "UserMenuContent.vue",
+      "file_type": "code",
+      "norm_label": "handledelete()",
+      "source_file": "resources/js/components/ManagePasskeys.vue",
+      "source_location": "L20"
+    },
+    {
+      "id": "resources_js_components_managepasskeys_handleregistersuccess",
+      "label": "handleRegisterSuccess()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 115,
+      "community_name": "UserMenuContent.vue",
+      "file_type": "code",
+      "norm_label": "handleregistersuccess()",
+      "source_file": "resources/js/components/ManagePasskeys.vue",
+      "source_location": "L27"
+    },
+    {
+      "id": "resources_js_components_usermenucontent_handlelogout",
+      "label": "handleLogout()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 115,
+      "community_name": "UserMenuContent.vue",
+      "file_type": "code",
+      "norm_label": "handlelogout()",
+      "source_file": "resources/js/components/UserMenuContent.vue",
+      "source_location": "L19"
     },
     {
       "id": "tests_feature_leadmanagementtest_closure_15",
@@ -2655,42 +2680,6 @@
       "norm_label": "togglemobileselectionmode()",
       "source_file": "resources/js/pages/Leads/Index.vue",
       "source_location": "L866"
-    },
-    {
-      "id": "resources_js_components_passkeyregister_getdefaultpasskeyname",
-      "label": "getDefaultPasskeyName()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 122,
-      "community_name": "button/index.ts",
-      "file_type": "code",
-      "norm_label": "getdefaultpasskeyname()",
-      "source_file": "resources/js/components/PasskeyRegister.vue",
-      "source_location": "L13"
-    },
-    {
-      "id": "resources_js_components_passkeyregister_handlecancel",
-      "label": "handleCancel()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 122,
-      "community_name": "button/index.ts",
-      "file_type": "code",
-      "norm_label": "handlecancel()",
-      "source_file": "resources/js/components/PasskeyRegister.vue",
-      "source_location": "L56"
-    },
-    {
-      "id": "resources_js_components_passkeyregister_handlesubmit",
-      "label": "handleSubmit()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 122,
-      "community_name": "button/index.ts",
-      "file_type": "code",
-      "norm_label": "handlesubmit()",
-      "source_file": "resources/js/components/PasskeyRegister.vue",
-      "source_location": "L46"
     },
     {
       "id": "resources_js_pages_accounts_index_accountsusingname",
@@ -3303,6 +3292,42 @@
       "norm_label": ".sourceoccurrenceleadidformovedrow()",
       "source_file": "app/Services/LeadImportService.php",
       "source_location": "L616"
+    },
+    {
+      "id": "app_support_leadsourcedate_leadsourcedate_fromdailytab",
+      "label": ".fromDailyTab()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 131,
+      "community_name": "LeadImportService",
+      "file_type": "code",
+      "norm_label": ".fromdailytab()",
+      "source_file": "app/Support/LeadSourceDate.php",
+      "source_location": "L9"
+    },
+    {
+      "id": "app_support_leadsourcedate_leadsourcedate_parse",
+      "label": ".parse()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 131,
+      "community_name": "LeadImportService",
+      "file_type": "code",
+      "norm_label": ".parse()",
+      "source_file": "app/Support/LeadSourceDate.php",
+      "source_location": "L31"
+    },
+    {
+      "id": "tests_feature_leadmanagementtest_leadmanagementtest_test_daily_tab_date_supports_numeric_month_and_year",
+      "label": ".test_daily_tab_date_supports_numeric_month_and_year()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 131,
+      "community_name": "LeadImportService",
+      "file_type": "code",
+      "norm_label": ".test_daily_tab_date_supports_numeric_month_and_year()",
+      "source_file": "tests/Feature/LeadManagementTest.php",
+      "source_location": "L2008"
     },
     {
       "id": "resources_js_lib_utils_cn",
@@ -4865,18 +4890,6 @@
       "source_location": "L11"
     },
     {
-      "id": "resources_js_lib_flashtoast_initializeflashtoast",
-      "label": "initializeFlashToast()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 157,
-      "community_name": "app.ts",
-      "file_type": "code",
-      "norm_label": "initializeflashtoast()",
-      "source_file": "resources/js/lib/flashToast.ts",
-      "source_location": "L5"
-    },
-    {
       "id": "app_http_controllers_dashboardcontroller_closure_1",
       "label": "{closure#1}()",
       "_callable": true,
@@ -4925,6 +4938,18 @@
       "source_location": "L229"
     },
     {
+      "id": "app_http_controllers_dashboardcontroller_closure_13",
+      "label": "{closure#13}()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 16,
+      "community_name": "DashboardController.php",
+      "file_type": "code",
+      "norm_label": "{closure#13}()",
+      "source_file": "app/Http/Controllers/DashboardController.php",
+      "source_location": "L304"
+    },
+    {
       "id": "app_http_controllers_dashboardcontroller_closure_14",
       "label": "{closure#14}()",
       "_callable": true,
@@ -4935,6 +4960,18 @@
       "norm_label": "{closure#14}()",
       "source_file": "app/Http/Controllers/DashboardController.php",
       "source_location": "L349"
+    },
+    {
+      "id": "app_http_controllers_dashboardcontroller_closure_15",
+      "label": "{closure#15}()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 16,
+      "community_name": "DashboardController.php",
+      "file_type": "code",
+      "norm_label": "{closure#15}()",
+      "source_file": "app/Http/Controllers/DashboardController.php",
+      "source_location": "L374"
     },
     {
       "id": "app_http_controllers_dashboardcontroller_closure_16",
@@ -5163,6 +5200,18 @@
       "norm_label": "{closure#37}()",
       "source_file": "app/Http/Controllers/DashboardController.php",
       "source_location": "L1092"
+    },
+    {
+      "id": "app_http_controllers_dashboardcontroller_closure_43",
+      "label": "{closure#43}()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 16,
+      "community_name": "DashboardController.php",
+      "file_type": "code",
+      "norm_label": "{closure#43}()",
+      "source_file": "app/Http/Controllers/DashboardController.php",
+      "source_location": "L1360"
     },
     {
       "id": "app_http_controllers_dashboardcontroller_closure_44",
@@ -5561,42 +5610,6 @@
       "source_location": "L12"
     },
     {
-      "id": "app_support_leadsourcedate_leadsourcedate_fromdailytab",
-      "label": ".fromDailyTab()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 178,
-      "community_name": "LeadSourceDate",
-      "file_type": "code",
-      "norm_label": ".fromdailytab()",
-      "source_file": "app/Support/LeadSourceDate.php",
-      "source_location": "L9"
-    },
-    {
-      "id": "app_support_leadsourcedate_leadsourcedate_parse",
-      "label": ".parse()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 178,
-      "community_name": "LeadSourceDate",
-      "file_type": "code",
-      "norm_label": ".parse()",
-      "source_file": "app/Support/LeadSourceDate.php",
-      "source_location": "L31"
-    },
-    {
-      "id": "tests_feature_leadmanagementtest_leadmanagementtest_test_daily_tab_date_supports_numeric_month_and_year",
-      "label": ".test_daily_tab_date_supports_numeric_month_and_year()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 178,
-      "community_name": "LeadSourceDate",
-      "file_type": "code",
-      "norm_label": ".test_daily_tab_date_supports_numeric_month_and_year()",
-      "source_file": "tests/Feature/LeadManagementTest.php",
-      "source_location": "L2008"
-    },
-    {
       "id": "resources_js_components_leadquickupdate_changemilestone",
       "label": "changeMilestone()",
       "_callable": true,
@@ -5681,78 +5694,6 @@
       "source_location": "L11"
     },
     {
-      "id": "resources_js_pages_dashboard_formatupdatedat",
-      "label": "formatUpdatedAt()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 182,
-      "community_name": "Dashboard.vue",
-      "file_type": "code",
-      "norm_label": "formatupdatedat()",
-      "source_file": "resources/js/pages/Dashboard.vue",
-      "source_location": "L86"
-    },
-    {
-      "id": "resources_js_pages_dashboard_stagelabel",
-      "label": "stageLabel()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 182,
-      "community_name": "Dashboard.vue",
-      "file_type": "code",
-      "norm_label": "stagelabel()",
-      "source_file": "resources/js/pages/Dashboard.vue",
-      "source_location": "L76"
-    },
-    {
-      "id": "resources_js_pages_statistics_periodleadshref",
-      "label": "periodLeadsHref()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 183,
-      "community_name": "panelInfo",
-      "file_type": "code",
-      "norm_label": "periodleadshref()",
-      "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L189"
-    },
-    {
-      "id": "resources_js_pages_statistics_stageleadshref",
-      "label": "stageLeadsHref()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 183,
-      "community_name": "panelInfo",
-      "file_type": "code",
-      "norm_label": "stageleadshref()",
-      "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L399"
-    },
-    {
-      "id": "resources_js_pages_statistics_transitionleadshref",
-      "label": "transitionLeadsHref()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 183,
-      "community_name": "panelInfo",
-      "file_type": "code",
-      "norm_label": "transitionleadshref()",
-      "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L214"
-    },
-    {
-      "id": "resources_js_pages_statistics_workloadleadshref",
-      "label": "workloadLeadsHref()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 183,
-      "community_name": "panelInfo",
-      "file_type": "code",
-      "norm_label": "workloadleadshref()",
-      "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L200"
-    },
-    {
       "id": "app_http_controllers_dashboardcontroller_closure_21",
       "label": "{closure#21}()",
       "_callable": true,
@@ -5799,6 +5740,42 @@
       "norm_label": ".synccssourcenamealiases()",
       "source_file": "app/Http/Controllers/DashboardController.php",
       "source_location": "L1178"
+    },
+    {
+      "id": "resources_js_lib_flashtoast_initializeflashtoast",
+      "label": "initializeFlashToast()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 19,
+      "community_name": "@inertiajs/vue3",
+      "file_type": "code",
+      "norm_label": "initializeflashtoast()",
+      "source_file": "resources/js/lib/flashToast.ts",
+      "source_location": "L5"
+    },
+    {
+      "id": "resources_js_pages_dashboard_formatupdatedat",
+      "label": "formatUpdatedAt()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 19,
+      "community_name": "@inertiajs/vue3",
+      "file_type": "code",
+      "norm_label": "formatupdatedat()",
+      "source_file": "resources/js/pages/Dashboard.vue",
+      "source_location": "L86"
+    },
+    {
+      "id": "resources_js_pages_dashboard_stagelabel",
+      "label": "stageLabel()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 19,
+      "community_name": "@inertiajs/vue3",
+      "file_type": "code",
+      "norm_label": "stagelabel()",
+      "source_file": "resources/js/pages/Dashboard.vue",
+      "source_location": "L76"
     },
     {
       "id": "app_http_controllers_leadcontroller_closure_10",
@@ -6063,6 +6040,18 @@
       "norm_label": "{closure#4}()",
       "source_file": "app/Http/Controllers/LeadController.php",
       "source_location": "L159"
+    },
+    {
+      "id": "app_http_controllers_leadcontroller_closure_5",
+      "label": "{closure#5}()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 2,
+      "community_name": "LeadController.php",
+      "file_type": "code",
+      "norm_label": "{closure#5}()",
+      "source_file": "app/Http/Controllers/LeadController.php",
+      "source_location": "L182"
     },
     {
       "id": "app_http_controllers_leadcontroller_closure_6",
@@ -6531,18 +6520,6 @@
       "norm_label": ".save()",
       "source_file": "app/Services/SheetPresenceService.php",
       "source_location": "L165"
-    },
-    {
-      "id": "app_http_controllers_leadcontroller_closure_5",
-      "label": "{closure#5}()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 24,
-      "community_name": "LeadController",
-      "file_type": "code",
-      "norm_label": "{closure#5}()",
-      "source_file": "app/Http/Controllers/LeadController.php",
-      "source_location": "L182"
     },
     {
       "id": "app_http_controllers_leadcontroller_leadcontroller_addcollaboratorselected",
@@ -7733,6 +7710,30 @@
       "source_location": "L3596"
     },
     {
+      "id": "app_http_middleware_ensureadmin_ensureadmin_handle",
+      "label": ".handle()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 28,
+      "community_name": "bootstrap/app.php",
+      "file_type": "code",
+      "norm_label": ".handle()",
+      "source_file": "app/Http/Middleware/EnsureAdmin.php",
+      "source_location": "L11"
+    },
+    {
+      "id": "app_http_middleware_handleappearance_handleappearance_handle",
+      "label": ".handle()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 28,
+      "community_name": "bootstrap/app.php",
+      "file_type": "code",
+      "norm_label": ".handle()",
+      "source_file": "app/Http/Middleware/HandleAppearance.php",
+      "source_location": "L17"
+    },
+    {
       "id": "app_http_middleware_handleinertiarequests_closure_1",
       "label": "{closure#1}()",
       "_callable": true,
@@ -7803,30 +7804,6 @@
       "norm_label": "{closure#3}()",
       "source_file": "bootstrap/app.php",
       "source_location": "L30"
-    },
-    {
-      "id": "app_http_middleware_ensureadmin_ensureadmin_handle",
-      "label": ".handle()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 31,
-      "community_name": "HandleAppearance.php",
-      "file_type": "code",
-      "norm_label": ".handle()",
-      "source_file": "app/Http/Middleware/EnsureAdmin.php",
-      "source_location": "L11"
-    },
-    {
-      "id": "app_http_middleware_handleappearance_handleappearance_handle",
-      "label": ".handle()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 31,
-      "community_name": "HandleAppearance.php",
-      "file_type": "code",
-      "norm_label": ".handle()",
-      "source_file": "app/Http/Middleware/HandleAppearance.php",
-      "source_location": "L17"
     },
     {
       "id": "app_http_controllers_dashboardcontroller_dashboardcontroller_acceptsheetcoverage",
@@ -8477,18 +8454,6 @@
       "source_location": "L447"
     },
     {
-      "id": "resources_js_components_usermenucontent_handlelogout",
-      "label": "handleLogout()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 37,
-      "community_name": "Layout.vue",
-      "file_type": "code",
-      "norm_label": "handlelogout()",
-      "source_file": "resources/js/components/UserMenuContent.vue",
-      "source_location": "L19"
-    },
-    {
       "id": "resources_js_pages_statistics_appliedfilters",
       "label": "appliedFilters()",
       "_callable": true,
@@ -8498,7 +8463,7 @@
       "file_type": "code",
       "norm_label": "appliedfilters()",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L293"
+      "source_location": "L305"
     },
     {
       "id": "resources_js_pages_statistics_applyoutcomeperiod",
@@ -8513,16 +8478,16 @@
       "source_location": "L170"
     },
     {
-      "id": "resources_js_pages_statistics_bycount",
-      "label": "byCount()",
+      "id": "resources_js_pages_statistics_byorigin",
+      "label": "byOrigin()",
       "_callable": true,
       "_origin": "ast",
       "community": 39,
       "community_name": "Statistics.vue",
       "file_type": "code",
-      "norm_label": "bycount()",
+      "norm_label": "byorigin()",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L246"
+      "source_location": "L248"
     },
     {
       "id": "resources_js_pages_statistics_formatfollowup",
@@ -8534,7 +8499,7 @@
       "file_type": "code",
       "norm_label": "formatfollowup()",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L390"
+      "source_location": "L402"
     },
     {
       "id": "resources_js_pages_statistics_formatleaddate",
@@ -8546,7 +8511,7 @@
       "file_type": "code",
       "norm_label": "formatleaddate()",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L382"
+      "source_location": "L394"
     },
     {
       "id": "resources_js_pages_statistics_leadstagelabel",
@@ -8558,7 +8523,7 @@
       "file_type": "code",
       "norm_label": "leadstagelabel()",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L373"
+      "source_location": "L385"
     },
     {
       "id": "resources_js_pages_statistics_openpanel",
@@ -8570,7 +8535,7 @@
       "file_type": "code",
       "norm_label": "openpanel()",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L315"
+      "source_location": "L327"
     },
     {
       "id": "resources_js_pages_statistics_outcomeleadshref",
@@ -8597,6 +8562,18 @@
       "source_location": "L157"
     },
     {
+      "id": "resources_js_pages_statistics_periodleadshref",
+      "label": "periodLeadsHref()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 39,
+      "community_name": "Statistics.vue",
+      "file_type": "code",
+      "norm_label": "periodleadshref()",
+      "source_file": "resources/js/pages/Statistics.vue",
+      "source_location": "L189"
+    },
+    {
       "id": "resources_js_pages_statistics_setpanelopen",
       "label": "setPanelOpen()",
       "_callable": true,
@@ -8606,7 +8583,31 @@
       "file_type": "code",
       "norm_label": "setpanelopen()",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L319"
+      "source_location": "L331"
+    },
+    {
+      "id": "resources_js_pages_statistics_stageleadshref",
+      "label": "stageLeadsHref()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 39,
+      "community_name": "Statistics.vue",
+      "file_type": "code",
+      "norm_label": "stageleadshref()",
+      "source_file": "resources/js/pages/Statistics.vue",
+      "source_location": "L411"
+    },
+    {
+      "id": "resources_js_pages_statistics_transitionleadshref",
+      "label": "transitionLeadsHref()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 39,
+      "community_name": "Statistics.vue",
+      "file_type": "code",
+      "norm_label": "transitionleadshref()",
+      "source_file": "resources/js/pages/Statistics.vue",
+      "source_location": "L214"
     },
     {
       "id": "resources_js_pages_statistics_visitpanel",
@@ -8618,7 +8619,19 @@
       "file_type": "code",
       "norm_label": "visitpanel()",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L298"
+      "source_location": "L310"
+    },
+    {
+      "id": "resources_js_pages_statistics_workloadleadshref",
+      "label": "workloadLeadsHref()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 39,
+      "community_name": "Statistics.vue",
+      "file_type": "code",
+      "norm_label": "workloadleadshref()",
+      "source_file": "resources/js/pages/Statistics.vue",
+      "source_location": "L200"
     },
     {
       "id": "app_console_commands_backfillstagetransitions_backfillstagetransitions_group",
@@ -10109,28 +10122,40 @@
       "source_location": "L62"
     },
     {
-      "id": "resources_js_components_managepasskeys_handledelete",
-      "label": "handleDelete()",
+      "id": "resources_js_components_passkeyregister_getdefaultpasskeyname",
+      "label": "getDefaultPasskeyName()",
       "_callable": true,
       "_origin": "ast",
       "community": 47,
-      "community_name": "Security.vue",
+      "community_name": "PasskeyRegister.vue",
       "file_type": "code",
-      "norm_label": "handledelete()",
-      "source_file": "resources/js/components/ManagePasskeys.vue",
-      "source_location": "L20"
+      "norm_label": "getdefaultpasskeyname()",
+      "source_file": "resources/js/components/PasskeyRegister.vue",
+      "source_location": "L13"
     },
     {
-      "id": "resources_js_components_managepasskeys_handleregistersuccess",
-      "label": "handleRegisterSuccess()",
+      "id": "resources_js_components_passkeyregister_handlecancel",
+      "label": "handleCancel()",
       "_callable": true,
       "_origin": "ast",
       "community": 47,
-      "community_name": "Security.vue",
+      "community_name": "PasskeyRegister.vue",
       "file_type": "code",
-      "norm_label": "handleregistersuccess()",
-      "source_file": "resources/js/components/ManagePasskeys.vue",
-      "source_location": "L27"
+      "norm_label": "handlecancel()",
+      "source_file": "resources/js/components/PasskeyRegister.vue",
+      "source_location": "L56"
+    },
+    {
+      "id": "resources_js_components_passkeyregister_handlesubmit",
+      "label": "handleSubmit()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 47,
+      "community_name": "PasskeyRegister.vue",
+      "file_type": "code",
+      "norm_label": "handlesubmit()",
+      "source_file": "resources/js/components/PasskeyRegister.vue",
+      "source_location": "L46"
     },
     {
       "id": "resources_js_components_leadhistorypopover_elapsed",
@@ -10179,6 +10204,42 @@
       "norm_label": ".accounts()",
       "source_file": "app/Http/Controllers/DashboardController.php",
       "source_location": "L496"
+    },
+    {
+      "id": "app_http_controllers_dashboardcontroller_dashboardcontroller_branches",
+      "label": ".branches()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "Inertia\\Response",
+      "file_type": "code",
+      "norm_label": ".branches()",
+      "source_file": "app/Http/Controllers/DashboardController.php",
+      "source_location": "L391"
+    },
+    {
+      "id": "app_http_controllers_dashboardcontroller_dashboardcontroller_serviceaccountemail",
+      "label": ".serviceAccountEmail()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "Inertia\\Response",
+      "file_type": "code",
+      "norm_label": ".serviceaccountemail()",
+      "source_file": "app/Http/Controllers/DashboardController.php",
+      "source_location": "L483"
+    },
+    {
+      "id": "app_http_controllers_settings_profilecontroller_profilecontroller_destroy",
+      "label": ".destroy()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "Inertia\\Response",
+      "file_type": "code",
+      "norm_label": ".destroy()",
+      "source_file": "app/Http/Controllers/Settings/ProfileController.php",
+      "source_location": "L49"
     },
     {
       "id": "app_http_controllers_settings_profilecontroller_profilecontroller_edit",
@@ -10239,6 +10300,18 @@
       "norm_label": ".update()",
       "source_file": "app/Http/Controllers/Settings/SecurityController.php",
       "source_location": "L56"
+    },
+    {
+      "id": "app_http_requests_settings_profiledeleterequest_profiledeleterequest_rules",
+      "label": ".rules()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "Inertia\\Response",
+      "file_type": "code",
+      "norm_label": ".rules()",
+      "source_file": "app/Http/Requests/Settings/ProfileDeleteRequest.php",
+      "source_location": "L18"
     },
     {
       "id": "routes_settings_closure_1",
@@ -10673,42 +10746,6 @@
       "source_location": "L27"
     },
     {
-      "id": "app_http_controllers_dashboardcontroller_closure_13",
-      "label": "{closure#13}()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 62,
-      "community_name": "Illuminate\\Http\\Request",
-      "file_type": "code",
-      "norm_label": "{closure#13}()",
-      "source_file": "app/Http/Controllers/DashboardController.php",
-      "source_location": "L304"
-    },
-    {
-      "id": "app_http_controllers_dashboardcontroller_closure_15",
-      "label": "{closure#15}()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 62,
-      "community_name": "Illuminate\\Http\\Request",
-      "file_type": "code",
-      "norm_label": "{closure#15}()",
-      "source_file": "app/Http/Controllers/DashboardController.php",
-      "source_location": "L374"
-    },
-    {
-      "id": "app_http_controllers_dashboardcontroller_closure_43",
-      "label": "{closure#43}()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 62,
-      "community_name": "Illuminate\\Http\\Request",
-      "file_type": "code",
-      "norm_label": "{closure#43}()",
-      "source_file": "app/Http/Controllers/DashboardController.php",
-      "source_location": "L1360"
-    },
-    {
       "id": "app_http_controllers_dashboardcontroller_dashboardcontroller_activeleads",
       "label": ".activeLeads()",
       "_callable": true,
@@ -10767,18 +10804,6 @@
       "norm_label": ".applytransitionperiod()",
       "source_file": "app/Http/Controllers/DashboardController.php",
       "source_location": "L1446"
-    },
-    {
-      "id": "app_http_controllers_dashboardcontroller_dashboardcontroller_branches",
-      "label": ".branches()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 62,
-      "community_name": "Illuminate\\Http\\Request",
-      "file_type": "code",
-      "norm_label": ".branches()",
-      "source_file": "app/Http/Controllers/DashboardController.php",
-      "source_location": "L391"
     },
     {
       "id": "app_http_controllers_dashboardcontroller_dashboardcontroller_dashboard",
@@ -10899,18 +10924,6 @@
       "norm_label": ".restricttovisibleleads()",
       "source_file": "app/Http/Controllers/DashboardController.php",
       "source_location": "L1525"
-    },
-    {
-      "id": "app_http_controllers_dashboardcontroller_dashboardcontroller_serviceaccountemail",
-      "label": ".serviceAccountEmail()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 62,
-      "community_name": "Illuminate\\Http\\Request",
-      "file_type": "code",
-      "norm_label": ".serviceaccountemail()",
-      "source_file": "app/Http/Controllers/DashboardController.php",
-      "source_location": "L483"
     },
     {
       "id": "app_http_controllers_dashboardcontroller_dashboardcontroller_statistics",
@@ -12849,6 +12862,94 @@
       "source_location": ""
     },
     {
+      "id": "resources_js_components_ui_avatar_avatar",
+      "label": "Avatar.vue",
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "reka-ui",
+      "file_type": "code",
+      "norm_label": "avatar.vue",
+      "source_file": "resources/js/components/ui/avatar/Avatar.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_avatar_avatar_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "reka-ui",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/avatar/Avatar.vue",
+      "source_location": "L6"
+    },
+    {
+      "id": "resources_js_components_ui_avatar_avatarfallback",
+      "label": "AvatarFallback.vue",
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "reka-ui",
+      "file_type": "code",
+      "norm_label": "avatarfallback.vue",
+      "source_file": "resources/js/components/ui/avatar/AvatarFallback.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_avatar_avatarfallback_delegatedprops",
+      "label": "delegatedProps",
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "reka-ui",
+      "file_type": "code",
+      "norm_label": "delegatedprops",
+      "source_file": "resources/js/components/ui/avatar/AvatarFallback.vue",
+      "source_location": "L10"
+    },
+    {
+      "id": "resources_js_components_ui_avatar_avatarfallback_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "reka-ui",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/avatar/AvatarFallback.vue",
+      "source_location": "L8"
+    },
+    {
+      "id": "resources_js_components_ui_avatar_avatarimage",
+      "label": "AvatarImage.vue",
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "reka-ui",
+      "file_type": "code",
+      "norm_label": "avatarimage.vue",
+      "source_file": "resources/js/components/ui/avatar/AvatarImage.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_avatar_avatarimage_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "reka-ui",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/avatar/AvatarImage.vue",
+      "source_location": "L5"
+    },
+    {
+      "id": "resources_js_components_ui_avatar_index",
+      "label": "avatar/index.ts",
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "reka-ui",
+      "file_type": "code",
+      "norm_label": "avatar/index.ts",
+      "source_file": "resources/js/components/ui/avatar/index.ts",
+      "source_location": "L1"
+    },
+    {
       "id": "resources_js_components_ui_dropdown_menu_dropdownmenu",
       "label": "DropdownMenu.vue",
       "_origin": "ast",
@@ -12891,61 +12992,6 @@
       "norm_label": "props",
       "source_file": "resources/js/components/ui/dropdown-menu/DropdownMenu.vue",
       "source_location": "L5"
-    },
-    {
-      "id": "resources_js_components_ui_dropdown_menu_dropdownmenucheckboxitem",
-      "label": "DropdownMenuCheckboxItem.vue",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "reka-ui",
-      "file_type": "code",
-      "norm_label": "dropdownmenucheckboxitem.vue",
-      "source_file": "resources/js/components/ui/dropdown-menu/DropdownMenuCheckboxItem.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_dropdown_menu_dropdownmenucheckboxitem_delegatedprops",
-      "label": "delegatedProps",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "reka-ui",
-      "file_type": "code",
-      "norm_label": "delegatedprops",
-      "source_file": "resources/js/components/ui/dropdown-menu/DropdownMenuCheckboxItem.vue",
-      "source_location": "L16"
-    },
-    {
-      "id": "resources_js_components_ui_dropdown_menu_dropdownmenucheckboxitem_emits",
-      "label": "emits",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "reka-ui",
-      "file_type": "code",
-      "norm_label": "emits",
-      "source_file": "resources/js/components/ui/dropdown-menu/DropdownMenuCheckboxItem.vue",
-      "source_location": "L14"
-    },
-    {
-      "id": "resources_js_components_ui_dropdown_menu_dropdownmenucheckboxitem_forwarded",
-      "label": "forwarded",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "reka-ui",
-      "file_type": "code",
-      "norm_label": "forwarded",
-      "source_file": "resources/js/components/ui/dropdown-menu/DropdownMenuCheckboxItem.vue",
-      "source_location": "L18"
-    },
-    {
-      "id": "resources_js_components_ui_dropdown_menu_dropdownmenucheckboxitem_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "reka-ui",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/dropdown-menu/DropdownMenuCheckboxItem.vue",
-      "source_location": "L13"
     },
     {
       "id": "resources_js_components_ui_dropdown_menu_dropdownmenucontent",
@@ -13652,11 +13698,33 @@
       "source_location": "L1"
     },
     {
+      "id": "resources_js_components_managepasskeys",
+      "label": "ManagePasskeys.vue",
+      "_origin": "ast",
+      "community": 115,
+      "community_name": "UserMenuContent.vue",
+      "file_type": "code",
+      "norm_label": "managepasskeys.vue",
+      "source_file": "resources/js/components/ManagePasskeys.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_usermenucontent",
+      "label": "UserMenuContent.vue",
+      "_origin": "ast",
+      "community": 115,
+      "community_name": "UserMenuContent.vue",
+      "file_type": "code",
+      "norm_label": "usermenucontent.vue",
+      "source_file": "resources/js/components/UserMenuContent.vue",
+      "source_location": "L1"
+    },
+    {
       "id": "resources_js_types_auth",
       "label": "auth.ts",
       "_origin": "ast",
       "community": 115,
-      "community_name": "global.d.ts",
+      "community_name": "UserMenuContent.vue",
       "file_type": "code",
       "norm_label": "auth.ts",
       "source_file": "resources/js/types/auth.ts",
@@ -13667,7 +13735,7 @@
       "label": "global.d.ts",
       "_origin": "ast",
       "community": 115,
-      "community_name": "global.d.ts",
+      "community_name": "UserMenuContent.vue",
       "file_type": "code",
       "norm_label": "global.d.ts",
       "source_file": "resources/js/types/global.d.ts",
@@ -13678,7 +13746,7 @@
       "label": "@inertiajs/core",
       "_origin": "ast",
       "community": 115,
-      "community_name": "global.d.ts",
+      "community_name": "UserMenuContent.vue",
       "file_type": "code",
       "norm_label": "@inertiajs/core",
       "source_file": "resources/js/types/global.d.ts",
@@ -13689,7 +13757,7 @@
       "label": "vite/client",
       "_origin": "ast",
       "community": 115,
-      "community_name": "global.d.ts",
+      "community_name": "UserMenuContent.vue",
       "file_type": "code",
       "norm_label": "vite/client",
       "source_file": "resources/js/types/global.d.ts",
@@ -13700,7 +13768,7 @@
       "label": "vue",
       "_origin": "ast",
       "community": 115,
-      "community_name": "global.d.ts",
+      "community_name": "UserMenuContent.vue",
       "file_type": "code",
       "norm_label": "vue",
       "source_file": "resources/js/types/global.d.ts",
@@ -13936,72 +14004,6 @@
       "source_location": "L137"
     },
     {
-      "id": "resources_js_components_inputerror",
-      "label": "InputError.vue",
-      "_origin": "ast",
-      "community": 122,
-      "community_name": "button/index.ts",
-      "file_type": "code",
-      "norm_label": "inputerror.vue",
-      "source_file": "resources/js/components/InputError.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_passkeyregister",
-      "label": "PasskeyRegister.vue",
-      "_origin": "ast",
-      "community": 122,
-      "community_name": "button/index.ts",
-      "file_type": "code",
-      "norm_label": "passkeyregister.vue",
-      "source_file": "resources/js/components/PasskeyRegister.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_passkeyregister_emit",
-      "label": "emit",
-      "_origin": "ast",
-      "community": 122,
-      "community_name": "button/index.ts",
-      "file_type": "code",
-      "norm_label": "emit",
-      "source_file": "resources/js/components/PasskeyRegister.vue",
-      "source_location": "L9"
-    },
-    {
-      "id": "resources_js_components_passkeyregister_name",
-      "label": "name",
-      "_origin": "ast",
-      "community": 122,
-      "community_name": "button/index.ts",
-      "file_type": "code",
-      "norm_label": "name",
-      "source_file": "resources/js/components/PasskeyRegister.vue",
-      "source_location": "L35"
-    },
-    {
-      "id": "resources_js_components_passkeyregister_register_isloading_error_issupported",
-      "label": "{ register, isLoading, error, isSupported }",
-      "_origin": "ast",
-      "community": 122,
-      "community_name": "button/index.ts",
-      "file_type": "code",
-      "norm_label": "{ register, isloading, error, issupported }",
-      "source_file": "resources/js/components/PasskeyRegister.vue",
-      "source_location": "L38"
-    },
-    {
-      "id": "resources_js_components_passkeyregister_showform",
-      "label": "showForm",
-      "_origin": "ast",
-      "community": 122,
-      "community_name": "button/index.ts",
-      "file_type": "code",
-      "norm_label": "showform",
-      "source_file": "resources/js/components/PasskeyRegister.vue",
-      "source_location": "L36"
-    },
-    {
       "id": "resources_js_components_passkeyverify",
       "label": "PasskeyVerify.vue",
       "_origin": "ast",
@@ -14022,6 +14024,17 @@
       "norm_label": "{ verify, isloading, error, issupported }",
       "source_file": "resources/js/components/PasskeyVerify.vue",
       "source_location": "L23"
+    },
+    {
+      "id": "resources_js_components_textlink",
+      "label": "TextLink.vue",
+      "_origin": "ast",
+      "community": 122,
+      "community_name": "button/index.ts",
+      "file_type": "code",
+      "norm_label": "textlink.vue",
+      "source_file": "resources/js/components/TextLink.vue",
+      "source_location": "L1"
     },
     {
       "id": "resources_js_components_ui_button_button",
@@ -14046,26 +14059,15 @@
       "source_location": "L1"
     },
     {
-      "id": "resources_js_components_ui_dialog_dialogfooter",
-      "label": "DialogFooter.vue",
+      "id": "resources_js_components_ui_spinner_index",
+      "label": "spinner/index.ts",
       "_origin": "ast",
       "community": 122,
       "community_name": "button/index.ts",
       "file_type": "code",
-      "norm_label": "dialogfooter.vue",
-      "source_file": "resources/js/components/ui/dialog/DialogFooter.vue",
+      "norm_label": "spinner/index.ts",
+      "source_file": "resources/js/components/ui/spinner/index.ts",
       "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogfooter_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 122,
-      "community_name": "button/index.ts",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/dialog/DialogFooter.vue",
-      "source_location": "L7"
     },
     {
       "id": "resources_js_pages_auth_confirmpassword",
@@ -14076,6 +14078,17 @@
       "file_type": "code",
       "norm_label": "confirmpassword.vue",
       "source_file": "resources/js/pages/auth/ConfirmPassword.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_pages_auth_verifyemail",
+      "label": "VerifyEmail.vue",
+      "_origin": "ast",
+      "community": 122,
+      "community_name": "button/index.ts",
+      "file_type": "code",
+      "norm_label": "verifyemail.vue",
+      "source_file": "resources/js/pages/auth/VerifyEmail.vue",
       "source_location": "L1"
     },
     {
@@ -14750,28 +14763,6 @@
       "source_location": "L5"
     },
     {
-      "id": "resources_js_components_ui_avatar_avatar",
-      "label": "Avatar.vue",
-      "_origin": "ast",
-      "community": 132,
-      "community_name": "vue",
-      "file_type": "code",
-      "norm_label": "avatar.vue",
-      "source_file": "resources/js/components/ui/avatar/Avatar.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_avatar_avatar_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 132,
-      "community_name": "vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/avatar/Avatar.vue",
-      "source_location": "L6"
-    },
-    {
       "id": "resources_js_components_ui_breadcrumb_breadcrumb",
       "label": "Breadcrumb.vue",
       "_origin": "ast",
@@ -14792,6 +14783,28 @@
       "norm_label": "props",
       "source_file": "resources/js/components/ui/breadcrumb/Breadcrumb.vue",
       "source_location": "L4"
+    },
+    {
+      "id": "resources_js_components_ui_breadcrumb_breadcrumbellipsis",
+      "label": "BreadcrumbEllipsis.vue",
+      "_origin": "ast",
+      "community": 132,
+      "community_name": "vue",
+      "file_type": "code",
+      "norm_label": "breadcrumbellipsis.vue",
+      "source_file": "resources/js/components/ui/breadcrumb/BreadcrumbEllipsis.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_breadcrumb_breadcrumbellipsis_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 132,
+      "community_name": "vue",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/breadcrumb/BreadcrumbEllipsis.vue",
+      "source_location": "L6"
     },
     {
       "id": "resources_js_components_ui_breadcrumb_breadcrumbitem",
@@ -15069,26 +15082,15 @@
       "source_location": "L5"
     },
     {
-      "id": "resources_js_components_ui_dialog_dialogheader",
-      "label": "DialogHeader.vue",
+      "id": "resources_js_components_ui_card_index",
+      "label": "card/index.ts",
       "_origin": "ast",
       "community": 132,
       "community_name": "vue",
       "file_type": "code",
-      "norm_label": "dialogheader.vue",
-      "source_file": "resources/js/components/ui/dialog/DialogHeader.vue",
+      "norm_label": "card/index.ts",
+      "source_file": "resources/js/components/ui/card/index.ts",
       "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogheader_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 132,
-      "community_name": "vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/dialog/DialogHeader.vue",
-      "source_location": "L5"
     },
     {
       "id": "resources_js_components_ui_dropdown_menu_dropdownmenushortcut",
@@ -15110,50 +15112,6 @@
       "file_type": "code",
       "norm_label": "props",
       "source_file": "resources/js/components/ui/dropdown-menu/DropdownMenuShortcut.vue",
-      "source_location": "L5"
-    },
-    {
-      "id": "resources_js_components_ui_select_selectlabel",
-      "label": "SelectLabel.vue",
-      "_origin": "ast",
-      "community": 132,
-      "community_name": "vue",
-      "file_type": "code",
-      "norm_label": "selectlabel.vue",
-      "source_file": "resources/js/components/ui/select/SelectLabel.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_select_selectlabel_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 132,
-      "community_name": "vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/select/SelectLabel.vue",
-      "source_location": "L7"
-    },
-    {
-      "id": "resources_js_components_ui_sheet_sheetfooter",
-      "label": "SheetFooter.vue",
-      "_origin": "ast",
-      "community": 132,
-      "community_name": "vue",
-      "file_type": "code",
-      "norm_label": "sheetfooter.vue",
-      "source_file": "resources/js/components/ui/sheet/SheetFooter.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_sheet_sheetfooter_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 132,
-      "community_name": "vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/sheet/SheetFooter.vue",
       "source_location": "L5"
     },
     {
@@ -15322,6 +15280,28 @@
       "source_location": "L5"
     },
     {
+      "id": "resources_js_components_ui_sidebar_sidebarinput",
+      "label": "SidebarInput.vue",
+      "_origin": "ast",
+      "community": 132,
+      "community_name": "vue",
+      "file_type": "code",
+      "norm_label": "sidebarinput.vue",
+      "source_file": "resources/js/components/ui/sidebar/SidebarInput.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_sidebar_sidebarinput_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 132,
+      "community_name": "vue",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/sidebar/SidebarInput.vue",
+      "source_location": "L6"
+    },
+    {
       "id": "resources_js_components_ui_sidebar_sidebarinset",
       "label": "SidebarInset.vue",
       "_origin": "ast",
@@ -15452,6 +15432,39 @@
       "norm_label": "props",
       "source_file": "resources/js/components/ui/sidebar/SidebarMenuItem.vue",
       "source_location": "L5"
+    },
+    {
+      "id": "resources_js_components_ui_sidebar_sidebarmenuskeleton",
+      "label": "SidebarMenuSkeleton.vue",
+      "_origin": "ast",
+      "community": 132,
+      "community_name": "vue",
+      "file_type": "code",
+      "norm_label": "sidebarmenuskeleton.vue",
+      "source_file": "resources/js/components/ui/sidebar/SidebarMenuSkeleton.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_sidebar_sidebarmenuskeleton_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 132,
+      "community_name": "vue",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/sidebar/SidebarMenuSkeleton.vue",
+      "source_location": "L7"
+    },
+    {
+      "id": "resources_js_components_ui_sidebar_sidebarmenuskeleton_width",
+      "label": "width",
+      "_origin": "ast",
+      "community": 132,
+      "community_name": "vue",
+      "file_type": "code",
+      "norm_label": "width",
+      "source_file": "resources/js/components/ui/sidebar/SidebarMenuSkeleton.vue",
+      "source_location": "L12"
     },
     {
       "id": "resources_js_components_ui_sidebar_sidebarmenusub",
@@ -15586,6 +15599,39 @@
       "source_location": "L8"
     },
     {
+      "id": "resources_js_components_ui_skeleton_index",
+      "label": "skeleton/index.ts",
+      "_origin": "ast",
+      "community": 132,
+      "community_name": "vue",
+      "file_type": "code",
+      "norm_label": "skeleton/index.ts",
+      "source_file": "resources/js/components/ui/skeleton/index.ts",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_skeleton_skeleton",
+      "label": "Skeleton.vue",
+      "_origin": "ast",
+      "community": 132,
+      "community_name": "vue",
+      "file_type": "code",
+      "norm_label": "skeleton.vue",
+      "source_file": "resources/js/components/ui/skeleton/Skeleton.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_skeleton_skeleton_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 132,
+      "community_name": "vue",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/skeleton/Skeleton.vue",
+      "source_location": "L9"
+    },
+    {
       "id": "resources_js_lib_utils",
       "label": "lib/utils.ts",
       "_origin": "ast",
@@ -15674,70 +15720,59 @@
       "source_location": null
     },
     {
-      "id": "resources_js_components_ui_sidebar_sidebarmenuskeleton",
-      "label": "SidebarMenuSkeleton.vue",
+      "id": "vite_config",
+      "label": "vite.config.ts",
       "_origin": "ast",
       "community": 137,
-      "community_name": "SidebarMenuSkeleton.vue",
+      "community_name": "vite.config.ts",
       "file_type": "code",
-      "norm_label": "sidebarmenuskeleton.vue",
-      "source_file": "resources/js/components/ui/sidebar/SidebarMenuSkeleton.vue",
+      "norm_label": "vite.config.ts",
+      "source_file": "vite.config.ts",
       "source_location": "L1"
     },
     {
-      "id": "resources_js_components_ui_sidebar_sidebarmenuskeleton_props",
-      "label": "props",
+      "id": "ref_laravel_vite_plugin",
+      "label": "laravel-vite-plugin",
       "_origin": "ast",
       "community": 137,
-      "community_name": "SidebarMenuSkeleton.vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/sidebar/SidebarMenuSkeleton.vue",
-      "source_location": "L7"
+      "community_name": "vite.config.ts",
+      "file_type": "concept",
+      "norm_label": "laravel-vite-plugin",
+      "source_file": "package.json",
+      "source_location": "L21"
     },
     {
-      "id": "resources_js_components_ui_sidebar_sidebarmenuskeleton_width",
-      "label": "width",
+      "id": "ref_tailwindcss_vite",
+      "label": "@tailwindcss/vite",
       "_origin": "ast",
       "community": 137,
-      "community_name": "SidebarMenuSkeleton.vue",
-      "file_type": "code",
-      "norm_label": "width",
-      "source_file": "resources/js/components/ui/sidebar/SidebarMenuSkeleton.vue",
-      "source_location": "L12"
+      "community_name": "vite.config.ts",
+      "file_type": "concept",
+      "norm_label": "@tailwindcss/vite",
+      "source_file": "package.json",
+      "source_location": "L33"
     },
     {
-      "id": "resources_js_components_ui_skeleton_index",
-      "label": "skeleton/index.ts",
+      "id": "ref_vite_plus",
+      "label": "vite-plus",
       "_origin": "ast",
       "community": 137,
-      "community_name": "SidebarMenuSkeleton.vue",
-      "file_type": "code",
-      "norm_label": "skeleton/index.ts",
-      "source_file": "resources/js/components/ui/skeleton/index.ts",
-      "source_location": "L1"
+      "community_name": "vite.config.ts",
+      "file_type": "concept",
+      "norm_label": "vite-plus",
+      "source_file": "package.json",
+      "source_location": "L39"
     },
     {
-      "id": "resources_js_components_ui_skeleton_skeleton",
-      "label": "Skeleton.vue",
+      "id": "ref_vitejs_plugin_vue",
+      "label": "@vitejs/plugin-vue",
       "_origin": "ast",
       "community": 137,
-      "community_name": "SidebarMenuSkeleton.vue",
-      "file_type": "code",
-      "norm_label": "skeleton.vue",
-      "source_file": "resources/js/components/ui/skeleton/Skeleton.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_skeleton_skeleton_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 137,
-      "community_name": "SidebarMenuSkeleton.vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/skeleton/Skeleton.vue",
-      "source_location": "L9"
+      "community_name": "vite.config.ts",
+      "file_type": "concept",
+      "norm_label": "@vitejs/plugin-vue",
+      "source_file": "package.json",
+      "source_location": "L35"
     },
     {
       "id": "database_postgres_001_schema",
@@ -16080,7 +16115,7 @@
       "node_kind": "heading",
       "norm_label": "hak akses",
       "source_file": "README.md",
-      "source_location": "L111"
+      "source_location": "L112"
     },
     {
       "id": "readme_kgj_leads",
@@ -16104,7 +16139,7 @@
       "node_kind": "heading",
       "norm_label": "panduan dan bantuan",
       "source_file": "README.md",
-      "source_location": "L121"
+      "source_location": "L122"
     },
     {
       "id": "readme_siapa_yang_menggunakan",
@@ -16384,11 +16419,22 @@
       "source_location": "L18"
     },
     {
+      "id": "resources_js_components_inputerror",
+      "label": "InputError.vue",
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "file_type": "code",
+      "norm_label": "inputerror.vue",
+      "source_file": "resources/js/components/InputError.vue",
+      "source_location": "L1"
+    },
+    {
       "id": "resources_js_components_passwordinput",
       "label": "PasswordInput.vue",
       "_origin": "ast",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "file_type": "code",
       "norm_label": "passwordinput.vue",
       "source_file": "resources/js/components/PasswordInput.vue",
@@ -16399,7 +16445,7 @@
       "label": "inputRef",
       "_origin": "ast",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "file_type": "code",
       "norm_label": "inputref",
       "source_file": "resources/js/components/PasswordInput.vue",
@@ -16410,7 +16456,7 @@
       "label": "props",
       "_origin": "ast",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "file_type": "code",
       "norm_label": "props",
       "source_file": "resources/js/components/PasswordInput.vue",
@@ -16421,7 +16467,7 @@
       "label": "showPassword",
       "_origin": "ast",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "file_type": "code",
       "norm_label": "showpassword",
       "source_file": "resources/js/components/PasswordInput.vue",
@@ -16432,7 +16478,7 @@
       "label": "input/index.ts",
       "_origin": "ast",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "file_type": "code",
       "norm_label": "input/index.ts",
       "source_file": "resources/js/components/ui/input/index.ts",
@@ -16443,7 +16489,7 @@
       "label": "Input.vue",
       "_origin": "ast",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "file_type": "code",
       "norm_label": "input.vue",
       "source_file": "resources/js/components/ui/input/Input.vue",
@@ -16454,7 +16500,7 @@
       "label": "emits",
       "_origin": "ast",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "file_type": "code",
       "norm_label": "emits",
       "source_file": "resources/js/components/ui/input/Input.vue",
@@ -16465,7 +16511,7 @@
       "label": "modelValue",
       "_origin": "ast",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "file_type": "code",
       "norm_label": "modelvalue",
       "source_file": "resources/js/components/ui/input/Input.vue",
@@ -16476,40 +16522,51 @@
       "label": "props",
       "_origin": "ast",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "file_type": "code",
       "norm_label": "props",
       "source_file": "resources/js/components/ui/input/Input.vue",
       "source_location": "L6"
     },
     {
-      "id": "resources_js_components_ui_sidebar_sidebarinput",
-      "label": "SidebarInput.vue",
+      "id": "resources_js_components_ui_label_index",
+      "label": "label/index.ts",
       "_origin": "ast",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "file_type": "code",
-      "norm_label": "sidebarinput.vue",
-      "source_file": "resources/js/components/ui/sidebar/SidebarInput.vue",
+      "norm_label": "label/index.ts",
+      "source_file": "resources/js/components/ui/label/index.ts",
       "source_location": "L1"
     },
     {
-      "id": "resources_js_components_ui_sidebar_sidebarinput_props",
-      "label": "props",
+      "id": "resources_js_pages_auth_forgotpassword",
+      "label": "ForgotPassword.vue",
       "_origin": "ast",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/sidebar/SidebarInput.vue",
-      "source_location": "L6"
+      "norm_label": "forgotpassword.vue",
+      "source_file": "resources/js/pages/auth/ForgotPassword.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_pages_auth_register",
+      "label": "Register.vue",
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "file_type": "code",
+      "norm_label": "register.vue",
+      "source_file": "resources/js/pages/auth/Register.vue",
+      "source_location": "L1"
     },
     {
       "id": "resources_js_pages_auth_resetpassword",
       "label": "ResetPassword.vue",
       "_origin": "ast",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "file_type": "code",
       "norm_label": "resetpassword.vue",
       "source_file": "resources/js/pages/auth/ResetPassword.vue",
@@ -16520,7 +16577,7 @@
       "label": "inputEmail",
       "_origin": "ast",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "file_type": "code",
       "norm_label": "inputemail",
       "source_file": "resources/js/pages/auth/ResetPassword.vue",
@@ -16531,11 +16588,55 @@
       "label": "props",
       "_origin": "ast",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "file_type": "code",
       "norm_label": "props",
       "source_file": "resources/js/pages/auth/ResetPassword.vue",
       "source_location": "L19"
+    },
+    {
+      "id": "resources_js_pages_settings_profile",
+      "label": "Profile.vue",
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "file_type": "code",
+      "norm_label": "profile.vue",
+      "source_file": "resources/js/pages/settings/Profile.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_pages_settings_profile_page",
+      "label": "page",
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "file_type": "code",
+      "norm_label": "page",
+      "source_file": "resources/js/pages/settings/Profile.vue",
+      "source_location": "L26"
+    },
+    {
+      "id": "resources_js_pages_settings_profile_user",
+      "label": "user",
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "file_type": "code",
+      "norm_label": "user",
+      "source_file": "resources/js/pages/settings/Profile.vue",
+      "source_location": "L27"
+    },
+    {
+      "id": "resources_js_pages_settings_security",
+      "label": "Security.vue",
+      "_origin": "ast",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "file_type": "code",
+      "norm_label": "security.vue",
+      "source_file": "resources/js/pages/settings/Security.vue",
+      "source_location": "L1"
     },
     {
       "id": "app_concerns_profilevalidationrules",
@@ -16769,48 +16870,59 @@
       "source_location": ""
     },
     {
-      "id": "resources_js_app",
-      "label": "app.ts",
+      "id": "resources_js_components_ui_tooltip_tooltipcontent",
+      "label": "TooltipContent.vue",
       "_origin": "ast",
       "community": 157,
-      "community_name": "app.ts",
+      "community_name": "TooltipContent.vue",
       "file_type": "code",
-      "norm_label": "app.ts",
-      "source_file": "resources/js/app.ts",
+      "norm_label": "tooltipcontent.vue",
+      "source_file": "resources/js/components/ui/tooltip/TooltipContent.vue",
       "source_location": "L1"
     },
     {
-      "id": "resources_js_app_pages",
-      "label": "pages",
+      "id": "resources_js_components_ui_tooltip_tooltipcontent_delegatedprops",
+      "label": "delegatedProps",
       "_origin": "ast",
       "community": 157,
-      "community_name": "app.ts",
+      "community_name": "TooltipContent.vue",
       "file_type": "code",
-      "norm_label": "pages",
-      "source_file": "resources/js/app.ts",
-      "source_location": "L14"
+      "norm_label": "delegatedprops",
+      "source_file": "resources/js/components/ui/tooltip/TooltipContent.vue",
+      "source_location": "L18"
     },
     {
-      "id": "resources_js_lib_flashtoast",
-      "label": "flashToast.ts",
+      "id": "resources_js_components_ui_tooltip_tooltipcontent_emits",
+      "label": "emits",
       "_origin": "ast",
       "community": 157,
-      "community_name": "app.ts",
+      "community_name": "TooltipContent.vue",
       "file_type": "code",
-      "norm_label": "flashtoast.ts",
-      "source_file": "resources/js/lib/flashToast.ts",
-      "source_location": "L1"
+      "norm_label": "emits",
+      "source_file": "resources/js/components/ui/tooltip/TooltipContent.vue",
+      "source_location": "L16"
     },
     {
-      "id": "resources_js_types_ui",
-      "label": "ui.ts",
+      "id": "resources_js_components_ui_tooltip_tooltipcontent_forwarded",
+      "label": "forwarded",
       "_origin": "ast",
       "community": 157,
-      "community_name": "app.ts",
+      "community_name": "TooltipContent.vue",
       "file_type": "code",
-      "norm_label": "ui.ts",
-      "source_file": "resources/js/types/ui.ts",
-      "source_location": "L1"
+      "norm_label": "forwarded",
+      "source_file": "resources/js/components/ui/tooltip/TooltipContent.vue",
+      "source_location": "L19"
+    },
+    {
+      "id": "resources_js_components_ui_tooltip_tooltipcontent_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 157,
+      "community_name": "TooltipContent.vue",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/tooltip/TooltipContent.vue",
+      "source_location": "L12"
     },
     {
       "id": "resources_js_components_breadcrumbs",
@@ -16822,6 +16934,39 @@
       "norm_label": "breadcrumbs.vue",
       "source_file": "resources/js/components/Breadcrumbs.vue",
       "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_sonner_sonner",
+      "label": "Sonner.vue",
+      "_origin": "ast",
+      "community": 158,
+      "community_name": "Breadcrumbs.vue",
+      "file_type": "code",
+      "norm_label": "sonner.vue",
+      "source_file": "resources/js/components/ui/sonner/Sonner.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_sonner_sonner_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 158,
+      "community_name": "Breadcrumbs.vue",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/sonner/Sonner.vue",
+      "source_location": "L9"
+    },
+    {
+      "id": "ref_vue_sonner",
+      "label": "vue-sonner",
+      "_origin": "ast",
+      "community": 158,
+      "community_name": "Breadcrumbs.vue",
+      "file_type": "concept",
+      "norm_label": "vue-sonner",
+      "source_file": "package.json",
+      "source_location": "L28"
     },
     {
       "id": "resources_js_components_navuser",
@@ -16901,6 +17046,17 @@
       "source_location": ""
     },
     {
+      "id": "illuminate_database_query_joinclause",
+      "label": "Illuminate\\Database\\Query\\JoinClause",
+      "_origin": "ast",
+      "community": 16,
+      "community_name": "DashboardController.php",
+      "file_type": "code",
+      "norm_label": "illuminate\\database\\query\\joinclause",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
       "id": "illuminate_support_collection",
       "label": "Illuminate\\Support\\Collection",
       "_origin": "ast",
@@ -16976,6 +17132,281 @@
       "norm_label": "props",
       "source_file": "resources/js/components/ui/dialog/DialogClose.vue",
       "source_location": "L5"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogcontent",
+      "label": "DialogContent.vue",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "dialogcontent.vue",
+      "source_file": "resources/js/components/ui/dialog/DialogContent.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogcontent_delegatedprops",
+      "label": "delegatedProps",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "delegatedprops",
+      "source_file": "resources/js/components/ui/dialog/DialogContent.vue",
+      "source_location": "L24"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogcontent_emits",
+      "label": "emits",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "emits",
+      "source_file": "resources/js/components/ui/dialog/DialogContent.vue",
+      "source_location": "L22"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogcontent_forwarded",
+      "label": "forwarded",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "forwarded",
+      "source_file": "resources/js/components/ui/dialog/DialogContent.vue",
+      "source_location": "L26"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogcontent_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/dialog/DialogContent.vue",
+      "source_location": "L19"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogdescription",
+      "label": "DialogDescription.vue",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "dialogdescription.vue",
+      "source_file": "resources/js/components/ui/dialog/DialogDescription.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogdescription_delegatedprops",
+      "label": "delegatedProps",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "delegatedprops",
+      "source_file": "resources/js/components/ui/dialog/DialogDescription.vue",
+      "source_location": "L10"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogdescription_forwardedprops",
+      "label": "forwardedProps",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "forwardedprops",
+      "source_file": "resources/js/components/ui/dialog/DialogDescription.vue",
+      "source_location": "L12"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogdescription_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/dialog/DialogDescription.vue",
+      "source_location": "L8"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogfooter",
+      "label": "DialogFooter.vue",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "dialogfooter.vue",
+      "source_file": "resources/js/components/ui/dialog/DialogFooter.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogfooter_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/dialog/DialogFooter.vue",
+      "source_location": "L7"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogheader",
+      "label": "DialogHeader.vue",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "dialogheader.vue",
+      "source_file": "resources/js/components/ui/dialog/DialogHeader.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogheader_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/dialog/DialogHeader.vue",
+      "source_location": "L5"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogoverlay",
+      "label": "DialogOverlay.vue",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "dialogoverlay.vue",
+      "source_file": "resources/js/components/ui/dialog/DialogOverlay.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogoverlay_delegatedprops",
+      "label": "delegatedProps",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "delegatedprops",
+      "source_file": "resources/js/components/ui/dialog/DialogOverlay.vue",
+      "source_location": "L10"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogoverlay_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/dialog/DialogOverlay.vue",
+      "source_location": "L8"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogscrollcontent",
+      "label": "DialogScrollContent.vue",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "dialogscrollcontent.vue",
+      "source_file": "resources/js/components/ui/dialog/DialogScrollContent.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogscrollcontent_delegatedprops",
+      "label": "delegatedProps",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "delegatedprops",
+      "source_file": "resources/js/components/ui/dialog/DialogScrollContent.vue",
+      "source_location": "L22"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogscrollcontent_emits",
+      "label": "emits",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "emits",
+      "source_file": "resources/js/components/ui/dialog/DialogScrollContent.vue",
+      "source_location": "L20"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogscrollcontent_forwarded",
+      "label": "forwarded",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "forwarded",
+      "source_file": "resources/js/components/ui/dialog/DialogScrollContent.vue",
+      "source_location": "L24"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogscrollcontent_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/dialog/DialogScrollContent.vue",
+      "source_location": "L19"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogtitle",
+      "label": "DialogTitle.vue",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "dialogtitle.vue",
+      "source_file": "resources/js/components/ui/dialog/DialogTitle.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogtitle_delegatedprops",
+      "label": "delegatedProps",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "delegatedprops",
+      "source_file": "resources/js/components/ui/dialog/DialogTitle.vue",
+      "source_location": "L10"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogtitle_forwardedprops",
+      "label": "forwardedProps",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "forwardedprops",
+      "source_file": "resources/js/components/ui/dialog/DialogTitle.vue",
+      "source_location": "L12"
+    },
+    {
+      "id": "resources_js_components_ui_dialog_dialogtitle_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 160,
+      "community_name": "dialog/index.ts",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/dialog/DialogTitle.vue",
+      "source_location": "L8"
     },
     {
       "id": "resources_js_components_ui_dialog_dialogtrigger",
@@ -17561,26 +17992,26 @@
       "source_location": "L6"
     },
     {
-      "id": "app_support_leadsourcedate",
-      "label": "LeadSourceDate.php",
+      "id": "package_overrides",
+      "label": "overrides",
       "_origin": "ast",
       "community": 178,
-      "community_name": "LeadSourceDate",
+      "community_name": "overrides",
       "file_type": "code",
-      "norm_label": "leadsourcedate.php",
-      "source_file": "app/Support/LeadSourceDate.php",
-      "source_location": "L1"
+      "norm_label": "overrides",
+      "source_file": "package.json",
+      "source_location": "L51"
     },
     {
-      "id": "datetimeimmutable",
-      "label": "DateTimeImmutable",
+      "id": "package_overrides_vite",
+      "label": "vite",
       "_origin": "ast",
       "community": 178,
-      "community_name": "LeadSourceDate",
+      "community_name": "overrides",
       "file_type": "code",
-      "norm_label": "datetimeimmutable",
-      "source_file": "",
-      "source_location": ""
+      "norm_label": "vite",
+      "source_file": "package.json",
+      "source_location": "L52"
     },
     {
       "id": "resources_js_components_alerterror",
@@ -17616,28 +18047,6 @@
       "source_location": "L1"
     },
     {
-      "id": "package_overrides",
-      "label": "overrides",
-      "_origin": "ast",
-      "community": 18,
-      "community_name": "package.json",
-      "file_type": "code",
-      "norm_label": "overrides",
-      "source_file": "package.json",
-      "source_location": "L51"
-    },
-    {
-      "id": "package_overrides_vite",
-      "label": "vite",
-      "_origin": "ast",
-      "community": 18,
-      "community_name": "package.json",
-      "file_type": "code",
-      "norm_label": "vite",
-      "source_file": "package.json",
-      "source_location": "L52"
-    },
-    {
       "id": "package_private",
       "label": "private",
       "_origin": "ast",
@@ -17669,39 +18078,6 @@
       "norm_label": "type",
       "source_file": "package.json",
       "source_location": "L4"
-    },
-    {
-      "id": "resources_js_components_ui_sonner_sonner",
-      "label": "Sonner.vue",
-      "_origin": "ast",
-      "community": 18,
-      "community_name": "package.json",
-      "file_type": "code",
-      "norm_label": "sonner.vue",
-      "source_file": "resources/js/components/ui/sonner/Sonner.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_sonner_sonner_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 18,
-      "community_name": "package.json",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/sonner/Sonner.vue",
-      "source_location": "L9"
-    },
-    {
-      "id": "vite_config",
-      "label": "vite.config.ts",
-      "_origin": "ast",
-      "community": 18,
-      "community_name": "package.json",
-      "file_type": "code",
-      "norm_label": "vite.config.ts",
-      "source_file": "vite.config.ts",
-      "source_location": "L1"
     },
     {
       "id": "ref_clsx",
@@ -17746,17 +18122,6 @@
       "norm_label": "@laravel/multiplex",
       "source_file": "package.json",
       "source_location": "L43"
-    },
-    {
-      "id": "ref_laravel_vite_plugin",
-      "label": "laravel-vite-plugin",
-      "_origin": "ast",
-      "community": 18,
-      "community_name": "package.json",
-      "file_type": "concept",
-      "norm_label": "laravel-vite-plugin",
-      "source_file": "package.json",
-      "source_location": "L21"
     },
     {
       "id": "ref_laravel_vite_plugin_wayfinder",
@@ -17858,17 +18223,6 @@
       "source_location": "L47"
     },
     {
-      "id": "ref_tailwindcss_vite",
-      "label": "@tailwindcss/vite",
-      "_origin": "ast",
-      "community": 18,
-      "community_name": "package.json",
-      "file_type": "concept",
-      "norm_label": "@tailwindcss/vite",
-      "source_file": "package.json",
-      "source_location": "L33"
-    },
-    {
       "id": "ref_tw_animate_css",
       "label": "tw-animate-css",
       "_origin": "ast",
@@ -17911,39 +18265,6 @@
       "norm_label": "vite",
       "source_file": "package.json",
       "source_location": "L38"
-    },
-    {
-      "id": "ref_vite_plus",
-      "label": "vite-plus",
-      "_origin": "ast",
-      "community": 18,
-      "community_name": "package.json",
-      "file_type": "concept",
-      "norm_label": "vite-plus",
-      "source_file": "package.json",
-      "source_location": "L39"
-    },
-    {
-      "id": "ref_vitejs_plugin_vue",
-      "label": "@vitejs/plugin-vue",
-      "_origin": "ast",
-      "community": 18,
-      "community_name": "package.json",
-      "file_type": "concept",
-      "norm_label": "@vitejs/plugin-vue",
-      "source_file": "package.json",
-      "source_location": "L35"
-    },
-    {
-      "id": "ref_vue_sonner",
-      "label": "vue-sonner",
-      "_origin": "ast",
-      "community": 18,
-      "community_name": "package.json",
-      "file_type": "concept",
-      "norm_label": "vue-sonner",
-      "source_file": "package.json",
-      "source_location": "L28"
     },
     {
       "id": "ref_vue_tsc",
@@ -18001,92 +18322,26 @@
       "source_location": "L10"
     },
     {
-      "id": "resources_js_pages_dashboard",
-      "label": "Dashboard.vue",
+      "id": "resources_js_app",
+      "label": "app.ts",
       "_origin": "ast",
-      "community": 182,
-      "community_name": "Dashboard.vue",
+      "community": 19,
+      "community_name": "@inertiajs/vue3",
       "file_type": "code",
-      "norm_label": "dashboard.vue",
-      "source_file": "resources/js/pages/Dashboard.vue",
+      "norm_label": "app.ts",
+      "source_file": "resources/js/app.ts",
       "source_location": "L1"
     },
     {
-      "id": "resources_js_pages_dashboard_priorityrows",
-      "label": "priorityRows",
+      "id": "resources_js_app_pages",
+      "label": "pages",
       "_origin": "ast",
-      "community": 182,
-      "community_name": "Dashboard.vue",
+      "community": 19,
+      "community_name": "@inertiajs/vue3",
       "file_type": "code",
-      "norm_label": "priorityrows",
-      "source_file": "resources/js/pages/Dashboard.vue",
-      "source_location": "L34"
-    },
-    {
-      "id": "resources_js_pages_dashboard_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 182,
-      "community_name": "Dashboard.vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/pages/Dashboard.vue",
+      "norm_label": "pages",
+      "source_file": "resources/js/app.ts",
       "source_location": "L14"
-    },
-    {
-      "id": "resources_js_pages_statistics_panelinfo",
-      "label": "panelInfo",
-      "_origin": "ast",
-      "community": 183,
-      "community_name": "panelInfo",
-      "file_type": "code",
-      "norm_label": "panelinfo",
-      "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L327"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogtitle",
-      "label": "DialogTitle.vue",
-      "_origin": "ast",
-      "community": 185,
-      "community_name": "DialogTitle.vue",
-      "file_type": "code",
-      "norm_label": "dialogtitle.vue",
-      "source_file": "resources/js/components/ui/dialog/DialogTitle.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogtitle_delegatedprops",
-      "label": "delegatedProps",
-      "_origin": "ast",
-      "community": 185,
-      "community_name": "DialogTitle.vue",
-      "file_type": "code",
-      "norm_label": "delegatedprops",
-      "source_file": "resources/js/components/ui/dialog/DialogTitle.vue",
-      "source_location": "L10"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogtitle_forwardedprops",
-      "label": "forwardedProps",
-      "_origin": "ast",
-      "community": 185,
-      "community_name": "DialogTitle.vue",
-      "file_type": "code",
-      "norm_label": "forwardedprops",
-      "source_file": "resources/js/components/ui/dialog/DialogTitle.vue",
-      "source_location": "L12"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogtitle_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 185,
-      "community_name": "DialogTitle.vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/dialog/DialogTitle.vue",
-      "source_location": "L8"
     },
     {
       "id": "resources_js_components_applogo",
@@ -18109,50 +18364,6 @@
       "norm_label": "applogoicon.vue",
       "source_file": "resources/js/components/AppLogoIcon.vue",
       "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_textlink",
-      "label": "TextLink.vue",
-      "_origin": "ast",
-      "community": 19,
-      "community_name": "@inertiajs/vue3",
-      "file_type": "code",
-      "norm_label": "textlink.vue",
-      "source_file": "resources/js/components/TextLink.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_spinner_index",
-      "label": "spinner/index.ts",
-      "_origin": "ast",
-      "community": 19,
-      "community_name": "@inertiajs/vue3",
-      "file_type": "code",
-      "norm_label": "spinner/index.ts",
-      "source_file": "resources/js/components/ui/spinner/index.ts",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_spinner_spinner",
-      "label": "Spinner.vue",
-      "_origin": "ast",
-      "community": 19,
-      "community_name": "@inertiajs/vue3",
-      "file_type": "code",
-      "norm_label": "spinner.vue",
-      "source_file": "resources/js/components/ui/spinner/Spinner.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_spinner_spinner_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 19,
-      "community_name": "@inertiajs/vue3",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/spinner/Spinner.vue",
-      "source_location": "L6"
     },
     {
       "id": "resources_js_layouts_auth_authsimplelayout",
@@ -18210,37 +18421,48 @@
       "source_location": "L4"
     },
     {
-      "id": "resources_js_pages_auth_forgotpassword",
-      "label": "ForgotPassword.vue",
+      "id": "resources_js_lib_flashtoast",
+      "label": "flashToast.ts",
       "_origin": "ast",
       "community": 19,
       "community_name": "@inertiajs/vue3",
       "file_type": "code",
-      "norm_label": "forgotpassword.vue",
-      "source_file": "resources/js/pages/auth/ForgotPassword.vue",
+      "norm_label": "flashtoast.ts",
+      "source_file": "resources/js/lib/flashToast.ts",
       "source_location": "L1"
     },
     {
-      "id": "resources_js_pages_auth_register",
-      "label": "Register.vue",
+      "id": "resources_js_pages_dashboard",
+      "label": "Dashboard.vue",
       "_origin": "ast",
       "community": 19,
       "community_name": "@inertiajs/vue3",
       "file_type": "code",
-      "norm_label": "register.vue",
-      "source_file": "resources/js/pages/auth/Register.vue",
+      "norm_label": "dashboard.vue",
+      "source_file": "resources/js/pages/Dashboard.vue",
       "source_location": "L1"
     },
     {
-      "id": "resources_js_pages_auth_verifyemail",
-      "label": "VerifyEmail.vue",
+      "id": "resources_js_pages_dashboard_priorityrows",
+      "label": "priorityRows",
       "_origin": "ast",
       "community": 19,
       "community_name": "@inertiajs/vue3",
       "file_type": "code",
-      "norm_label": "verifyemail.vue",
-      "source_file": "resources/js/pages/auth/VerifyEmail.vue",
-      "source_location": "L1"
+      "norm_label": "priorityrows",
+      "source_file": "resources/js/pages/Dashboard.vue",
+      "source_location": "L34"
+    },
+    {
+      "id": "resources_js_pages_dashboard_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 19,
+      "community_name": "@inertiajs/vue3",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/pages/Dashboard.vue",
+      "source_location": "L14"
     },
     {
       "id": "resources_js_pages_welcome",
@@ -18274,6 +18496,28 @@
       "norm_label": "leadcontroller.php",
       "source_file": "app/Http/Controllers/LeadController.php",
       "source_location": "L1"
+    },
+    {
+      "id": "app_support_leadsourcedate",
+      "label": "LeadSourceDate.php",
+      "_origin": "ast",
+      "community": 2,
+      "community_name": "LeadController.php",
+      "file_type": "code",
+      "norm_label": "leadsourcedate.php",
+      "source_file": "app/Support/LeadSourceDate.php",
+      "source_location": "L1"
+    },
+    {
+      "id": "datetimeimmutable",
+      "label": "DateTimeImmutable",
+      "_origin": "ast",
+      "community": 2,
+      "community_name": "LeadController.php",
+      "file_type": "code",
+      "norm_label": "datetimeimmutable",
+      "source_file": "",
+      "source_location": ""
     },
     {
       "id": "illuminate_validation_validationexception",
@@ -19046,6 +19290,28 @@
       "source_location": "L27"
     },
     {
+      "id": "app_http_middleware_ensureadmin",
+      "label": "EnsureAdmin.php",
+      "_origin": "ast",
+      "community": 28,
+      "community_name": "bootstrap/app.php",
+      "file_type": "code",
+      "norm_label": "ensureadmin.php",
+      "source_file": "app/Http/Middleware/EnsureAdmin.php",
+      "source_location": "L1"
+    },
+    {
+      "id": "app_http_middleware_handleappearance",
+      "label": "HandleAppearance.php",
+      "_origin": "ast",
+      "community": 28,
+      "community_name": "bootstrap/app.php",
+      "file_type": "code",
+      "norm_label": "handleappearance.php",
+      "source_file": "app/Http/Middleware/HandleAppearance.php",
+      "source_location": "L1"
+    },
+    {
       "id": "app_http_middleware_handleinertiarequests",
       "label": "HandleInertiaRequests.php",
       "_origin": "ast",
@@ -19066,6 +19332,17 @@
       "norm_label": "bootstrap/app.php",
       "source_file": "bootstrap/app.php",
       "source_location": "L1"
+    },
+    {
+      "id": "closure",
+      "label": "Closure",
+      "_origin": "ast",
+      "community": 28,
+      "community_name": "bootstrap/app.php",
+      "file_type": "code",
+      "norm_label": "closure",
+      "source_file": "",
+      "source_location": ""
     },
     {
       "id": "illuminate_foundation_application",
@@ -19112,6 +19389,17 @@
       "source_location": ""
     },
     {
+      "id": "illuminate_support_facades_view",
+      "label": "Illuminate\\Support\\Facades\\View",
+      "_origin": "ast",
+      "community": 28,
+      "community_name": "bootstrap/app.php",
+      "file_type": "code",
+      "norm_label": "illuminate\\support\\facades\\view",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
       "id": "inertia_middleware",
       "label": "Inertia\\Middleware",
       "_origin": "ast",
@@ -19132,6 +19420,17 @@
       "norm_label": "index.php",
       "source_file": "public/index.php",
       "source_location": "L1"
+    },
+    {
+      "id": "symfony_component_httpfoundation_response",
+      "label": "Symfony\\Component\\HttpFoundation\\Response",
+      "_origin": "ast",
+      "community": 28,
+      "community_name": "bootstrap/app.php",
+      "file_type": "code",
+      "norm_label": "symfony\\component\\httpfoundation\\response",
+      "source_file": "",
+      "source_location": ""
     },
     {
       "id": "database_postgres_001_schema_branches",
@@ -19398,6 +19697,28 @@
       "source_location": "L8"
     },
     {
+      "id": "resources_js_components_ui_sheet_sheetfooter",
+      "label": "SheetFooter.vue",
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "Sidebar.vue",
+      "file_type": "code",
+      "norm_label": "sheetfooter.vue",
+      "source_file": "resources/js/components/ui/sheet/SheetFooter.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_sheet_sheetfooter_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 3,
+      "community_name": "Sidebar.vue",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/sheet/SheetFooter.vue",
+      "source_location": "L5"
+    },
+    {
       "id": "resources_js_components_ui_sheet_sheetheader",
       "label": "SheetHeader.vue",
       "_origin": "ast",
@@ -19628,59 +19949,92 @@
       "source_location": "L43"
     },
     {
-      "id": "app_http_middleware_ensureadmin",
-      "label": "EnsureAdmin.php",
+      "id": "package_optionaldependencies",
+      "label": "optionalDependencies",
       "_origin": "ast",
       "community": 31,
-      "community_name": "HandleAppearance.php",
+      "community_name": "optionalDependencies",
       "file_type": "code",
-      "norm_label": "ensureadmin.php",
-      "source_file": "app/Http/Middleware/EnsureAdmin.php",
-      "source_location": "L1"
+      "norm_label": "optionaldependencies",
+      "source_file": "package.json",
+      "source_location": "L42"
     },
     {
-      "id": "app_http_middleware_handleappearance",
-      "label": "HandleAppearance.php",
+      "id": "package_optionaldependencies_laravel_multiplex",
+      "label": "@laravel/multiplex",
       "_origin": "ast",
       "community": 31,
-      "community_name": "HandleAppearance.php",
+      "community_name": "optionalDependencies",
       "file_type": "code",
-      "norm_label": "handleappearance.php",
-      "source_file": "app/Http/Middleware/HandleAppearance.php",
-      "source_location": "L1"
+      "norm_label": "@laravel/multiplex",
+      "source_file": "package.json",
+      "source_location": "L43"
     },
     {
-      "id": "closure",
-      "label": "Closure",
+      "id": "package_optionaldependencies_lightningcss_linux_x64_gnu",
+      "label": "lightningcss-linux-x64-gnu",
       "_origin": "ast",
       "community": 31,
-      "community_name": "HandleAppearance.php",
+      "community_name": "optionalDependencies",
       "file_type": "code",
-      "norm_label": "closure",
-      "source_file": "",
-      "source_location": ""
+      "norm_label": "lightningcss-linux-x64-gnu",
+      "source_file": "package.json",
+      "source_location": "L48"
     },
     {
-      "id": "illuminate_support_facades_view",
-      "label": "Illuminate\\Support\\Facades\\View",
+      "id": "package_optionaldependencies_lightningcss_win32_x64_msvc",
+      "label": "lightningcss-win32-x64-msvc",
       "_origin": "ast",
       "community": 31,
-      "community_name": "HandleAppearance.php",
+      "community_name": "optionalDependencies",
       "file_type": "code",
-      "norm_label": "illuminate\\support\\facades\\view",
-      "source_file": "",
-      "source_location": ""
+      "norm_label": "lightningcss-win32-x64-msvc",
+      "source_file": "package.json",
+      "source_location": "L49"
     },
     {
-      "id": "symfony_component_httpfoundation_response",
-      "label": "Symfony\\Component\\HttpFoundation\\Response",
+      "id": "package_optionaldependencies_rollup_rollup_linux_x64_gnu",
+      "label": "@rollup/rollup-linux-x64-gnu",
       "_origin": "ast",
       "community": 31,
-      "community_name": "HandleAppearance.php",
+      "community_name": "optionalDependencies",
       "file_type": "code",
-      "norm_label": "symfony\\component\\httpfoundation\\response",
-      "source_file": "",
-      "source_location": ""
+      "norm_label": "@rollup/rollup-linux-x64-gnu",
+      "source_file": "package.json",
+      "source_location": "L44"
+    },
+    {
+      "id": "package_optionaldependencies_rollup_rollup_win32_x64_msvc",
+      "label": "@rollup/rollup-win32-x64-msvc",
+      "_origin": "ast",
+      "community": 31,
+      "community_name": "optionalDependencies",
+      "file_type": "code",
+      "norm_label": "@rollup/rollup-win32-x64-msvc",
+      "source_file": "package.json",
+      "source_location": "L45"
+    },
+    {
+      "id": "package_optionaldependencies_tailwindcss_oxide_linux_x64_gnu",
+      "label": "@tailwindcss/oxide-linux-x64-gnu",
+      "_origin": "ast",
+      "community": 31,
+      "community_name": "optionalDependencies",
+      "file_type": "code",
+      "norm_label": "@tailwindcss/oxide-linux-x64-gnu",
+      "source_file": "package.json",
+      "source_location": "L46"
+    },
+    {
+      "id": "package_optionaldependencies_tailwindcss_oxide_win32_x64_msvc",
+      "label": "@tailwindcss/oxide-win32-x64-msvc",
+      "_origin": "ast",
+      "community": 31,
+      "community_name": "optionalDependencies",
+      "file_type": "code",
+      "norm_label": "@tailwindcss/oxide-win32-x64-msvc",
+      "source_file": "package.json",
+      "source_location": "L47"
     },
     {
       "id": "illuminate_http_redirectresponse",
@@ -19893,7 +20247,7 @@
       "node_kind": "heading",
       "norm_label": "pengaturan akun pribadi",
       "source_file": "README.md",
-      "source_location": "L107"
+      "source_location": "L108"
     },
     {
       "id": "readme_pengelolaan_cabang_dan_akun_admin",
@@ -20077,17 +20431,6 @@
       "source_location": "L1"
     },
     {
-      "id": "resources_js_components_usermenucontent",
-      "label": "UserMenuContent.vue",
-      "_origin": "ast",
-      "community": 37,
-      "community_name": "Layout.vue",
-      "file_type": "code",
-      "norm_label": "usermenucontent.vue",
-      "source_file": "resources/js/components/UserMenuContent.vue",
-      "source_location": "L1"
-    },
-    {
       "id": "resources_js_layouts_settings_layout",
       "label": "Layout.vue",
       "_origin": "ast",
@@ -20130,39 +20473,6 @@
       "norm_label": "appearance.vue",
       "source_file": "resources/js/pages/settings/Appearance.vue",
       "source_location": "L1"
-    },
-    {
-      "id": "resources_js_pages_settings_profile",
-      "label": "Profile.vue",
-      "_origin": "ast",
-      "community": 37,
-      "community_name": "Layout.vue",
-      "file_type": "code",
-      "norm_label": "profile.vue",
-      "source_file": "resources/js/pages/settings/Profile.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_pages_settings_profile_page",
-      "label": "page",
-      "_origin": "ast",
-      "community": 37,
-      "community_name": "Layout.vue",
-      "file_type": "code",
-      "norm_label": "page",
-      "source_file": "resources/js/pages/settings/Profile.vue",
-      "source_location": "L26"
-    },
-    {
-      "id": "resources_js_pages_settings_profile_user",
-      "label": "user",
-      "_origin": "ast",
-      "community": 37,
-      "community_name": "Layout.vue",
-      "file_type": "code",
-      "norm_label": "user",
-      "source_file": "resources/js/pages/settings/Profile.vue",
-      "source_location": "L27"
     },
     {
       "id": "components",
@@ -20371,7 +20681,7 @@
       "file_type": "code",
       "norm_label": "iswide",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L292"
+      "source_location": "L304"
     },
     {
       "id": "resources_js_pages_statistics_outcomedatefrom",
@@ -20426,7 +20736,18 @@
       "file_type": "code",
       "norm_label": "paneldata",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L324"
+      "source_location": "L336"
+    },
+    {
+      "id": "resources_js_pages_statistics_panelinfo",
+      "label": "panelInfo",
+      "_origin": "ast",
+      "community": 39,
+      "community_name": "Statistics.vue",
+      "file_type": "code",
+      "norm_label": "panelinfo",
+      "source_file": "resources/js/pages/Statistics.vue",
+      "source_location": "L339"
     },
     {
       "id": "resources_js_pages_statistics_panelkey",
@@ -20437,7 +20758,7 @@
       "file_type": "code",
       "norm_label": "panelkey",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L290"
+      "source_location": "L302"
     },
     {
       "id": "resources_js_pages_statistics_panelloading",
@@ -20448,7 +20769,7 @@
       "file_type": "code",
       "norm_label": "panelloading",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L291"
+      "source_location": "L303"
     },
     {
       "id": "resources_js_pages_statistics_panelscope",
@@ -20459,7 +20780,7 @@
       "file_type": "code",
       "norm_label": "panelscope",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L362"
+      "source_location": "L374"
     },
     {
       "id": "resources_js_pages_statistics_props",
@@ -20525,7 +20846,7 @@
       "file_type": "code",
       "norm_label": "transitioncolumns",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L269"
+      "source_location": "L281"
     },
     {
       "id": "resources_js_pages_statistics_transitiongroups",
@@ -20536,7 +20857,7 @@
       "file_type": "code",
       "norm_label": "transitiongroups",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L250"
+      "source_location": "L260"
     },
     {
       "id": "resources_js_pages_statistics_transitionsincomplete",
@@ -20572,80 +20893,36 @@
       "source_location": "L101"
     },
     {
-      "id": "resources_js_components_ui_avatar_avatarfallback",
-      "label": "AvatarFallback.vue",
+      "id": "resources_js_components_ui_label_label",
+      "label": "Label.vue",
       "_origin": "ast",
       "community": 4,
       "community_name": "@vueuse/core",
       "file_type": "code",
-      "norm_label": "avatarfallback.vue",
-      "source_file": "resources/js/components/ui/avatar/AvatarFallback.vue",
+      "norm_label": "label.vue",
+      "source_file": "resources/js/components/ui/label/Label.vue",
       "source_location": "L1"
     },
     {
-      "id": "resources_js_components_ui_avatar_avatarfallback_delegatedprops",
+      "id": "resources_js_components_ui_label_label_delegatedprops",
       "label": "delegatedProps",
       "_origin": "ast",
       "community": 4,
       "community_name": "@vueuse/core",
       "file_type": "code",
       "norm_label": "delegatedprops",
-      "source_file": "resources/js/components/ui/avatar/AvatarFallback.vue",
+      "source_file": "resources/js/components/ui/label/Label.vue",
       "source_location": "L10"
     },
     {
-      "id": "resources_js_components_ui_avatar_avatarfallback_props",
+      "id": "resources_js_components_ui_label_label_props",
       "label": "props",
       "_origin": "ast",
       "community": 4,
       "community_name": "@vueuse/core",
       "file_type": "code",
       "norm_label": "props",
-      "source_file": "resources/js/components/ui/avatar/AvatarFallback.vue",
-      "source_location": "L8"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogdescription",
-      "label": "DialogDescription.vue",
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "@vueuse/core",
-      "file_type": "code",
-      "norm_label": "dialogdescription.vue",
-      "source_file": "resources/js/components/ui/dialog/DialogDescription.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogdescription_delegatedprops",
-      "label": "delegatedProps",
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "@vueuse/core",
-      "file_type": "code",
-      "norm_label": "delegatedprops",
-      "source_file": "resources/js/components/ui/dialog/DialogDescription.vue",
-      "source_location": "L10"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogdescription_forwardedprops",
-      "label": "forwardedProps",
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "@vueuse/core",
-      "file_type": "code",
-      "norm_label": "forwardedprops",
-      "source_file": "resources/js/components/ui/dialog/DialogDescription.vue",
-      "source_location": "L12"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogdescription_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "@vueuse/core",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/dialog/DialogDescription.vue",
+      "source_file": "resources/js/components/ui/label/Label.vue",
       "source_location": "L8"
     },
     {
@@ -21043,61 +21320,6 @@
       "norm_label": "props",
       "source_file": "resources/js/components/ui/navigation-menu/NavigationMenuViewport.vue",
       "source_location": "L11"
-    },
-    {
-      "id": "resources_js_components_ui_tooltip_tooltipcontent",
-      "label": "TooltipContent.vue",
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "@vueuse/core",
-      "file_type": "code",
-      "norm_label": "tooltipcontent.vue",
-      "source_file": "resources/js/components/ui/tooltip/TooltipContent.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_tooltip_tooltipcontent_delegatedprops",
-      "label": "delegatedProps",
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "@vueuse/core",
-      "file_type": "code",
-      "norm_label": "delegatedprops",
-      "source_file": "resources/js/components/ui/tooltip/TooltipContent.vue",
-      "source_location": "L18"
-    },
-    {
-      "id": "resources_js_components_ui_tooltip_tooltipcontent_emits",
-      "label": "emits",
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "@vueuse/core",
-      "file_type": "code",
-      "norm_label": "emits",
-      "source_file": "resources/js/components/ui/tooltip/TooltipContent.vue",
-      "source_location": "L16"
-    },
-    {
-      "id": "resources_js_components_ui_tooltip_tooltipcontent_forwarded",
-      "label": "forwarded",
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "@vueuse/core",
-      "file_type": "code",
-      "norm_label": "forwarded",
-      "source_file": "resources/js/components/ui/tooltip/TooltipContent.vue",
-      "source_location": "L19"
-    },
-    {
-      "id": "resources_js_components_ui_tooltip_tooltipcontent_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 4,
-      "community_name": "@vueuse/core",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/tooltip/TooltipContent.vue",
-      "source_location": "L12"
     },
     {
       "id": "ref_vueuse_core",
@@ -21595,28 +21817,6 @@
       "source_location": "L1"
     },
     {
-      "id": "resources_js_components_ui_breadcrumb_breadcrumbellipsis",
-      "label": "BreadcrumbEllipsis.vue",
-      "_origin": "ast",
-      "community": 44,
-      "community_name": "@lucide/vue",
-      "file_type": "code",
-      "norm_label": "breadcrumbellipsis.vue",
-      "source_file": "resources/js/components/ui/breadcrumb/BreadcrumbEllipsis.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_breadcrumb_breadcrumbellipsis_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 44,
-      "community_name": "@lucide/vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/breadcrumb/BreadcrumbEllipsis.vue",
-      "source_location": "L6"
-    },
-    {
       "id": "resources_js_components_ui_checkbox_checkbox",
       "label": "Checkbox.vue",
       "_origin": "ast",
@@ -21683,59 +21883,59 @@
       "source_location": "L1"
     },
     {
-      "id": "resources_js_components_ui_dialog_dialogscrollcontent",
-      "label": "DialogScrollContent.vue",
+      "id": "resources_js_components_ui_dropdown_menu_dropdownmenucheckboxitem",
+      "label": "DropdownMenuCheckboxItem.vue",
       "_origin": "ast",
       "community": 44,
       "community_name": "@lucide/vue",
       "file_type": "code",
-      "norm_label": "dialogscrollcontent.vue",
-      "source_file": "resources/js/components/ui/dialog/DialogScrollContent.vue",
+      "norm_label": "dropdownmenucheckboxitem.vue",
+      "source_file": "resources/js/components/ui/dropdown-menu/DropdownMenuCheckboxItem.vue",
       "source_location": "L1"
     },
     {
-      "id": "resources_js_components_ui_dialog_dialogscrollcontent_delegatedprops",
+      "id": "resources_js_components_ui_dropdown_menu_dropdownmenucheckboxitem_delegatedprops",
       "label": "delegatedProps",
       "_origin": "ast",
       "community": 44,
       "community_name": "@lucide/vue",
       "file_type": "code",
       "norm_label": "delegatedprops",
-      "source_file": "resources/js/components/ui/dialog/DialogScrollContent.vue",
-      "source_location": "L22"
+      "source_file": "resources/js/components/ui/dropdown-menu/DropdownMenuCheckboxItem.vue",
+      "source_location": "L16"
     },
     {
-      "id": "resources_js_components_ui_dialog_dialogscrollcontent_emits",
+      "id": "resources_js_components_ui_dropdown_menu_dropdownmenucheckboxitem_emits",
       "label": "emits",
       "_origin": "ast",
       "community": 44,
       "community_name": "@lucide/vue",
       "file_type": "code",
       "norm_label": "emits",
-      "source_file": "resources/js/components/ui/dialog/DialogScrollContent.vue",
-      "source_location": "L20"
+      "source_file": "resources/js/components/ui/dropdown-menu/DropdownMenuCheckboxItem.vue",
+      "source_location": "L14"
     },
     {
-      "id": "resources_js_components_ui_dialog_dialogscrollcontent_forwarded",
+      "id": "resources_js_components_ui_dropdown_menu_dropdownmenucheckboxitem_forwarded",
       "label": "forwarded",
       "_origin": "ast",
       "community": 44,
       "community_name": "@lucide/vue",
       "file_type": "code",
       "norm_label": "forwarded",
-      "source_file": "resources/js/components/ui/dialog/DialogScrollContent.vue",
-      "source_location": "L24"
+      "source_file": "resources/js/components/ui/dropdown-menu/DropdownMenuCheckboxItem.vue",
+      "source_location": "L18"
     },
     {
-      "id": "resources_js_components_ui_dialog_dialogscrollcontent_props",
+      "id": "resources_js_components_ui_dropdown_menu_dropdownmenucheckboxitem_props",
       "label": "props",
       "_origin": "ast",
       "community": 44,
       "community_name": "@lucide/vue",
       "file_type": "code",
       "norm_label": "props",
-      "source_file": "resources/js/components/ui/dialog/DialogScrollContent.vue",
-      "source_location": "L19"
+      "source_file": "resources/js/components/ui/dropdown-menu/DropdownMenuCheckboxItem.vue",
+      "source_location": "L13"
     },
     {
       "id": "resources_js_components_ui_dropdown_menu_dropdownmenuradioitem",
@@ -21793,92 +21993,114 @@
       "source_location": "L13"
     },
     {
-      "id": "resources_js_components_ui_select_selectitem",
-      "label": "SelectItem.vue",
+      "id": "resources_js_components_ui_select_selectscrollupbutton",
+      "label": "SelectScrollUpButton.vue",
       "_origin": "ast",
       "community": 44,
       "community_name": "@lucide/vue",
       "file_type": "code",
-      "norm_label": "selectitem.vue",
-      "source_file": "resources/js/components/ui/select/SelectItem.vue",
+      "norm_label": "selectscrollupbutton.vue",
+      "source_file": "resources/js/components/ui/select/SelectScrollUpButton.vue",
       "source_location": "L1"
     },
     {
-      "id": "resources_js_components_ui_select_selectitem_delegatedprops",
+      "id": "resources_js_components_ui_select_selectscrollupbutton_delegatedprops",
       "label": "delegatedProps",
       "_origin": "ast",
       "community": 44,
       "community_name": "@lucide/vue",
       "file_type": "code",
       "norm_label": "delegatedprops",
-      "source_file": "resources/js/components/ui/select/SelectItem.vue",
-      "source_location": "L16"
-    },
-    {
-      "id": "resources_js_components_ui_select_selectitem_forwardedprops",
-      "label": "forwardedProps",
-      "_origin": "ast",
-      "community": 44,
-      "community_name": "@lucide/vue",
-      "file_type": "code",
-      "norm_label": "forwardedprops",
-      "source_file": "resources/js/components/ui/select/SelectItem.vue",
-      "source_location": "L18"
-    },
-    {
-      "id": "resources_js_components_ui_select_selectitem_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 44,
-      "community_name": "@lucide/vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/select/SelectItem.vue",
-      "source_location": "L14"
-    },
-    {
-      "id": "resources_js_components_ui_select_selectscrolldownbutton",
-      "label": "SelectScrollDownButton.vue",
-      "_origin": "ast",
-      "community": 44,
-      "community_name": "@lucide/vue",
-      "file_type": "code",
-      "norm_label": "selectscrolldownbutton.vue",
-      "source_file": "resources/js/components/ui/select/SelectScrollDownButton.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_select_selectscrolldownbutton_delegatedprops",
-      "label": "delegatedProps",
-      "_origin": "ast",
-      "community": 44,
-      "community_name": "@lucide/vue",
-      "file_type": "code",
-      "norm_label": "delegatedprops",
-      "source_file": "resources/js/components/ui/select/SelectScrollDownButton.vue",
+      "source_file": "resources/js/components/ui/select/SelectScrollUpButton.vue",
       "source_location": "L11"
     },
     {
-      "id": "resources_js_components_ui_select_selectscrolldownbutton_forwardedprops",
+      "id": "resources_js_components_ui_select_selectscrollupbutton_forwardedprops",
       "label": "forwardedProps",
       "_origin": "ast",
       "community": 44,
       "community_name": "@lucide/vue",
       "file_type": "code",
       "norm_label": "forwardedprops",
-      "source_file": "resources/js/components/ui/select/SelectScrollDownButton.vue",
+      "source_file": "resources/js/components/ui/select/SelectScrollUpButton.vue",
       "source_location": "L13"
     },
     {
-      "id": "resources_js_components_ui_select_selectscrolldownbutton_props",
+      "id": "resources_js_components_ui_select_selectscrollupbutton_props",
       "label": "props",
       "_origin": "ast",
       "community": 44,
       "community_name": "@lucide/vue",
       "file_type": "code",
       "norm_label": "props",
-      "source_file": "resources/js/components/ui/select/SelectScrollDownButton.vue",
+      "source_file": "resources/js/components/ui/select/SelectScrollUpButton.vue",
       "source_location": "L9"
+    },
+    {
+      "id": "resources_js_components_ui_select_selecttrigger",
+      "label": "SelectTrigger.vue",
+      "_origin": "ast",
+      "community": 44,
+      "community_name": "@lucide/vue",
+      "file_type": "code",
+      "norm_label": "selecttrigger.vue",
+      "source_file": "resources/js/components/ui/select/SelectTrigger.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_select_selecttrigger_delegatedprops",
+      "label": "delegatedProps",
+      "_origin": "ast",
+      "community": 44,
+      "community_name": "@lucide/vue",
+      "file_type": "code",
+      "norm_label": "delegatedprops",
+      "source_file": "resources/js/components/ui/select/SelectTrigger.vue",
+      "source_location": "L14"
+    },
+    {
+      "id": "resources_js_components_ui_select_selecttrigger_forwardedprops",
+      "label": "forwardedProps",
+      "_origin": "ast",
+      "community": 44,
+      "community_name": "@lucide/vue",
+      "file_type": "code",
+      "norm_label": "forwardedprops",
+      "source_file": "resources/js/components/ui/select/SelectTrigger.vue",
+      "source_location": "L15"
+    },
+    {
+      "id": "resources_js_components_ui_select_selecttrigger_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 44,
+      "community_name": "@lucide/vue",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/select/SelectTrigger.vue",
+      "source_location": "L9"
+    },
+    {
+      "id": "resources_js_components_ui_spinner_spinner",
+      "label": "Spinner.vue",
+      "_origin": "ast",
+      "community": 44,
+      "community_name": "@lucide/vue",
+      "file_type": "code",
+      "norm_label": "spinner.vue",
+      "source_file": "resources/js/components/ui/spinner/Spinner.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_spinner_spinner_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 44,
+      "community_name": "@lucide/vue",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/spinner/Spinner.vue",
+      "source_location": "L6"
     },
     {
       "id": "ref_lucide_vue",
@@ -22112,70 +22334,59 @@
       "source_location": "L108"
     },
     {
-      "id": "resources_js_components_managepasskeys",
-      "label": "ManagePasskeys.vue",
+      "id": "resources_js_components_passkeyregister",
+      "label": "PasskeyRegister.vue",
       "_origin": "ast",
       "community": 47,
-      "community_name": "Security.vue",
+      "community_name": "PasskeyRegister.vue",
       "file_type": "code",
-      "norm_label": "managepasskeys.vue",
-      "source_file": "resources/js/components/ManagePasskeys.vue",
+      "norm_label": "passkeyregister.vue",
+      "source_file": "resources/js/components/PasskeyRegister.vue",
       "source_location": "L1"
     },
     {
-      "id": "resources_js_components_ui_label_index",
-      "label": "label/index.ts",
+      "id": "resources_js_components_passkeyregister_emit",
+      "label": "emit",
       "_origin": "ast",
       "community": 47,
-      "community_name": "Security.vue",
+      "community_name": "PasskeyRegister.vue",
       "file_type": "code",
-      "norm_label": "label/index.ts",
-      "source_file": "resources/js/components/ui/label/index.ts",
-      "source_location": "L1"
+      "norm_label": "emit",
+      "source_file": "resources/js/components/PasskeyRegister.vue",
+      "source_location": "L9"
     },
     {
-      "id": "resources_js_components_ui_label_label",
-      "label": "Label.vue",
+      "id": "resources_js_components_passkeyregister_name",
+      "label": "name",
       "_origin": "ast",
       "community": 47,
-      "community_name": "Security.vue",
+      "community_name": "PasskeyRegister.vue",
       "file_type": "code",
-      "norm_label": "label.vue",
-      "source_file": "resources/js/components/ui/label/Label.vue",
-      "source_location": "L1"
+      "norm_label": "name",
+      "source_file": "resources/js/components/PasskeyRegister.vue",
+      "source_location": "L35"
     },
     {
-      "id": "resources_js_components_ui_label_label_delegatedprops",
-      "label": "delegatedProps",
+      "id": "resources_js_components_passkeyregister_register_isloading_error_issupported",
+      "label": "{ register, isLoading, error, isSupported }",
       "_origin": "ast",
       "community": 47,
-      "community_name": "Security.vue",
+      "community_name": "PasskeyRegister.vue",
       "file_type": "code",
-      "norm_label": "delegatedprops",
-      "source_file": "resources/js/components/ui/label/Label.vue",
-      "source_location": "L10"
+      "norm_label": "{ register, isloading, error, issupported }",
+      "source_file": "resources/js/components/PasskeyRegister.vue",
+      "source_location": "L38"
     },
     {
-      "id": "resources_js_components_ui_label_label_props",
-      "label": "props",
+      "id": "resources_js_components_passkeyregister_showform",
+      "label": "showForm",
       "_origin": "ast",
       "community": 47,
-      "community_name": "Security.vue",
+      "community_name": "PasskeyRegister.vue",
       "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/label/Label.vue",
-      "source_location": "L8"
-    },
-    {
-      "id": "resources_js_pages_settings_security",
-      "label": "Security.vue",
-      "_origin": "ast",
-      "community": 47,
-      "community_name": "Security.vue",
-      "file_type": "code",
-      "norm_label": "security.vue",
-      "source_file": "resources/js/pages/settings/Security.vue",
-      "source_location": "L1"
+      "norm_label": "showform",
+      "source_file": "resources/js/components/PasskeyRegister.vue",
+      "source_location": "L36"
     },
     {
       "id": "resources_js_components_leadhistorypopover",
@@ -23102,94 +23313,6 @@
       "source_location": "L29"
     },
     {
-      "id": "package_optionaldependencies",
-      "label": "optionalDependencies",
-      "_origin": "ast",
-      "community": 54,
-      "community_name": "dependencies",
-      "file_type": "code",
-      "norm_label": "optionaldependencies",
-      "source_file": "package.json",
-      "source_location": "L42"
-    },
-    {
-      "id": "package_optionaldependencies_laravel_multiplex",
-      "label": "@laravel/multiplex",
-      "_origin": "ast",
-      "community": 54,
-      "community_name": "dependencies",
-      "file_type": "code",
-      "norm_label": "@laravel/multiplex",
-      "source_file": "package.json",
-      "source_location": "L43"
-    },
-    {
-      "id": "package_optionaldependencies_lightningcss_linux_x64_gnu",
-      "label": "lightningcss-linux-x64-gnu",
-      "_origin": "ast",
-      "community": 54,
-      "community_name": "dependencies",
-      "file_type": "code",
-      "norm_label": "lightningcss-linux-x64-gnu",
-      "source_file": "package.json",
-      "source_location": "L48"
-    },
-    {
-      "id": "package_optionaldependencies_lightningcss_win32_x64_msvc",
-      "label": "lightningcss-win32-x64-msvc",
-      "_origin": "ast",
-      "community": 54,
-      "community_name": "dependencies",
-      "file_type": "code",
-      "norm_label": "lightningcss-win32-x64-msvc",
-      "source_file": "package.json",
-      "source_location": "L49"
-    },
-    {
-      "id": "package_optionaldependencies_rollup_rollup_linux_x64_gnu",
-      "label": "@rollup/rollup-linux-x64-gnu",
-      "_origin": "ast",
-      "community": 54,
-      "community_name": "dependencies",
-      "file_type": "code",
-      "norm_label": "@rollup/rollup-linux-x64-gnu",
-      "source_file": "package.json",
-      "source_location": "L44"
-    },
-    {
-      "id": "package_optionaldependencies_rollup_rollup_win32_x64_msvc",
-      "label": "@rollup/rollup-win32-x64-msvc",
-      "_origin": "ast",
-      "community": 54,
-      "community_name": "dependencies",
-      "file_type": "code",
-      "norm_label": "@rollup/rollup-win32-x64-msvc",
-      "source_file": "package.json",
-      "source_location": "L45"
-    },
-    {
-      "id": "package_optionaldependencies_tailwindcss_oxide_linux_x64_gnu",
-      "label": "@tailwindcss/oxide-linux-x64-gnu",
-      "_origin": "ast",
-      "community": 54,
-      "community_name": "dependencies",
-      "file_type": "code",
-      "norm_label": "@tailwindcss/oxide-linux-x64-gnu",
-      "source_file": "package.json",
-      "source_location": "L46"
-    },
-    {
-      "id": "package_optionaldependencies_tailwindcss_oxide_win32_x64_msvc",
-      "label": "@tailwindcss/oxide-win32-x64-msvc",
-      "_origin": "ast",
-      "community": 54,
-      "community_name": "dependencies",
-      "file_type": "code",
-      "norm_label": "@tailwindcss/oxide-win32-x64-msvc",
-      "source_file": "package.json",
-      "source_location": "L47"
-    },
-    {
       "id": "resources_js_components_appcontent",
       "label": "AppContent.vue",
       "_origin": "ast",
@@ -23289,99 +23412,22 @@
       "source_location": "L1"
     },
     {
-      "id": "resources_js_components_ui_dialog_dialogcontent",
-      "label": "DialogContent.vue",
+      "id": "resources_js_types_ui",
+      "label": "ui.ts",
       "_origin": "ast",
-      "community": 56,
-      "community_name": "DialogContent.vue",
+      "community": 55,
+      "community_name": "types/index.ts",
       "file_type": "code",
-      "norm_label": "dialogcontent.vue",
-      "source_file": "resources/js/components/ui/dialog/DialogContent.vue",
+      "norm_label": "ui.ts",
+      "source_file": "resources/js/types/ui.ts",
       "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogcontent_delegatedprops",
-      "label": "delegatedProps",
-      "_origin": "ast",
-      "community": 56,
-      "community_name": "DialogContent.vue",
-      "file_type": "code",
-      "norm_label": "delegatedprops",
-      "source_file": "resources/js/components/ui/dialog/DialogContent.vue",
-      "source_location": "L24"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogcontent_emits",
-      "label": "emits",
-      "_origin": "ast",
-      "community": 56,
-      "community_name": "DialogContent.vue",
-      "file_type": "code",
-      "norm_label": "emits",
-      "source_file": "resources/js/components/ui/dialog/DialogContent.vue",
-      "source_location": "L22"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogcontent_forwarded",
-      "label": "forwarded",
-      "_origin": "ast",
-      "community": 56,
-      "community_name": "DialogContent.vue",
-      "file_type": "code",
-      "norm_label": "forwarded",
-      "source_file": "resources/js/components/ui/dialog/DialogContent.vue",
-      "source_location": "L26"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogcontent_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 56,
-      "community_name": "DialogContent.vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/dialog/DialogContent.vue",
-      "source_location": "L19"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogoverlay",
-      "label": "DialogOverlay.vue",
-      "_origin": "ast",
-      "community": 56,
-      "community_name": "DialogContent.vue",
-      "file_type": "code",
-      "norm_label": "dialogoverlay.vue",
-      "source_file": "resources/js/components/ui/dialog/DialogOverlay.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogoverlay_delegatedprops",
-      "label": "delegatedProps",
-      "_origin": "ast",
-      "community": 56,
-      "community_name": "DialogContent.vue",
-      "file_type": "code",
-      "norm_label": "delegatedprops",
-      "source_file": "resources/js/components/ui/dialog/DialogOverlay.vue",
-      "source_location": "L10"
-    },
-    {
-      "id": "resources_js_components_ui_dialog_dialogoverlay_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 56,
-      "community_name": "DialogContent.vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/dialog/DialogOverlay.vue",
-      "source_location": "L8"
     },
     {
       "id": "resources_js_components_ui_popover_popovercontent",
       "label": "PopoverContent.vue",
       "_origin": "ast",
       "community": 56,
-      "community_name": "DialogContent.vue",
+      "community_name": "PopoverContent.vue",
       "file_type": "code",
       "norm_label": "popovercontent.vue",
       "source_file": "resources/js/components/ui/popover/PopoverContent.vue",
@@ -23392,7 +23438,7 @@
       "label": "delegatedProps",
       "_origin": "ast",
       "community": 56,
-      "community_name": "DialogContent.vue",
+      "community_name": "PopoverContent.vue",
       "file_type": "code",
       "norm_label": "delegatedprops",
       "source_file": "resources/js/components/ui/popover/PopoverContent.vue",
@@ -23403,7 +23449,7 @@
       "label": "emits",
       "_origin": "ast",
       "community": 56,
-      "community_name": "DialogContent.vue",
+      "community_name": "PopoverContent.vue",
       "file_type": "code",
       "norm_label": "emits",
       "source_file": "resources/js/components/ui/popover/PopoverContent.vue",
@@ -23414,7 +23460,7 @@
       "label": "forwarded",
       "_origin": "ast",
       "community": 56,
-      "community_name": "DialogContent.vue",
+      "community_name": "PopoverContent.vue",
       "file_type": "code",
       "norm_label": "forwarded",
       "source_file": "resources/js/components/ui/popover/PopoverContent.vue",
@@ -23425,7 +23471,7 @@
       "label": "props",
       "_origin": "ast",
       "community": 56,
-      "community_name": "DialogContent.vue",
+      "community_name": "PopoverContent.vue",
       "file_type": "code",
       "norm_label": "props",
       "source_file": "resources/js/components/ui/popover/PopoverContent.vue",
@@ -23740,17 +23786,6 @@
       "source_location": "L17"
     },
     {
-      "id": "resources_js_components_ui_card_index",
-      "label": "card/index.ts",
-      "_origin": "ast",
-      "community": 60,
-      "community_name": "TwoFactorRecoveryCodes.vue",
-      "file_type": "code",
-      "norm_label": "card/index.ts",
-      "source_file": "resources/js/components/ui/card/index.ts",
-      "source_location": "L1"
-    },
-    {
       "id": "resources_js_composables_usetwofactorauth",
       "label": "useTwoFactorAuth.ts",
       "_origin": "ast",
@@ -23828,39 +23863,6 @@
       "source_location": "L1"
     },
     {
-      "id": "resources_js_components_ui_avatar_avatarimage",
-      "label": "AvatarImage.vue",
-      "_origin": "ast",
-      "community": 61,
-      "community_name": "UserInfo.vue",
-      "file_type": "code",
-      "norm_label": "avatarimage.vue",
-      "source_file": "resources/js/components/ui/avatar/AvatarImage.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_avatar_avatarimage_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 61,
-      "community_name": "UserInfo.vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/avatar/AvatarImage.vue",
-      "source_location": "L5"
-    },
-    {
-      "id": "resources_js_components_ui_avatar_index",
-      "label": "avatar/index.ts",
-      "_origin": "ast",
-      "community": 61,
-      "community_name": "UserInfo.vue",
-      "file_type": "code",
-      "norm_label": "avatar/index.ts",
-      "source_file": "resources/js/components/ui/avatar/index.ts",
-      "source_location": "L1"
-    },
-    {
       "id": "resources_js_components_userinfo",
       "label": "UserInfo.vue",
       "_origin": "ast",
@@ -23923,17 +23925,6 @@
       "community_name": "Illuminate\\Http\\Request",
       "file_type": "code",
       "norm_label": "illuminate\\cache\\ratelimiting\\limit",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
-      "id": "illuminate_database_query_joinclause",
-      "label": "Illuminate\\Database\\Query\\JoinClause",
-      "_origin": "ast",
-      "community": 62,
-      "community_name": "Illuminate\\Http\\Request",
-      "file_type": "code",
-      "norm_label": "illuminate\\database\\query\\joinclause",
       "source_file": "",
       "source_location": ""
     },
@@ -24496,6 +24487,50 @@
       "source_location": "L5"
     },
     {
+      "id": "resources_js_components_ui_select_selectitem",
+      "label": "SelectItem.vue",
+      "_origin": "ast",
+      "community": 7,
+      "community_name": "SelectContent.vue",
+      "file_type": "code",
+      "norm_label": "selectitem.vue",
+      "source_file": "resources/js/components/ui/select/SelectItem.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_select_selectitem_delegatedprops",
+      "label": "delegatedProps",
+      "_origin": "ast",
+      "community": 7,
+      "community_name": "SelectContent.vue",
+      "file_type": "code",
+      "norm_label": "delegatedprops",
+      "source_file": "resources/js/components/ui/select/SelectItem.vue",
+      "source_location": "L16"
+    },
+    {
+      "id": "resources_js_components_ui_select_selectitem_forwardedprops",
+      "label": "forwardedProps",
+      "_origin": "ast",
+      "community": 7,
+      "community_name": "SelectContent.vue",
+      "file_type": "code",
+      "norm_label": "forwardedprops",
+      "source_file": "resources/js/components/ui/select/SelectItem.vue",
+      "source_location": "L18"
+    },
+    {
+      "id": "resources_js_components_ui_select_selectitem_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 7,
+      "community_name": "SelectContent.vue",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/select/SelectItem.vue",
+      "source_location": "L14"
+    },
+    {
       "id": "resources_js_components_ui_select_selectitemtext",
       "label": "SelectItemText.vue",
       "_origin": "ast",
@@ -24518,47 +24553,69 @@
       "source_location": "L5"
     },
     {
-      "id": "resources_js_components_ui_select_selectscrollupbutton",
-      "label": "SelectScrollUpButton.vue",
+      "id": "resources_js_components_ui_select_selectlabel",
+      "label": "SelectLabel.vue",
       "_origin": "ast",
       "community": 7,
       "community_name": "SelectContent.vue",
       "file_type": "code",
-      "norm_label": "selectscrollupbutton.vue",
-      "source_file": "resources/js/components/ui/select/SelectScrollUpButton.vue",
+      "norm_label": "selectlabel.vue",
+      "source_file": "resources/js/components/ui/select/SelectLabel.vue",
       "source_location": "L1"
     },
     {
-      "id": "resources_js_components_ui_select_selectscrollupbutton_delegatedprops",
-      "label": "delegatedProps",
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "SelectContent.vue",
-      "file_type": "code",
-      "norm_label": "delegatedprops",
-      "source_file": "resources/js/components/ui/select/SelectScrollUpButton.vue",
-      "source_location": "L11"
-    },
-    {
-      "id": "resources_js_components_ui_select_selectscrollupbutton_forwardedprops",
-      "label": "forwardedProps",
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "SelectContent.vue",
-      "file_type": "code",
-      "norm_label": "forwardedprops",
-      "source_file": "resources/js/components/ui/select/SelectScrollUpButton.vue",
-      "source_location": "L13"
-    },
-    {
-      "id": "resources_js_components_ui_select_selectscrollupbutton_props",
+      "id": "resources_js_components_ui_select_selectlabel_props",
       "label": "props",
       "_origin": "ast",
       "community": 7,
       "community_name": "SelectContent.vue",
       "file_type": "code",
       "norm_label": "props",
-      "source_file": "resources/js/components/ui/select/SelectScrollUpButton.vue",
+      "source_file": "resources/js/components/ui/select/SelectLabel.vue",
+      "source_location": "L7"
+    },
+    {
+      "id": "resources_js_components_ui_select_selectscrolldownbutton",
+      "label": "SelectScrollDownButton.vue",
+      "_origin": "ast",
+      "community": 7,
+      "community_name": "SelectContent.vue",
+      "file_type": "code",
+      "norm_label": "selectscrolldownbutton.vue",
+      "source_file": "resources/js/components/ui/select/SelectScrollDownButton.vue",
+      "source_location": "L1"
+    },
+    {
+      "id": "resources_js_components_ui_select_selectscrolldownbutton_delegatedprops",
+      "label": "delegatedProps",
+      "_origin": "ast",
+      "community": 7,
+      "community_name": "SelectContent.vue",
+      "file_type": "code",
+      "norm_label": "delegatedprops",
+      "source_file": "resources/js/components/ui/select/SelectScrollDownButton.vue",
+      "source_location": "L11"
+    },
+    {
+      "id": "resources_js_components_ui_select_selectscrolldownbutton_forwardedprops",
+      "label": "forwardedProps",
+      "_origin": "ast",
+      "community": 7,
+      "community_name": "SelectContent.vue",
+      "file_type": "code",
+      "norm_label": "forwardedprops",
+      "source_file": "resources/js/components/ui/select/SelectScrollDownButton.vue",
+      "source_location": "L13"
+    },
+    {
+      "id": "resources_js_components_ui_select_selectscrolldownbutton_props",
+      "label": "props",
+      "_origin": "ast",
+      "community": 7,
+      "community_name": "SelectContent.vue",
+      "file_type": "code",
+      "norm_label": "props",
+      "source_file": "resources/js/components/ui/select/SelectScrollDownButton.vue",
       "source_location": "L9"
     },
     {
@@ -24593,50 +24650,6 @@
       "norm_label": "props",
       "source_file": "resources/js/components/ui/select/SelectSeparator.vue",
       "source_location": "L8"
-    },
-    {
-      "id": "resources_js_components_ui_select_selecttrigger",
-      "label": "SelectTrigger.vue",
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "SelectContent.vue",
-      "file_type": "code",
-      "norm_label": "selecttrigger.vue",
-      "source_file": "resources/js/components/ui/select/SelectTrigger.vue",
-      "source_location": "L1"
-    },
-    {
-      "id": "resources_js_components_ui_select_selecttrigger_delegatedprops",
-      "label": "delegatedProps",
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "SelectContent.vue",
-      "file_type": "code",
-      "norm_label": "delegatedprops",
-      "source_file": "resources/js/components/ui/select/SelectTrigger.vue",
-      "source_location": "L14"
-    },
-    {
-      "id": "resources_js_components_ui_select_selecttrigger_forwardedprops",
-      "label": "forwardedProps",
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "SelectContent.vue",
-      "file_type": "code",
-      "norm_label": "forwardedprops",
-      "source_file": "resources/js/components/ui/select/SelectTrigger.vue",
-      "source_location": "L15"
-    },
-    {
-      "id": "resources_js_components_ui_select_selecttrigger_props",
-      "label": "props",
-      "_origin": "ast",
-      "community": 7,
-      "community_name": "SelectContent.vue",
-      "file_type": "code",
-      "norm_label": "props",
-      "source_file": "resources/js/components/ui/select/SelectTrigger.vue",
-      "source_location": "L9"
     },
     {
       "id": "resources_js_components_ui_select_selectvalue",
@@ -26775,6 +26788,30 @@
       "type": "external"
     },
     {
+      "id": "resources_js_components_ui_sheet_index_sheet",
+      "label": "resources_js_components_ui_sheet_index_sheet",
+      "_origin": "semantic",
+      "community": 11,
+      "community_name": "AppHeader.vue",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_components_ui_sheet_index_sheet",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_components_ui_sheet_index_sheetcontent",
+      "label": "resources_js_components_ui_sheet_index_sheetcontent",
+      "_origin": "semantic",
+      "community": 11,
+      "community_name": "AppHeader.vue",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_components_ui_sheet_index_sheetcontent",
+      "source_file": "",
+      "type": "external"
+    },
+    {
       "id": "resources_js_components_ui_sheet_index_sheetheader",
       "label": "resources_js_components_ui_sheet_index_sheetheader",
       "_origin": "semantic",
@@ -26895,6 +26932,78 @@
       "type": "external"
     },
     {
+      "id": "ref_actions_laravel_passkeys_http_controllers_passkeyregistrationcontroller",
+      "label": "ref_actions_laravel_passkeys_http_controllers_passkeyregistrationcontroller",
+      "_origin": "semantic",
+      "community": 115,
+      "community_name": "UserMenuContent.vue",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "ref_actions_laravel_passkeys_http_controllers_passkeyregistrationcontroller",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_components_ui_dropdown_menu_index_dropdownmenugroup",
+      "label": "resources_js_components_ui_dropdown_menu_index_dropdownmenugroup",
+      "_origin": "semantic",
+      "community": 115,
+      "community_name": "UserMenuContent.vue",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_components_ui_dropdown_menu_index_dropdownmenugroup",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_components_ui_dropdown_menu_index_dropdownmenuitem",
+      "label": "resources_js_components_ui_dropdown_menu_index_dropdownmenuitem",
+      "_origin": "semantic",
+      "community": 115,
+      "community_name": "UserMenuContent.vue",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_components_ui_dropdown_menu_index_dropdownmenuitem",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_components_ui_dropdown_menu_index_dropdownmenulabel",
+      "label": "resources_js_components_ui_dropdown_menu_index_dropdownmenulabel",
+      "_origin": "semantic",
+      "community": 115,
+      "community_name": "UserMenuContent.vue",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_components_ui_dropdown_menu_index_dropdownmenulabel",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_components_ui_dropdown_menu_index_dropdownmenuseparator",
+      "label": "resources_js_components_ui_dropdown_menu_index_dropdownmenuseparator",
+      "_origin": "semantic",
+      "community": 115,
+      "community_name": "UserMenuContent.vue",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_components_ui_dropdown_menu_index_dropdownmenuseparator",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_routes_profile_index_edit",
+      "label": "resources_js_routes_profile_index_edit",
+      "_origin": "semantic",
+      "community": 115,
+      "community_name": "UserMenuContent.vue",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_routes_profile_index_edit",
+      "source_file": "",
+      "type": "external"
+    },
+    {
       "id": "ref_actions_laravel_passkeys_http_controllers_passkeyconfirmationcontroller",
       "label": "ref_actions_laravel_passkeys_http_controllers_passkeyconfirmationcontroller",
       "_origin": "semantic",
@@ -26907,26 +27016,50 @@
       "type": "external"
     },
     {
-      "id": "resources_js_components_ui_button_index_button",
-      "label": "resources_js_components_ui_button_index_button",
+      "id": "ref_inertiajs_core",
+      "label": "ref_inertiajs_core",
       "_origin": "semantic",
       "community": 122,
       "community_name": "button/index.ts",
       "external": true,
       "file_type": "concept",
-      "norm_label": "resources_js_components_ui_button_index_button",
+      "norm_label": "ref_inertiajs_core",
       "source_file": "",
       "type": "external"
     },
     {
-      "id": "resources_js_components_ui_label_index_label",
-      "label": "resources_js_components_ui_label_index_label",
+      "id": "ref_routes_verification",
+      "label": "ref_routes_verification",
       "_origin": "semantic",
       "community": 122,
       "community_name": "button/index.ts",
       "external": true,
       "file_type": "concept",
-      "norm_label": "resources_js_components_ui_label_index_label",
+      "norm_label": "ref_routes_verification",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_components_ui_spinner_index_spinner",
+      "label": "resources_js_components_ui_spinner_index_spinner",
+      "_origin": "semantic",
+      "community": 122,
+      "community_name": "button/index.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_components_ui_spinner_index_spinner",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_routes_index_logout",
+      "label": "resources_js_routes_index_logout",
+      "_origin": "semantic",
+      "community": 122,
+      "community_name": "button/index.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_routes_index_logout",
       "source_file": "",
       "type": "external"
     },
@@ -26951,6 +27084,42 @@
       "external": true,
       "file_type": "concept",
       "norm_label": "resources_js_routes_password_confirm_index_store",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_components_ui_collapsible_index_collapsible",
+      "label": "resources_js_components_ui_collapsible_index_collapsible",
+      "_origin": "semantic",
+      "community": 124,
+      "community_name": "Accounts/Index.vue",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_components_ui_collapsible_index_collapsible",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_components_ui_collapsible_index_collapsiblecontent",
+      "label": "resources_js_components_ui_collapsible_index_collapsiblecontent",
+      "_origin": "semantic",
+      "community": 124,
+      "community_name": "Accounts/Index.vue",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_components_ui_collapsible_index_collapsiblecontent",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_components_ui_collapsible_index_collapsibletrigger",
+      "label": "resources_js_components_ui_collapsible_index_collapsibletrigger",
+      "_origin": "semantic",
+      "community": 124,
+      "community_name": "Accounts/Index.vue",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_components_ui_collapsible_index_collapsibletrigger",
       "source_file": "",
       "type": "external"
     },
@@ -27054,8 +27223,8 @@
       "id": "resources_js_components_ui_skeleton_index_skeleton",
       "label": "resources_js_components_ui_skeleton_index_skeleton",
       "_origin": "semantic",
-      "community": 137,
-      "community_name": "SidebarMenuSkeleton.vue",
+      "community": 132,
+      "community_name": "vue",
       "external": true,
       "file_type": "concept",
       "norm_label": "resources_js_components_ui_skeleton_index_skeleton",
@@ -27159,14 +27328,98 @@
       "type": "external"
     },
     {
+      "id": "ref_routes_register",
+      "label": "ref_routes_register",
+      "_origin": "semantic",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "ref_routes_register",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_actions_app_http_controllers_settings_profilecontroller",
+      "label": "resources_js_actions_app_http_controllers_settings_profilecontroller",
+      "_origin": "semantic",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_actions_app_http_controllers_settings_profilecontroller",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_actions_app_http_controllers_settings_securitycontroller",
+      "label": "resources_js_actions_app_http_controllers_settings_securitycontroller",
+      "_origin": "semantic",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_actions_app_http_controllers_settings_securitycontroller",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_components_ui_button_index_button",
+      "label": "resources_js_components_ui_button_index_button",
+      "_origin": "semantic",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_components_ui_button_index_button",
+      "source_file": "",
+      "type": "external"
+    },
+    {
       "id": "resources_js_components_ui_input_index_input",
       "label": "resources_js_components_ui_input_index_input",
       "_origin": "semantic",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "external": true,
       "file_type": "concept",
       "norm_label": "resources_js_components_ui_input_index_input",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_components_ui_label_index_label",
+      "label": "resources_js_components_ui_label_index_label",
+      "_origin": "semantic",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_components_ui_label_index_label",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_routes_password_index",
+      "label": "resources_js_routes_password_index",
+      "_origin": "semantic",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_routes_password_index",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_routes_password_index_email",
+      "label": "resources_js_routes_password_index_email",
+      "_origin": "semantic",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_routes_password_index_email",
       "source_file": "",
       "type": "external"
     },
@@ -27175,10 +27428,22 @@
       "label": "resources_js_routes_password_index_update",
       "_origin": "semantic",
       "community": 152,
-      "community_name": "ResetPassword.vue",
+      "community_name": "resources_js_components_ui_button_index_button",
       "external": true,
       "file_type": "concept",
       "norm_label": "resources_js_routes_password_index_update",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "resources_js_routes_profile_index",
+      "label": "resources_js_routes_profile_index",
+      "_origin": "semantic",
+      "community": 152,
+      "community_name": "resources_js_components_ui_button_index_button",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "resources_js_routes_profile_index",
       "source_file": "",
       "type": "external"
     },
@@ -27351,18 +27616,6 @@
       "type": "external"
     },
     {
-      "id": "resources_js_components_ui_separator_index_separator",
-      "label": "resources_js_components_ui_separator_index_separator",
-      "_origin": "semantic",
-      "community": 177,
-      "community_name": "Separator.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_components_ui_separator_index_separator",
-      "source_file": "",
-      "type": "external"
-    },
-    {
       "id": "resources_js_components_ui_alert_index_alert",
       "label": "resources_js_components_ui_alert_index_alert",
       "_origin": "semantic",
@@ -27395,54 +27648,6 @@
       "external": true,
       "file_type": "concept",
       "norm_label": "resources_js_components_ui_alert_index_alerttitle",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "ref_inertiajs_core",
-      "label": "ref_inertiajs_core",
-      "_origin": "semantic",
-      "community": 19,
-      "community_name": "@inertiajs/vue3",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "ref_inertiajs_core",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "ref_routes_register",
-      "label": "ref_routes_register",
-      "_origin": "semantic",
-      "community": 19,
-      "community_name": "@inertiajs/vue3",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "ref_routes_register",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "ref_routes_verification",
-      "label": "ref_routes_verification",
-      "_origin": "semantic",
-      "community": 19,
-      "community_name": "@inertiajs/vue3",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "ref_routes_verification",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_components_ui_spinner_index_spinner",
-      "label": "resources_js_components_ui_spinner_index_spinner",
-      "_origin": "semantic",
-      "community": 19,
-      "community_name": "@inertiajs/vue3",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_components_ui_spinner_index_spinner",
       "source_file": "",
       "type": "external"
     },
@@ -27503,30 +27708,6 @@
       "external": true,
       "file_type": "concept",
       "norm_label": "resources_js_routes_index_register",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_routes_password_index",
-      "label": "resources_js_routes_password_index",
-      "_origin": "semantic",
-      "community": 19,
-      "community_name": "@inertiajs/vue3",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_routes_password_index",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_routes_password_index_email",
-      "label": "resources_js_routes_password_index_email",
-      "_origin": "semantic",
-      "community": 19,
-      "community_name": "@inertiajs/vue3",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_routes_password_index_email",
       "source_file": "",
       "type": "external"
     },
@@ -27675,86 +27856,14 @@
       "type": "external"
     },
     {
-      "id": "resources_js_components_ui_sheet_index_sheet",
-      "label": "resources_js_components_ui_sheet_index_sheet",
-      "_origin": "semantic",
-      "community": 3,
-      "community_name": "Sidebar.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_components_ui_sheet_index_sheet",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_components_ui_sheet_index_sheetcontent",
-      "label": "resources_js_components_ui_sheet_index_sheetcontent",
-      "_origin": "semantic",
-      "community": 3,
-      "community_name": "Sidebar.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_components_ui_sheet_index_sheetcontent",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_actions_app_http_controllers_settings_profilecontroller",
-      "label": "resources_js_actions_app_http_controllers_settings_profilecontroller",
+      "id": "resources_js_components_ui_separator_index_separator",
+      "label": "resources_js_components_ui_separator_index_separator",
       "_origin": "semantic",
       "community": 37,
       "community_name": "Layout.vue",
       "external": true,
       "file_type": "concept",
-      "norm_label": "resources_js_actions_app_http_controllers_settings_profilecontroller",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_components_ui_dropdown_menu_index_dropdownmenugroup",
-      "label": "resources_js_components_ui_dropdown_menu_index_dropdownmenugroup",
-      "_origin": "semantic",
-      "community": 37,
-      "community_name": "Layout.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_components_ui_dropdown_menu_index_dropdownmenugroup",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_components_ui_dropdown_menu_index_dropdownmenuitem",
-      "label": "resources_js_components_ui_dropdown_menu_index_dropdownmenuitem",
-      "_origin": "semantic",
-      "community": 37,
-      "community_name": "Layout.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_components_ui_dropdown_menu_index_dropdownmenuitem",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_components_ui_dropdown_menu_index_dropdownmenulabel",
-      "label": "resources_js_components_ui_dropdown_menu_index_dropdownmenulabel",
-      "_origin": "semantic",
-      "community": 37,
-      "community_name": "Layout.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_components_ui_dropdown_menu_index_dropdownmenulabel",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_components_ui_dropdown_menu_index_dropdownmenuseparator",
-      "label": "resources_js_components_ui_dropdown_menu_index_dropdownmenuseparator",
-      "_origin": "semantic",
-      "community": 37,
-      "community_name": "Layout.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_components_ui_dropdown_menu_index_dropdownmenuseparator",
+      "norm_label": "resources_js_components_ui_separator_index_separator",
       "source_file": "",
       "type": "external"
     },
@@ -27783,38 +27892,14 @@
       "type": "external"
     },
     {
-      "id": "resources_js_routes_index_logout",
-      "label": "resources_js_routes_index_logout",
+      "id": "resources_js_routes_security_index",
+      "label": "resources_js_routes_security_index",
       "_origin": "semantic",
       "community": 37,
       "community_name": "Layout.vue",
       "external": true,
       "file_type": "concept",
-      "norm_label": "resources_js_routes_index_logout",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_routes_profile_index",
-      "label": "resources_js_routes_profile_index",
-      "_origin": "semantic",
-      "community": 37,
-      "community_name": "Layout.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_routes_profile_index",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_routes_profile_index_edit",
-      "label": "resources_js_routes_profile_index_edit",
-      "_origin": "semantic",
-      "community": 37,
-      "community_name": "Layout.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_routes_profile_index_edit",
+      "norm_label": "resources_js_routes_security_index",
       "source_file": "",
       "type": "external"
     },
@@ -27839,42 +27924,6 @@
       "external": true,
       "file_type": "concept",
       "norm_label": "resources_js_components_ui_sheet_index_sheetdescription",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "ref_actions_laravel_passkeys_http_controllers_passkeyregistrationcontroller",
-      "label": "ref_actions_laravel_passkeys_http_controllers_passkeyregistrationcontroller",
-      "_origin": "semantic",
-      "community": 47,
-      "community_name": "Security.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "ref_actions_laravel_passkeys_http_controllers_passkeyregistrationcontroller",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_actions_app_http_controllers_settings_securitycontroller",
-      "label": "resources_js_actions_app_http_controllers_settings_securitycontroller",
-      "_origin": "semantic",
-      "community": 47,
-      "community_name": "Security.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_actions_app_http_controllers_settings_securitycontroller",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_routes_security_index",
-      "label": "resources_js_routes_security_index",
-      "_origin": "semantic",
-      "community": 47,
-      "community_name": "Security.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_routes_security_index",
       "source_file": "",
       "type": "external"
     },
@@ -28247,39 +28296,6 @@
       "external": true,
       "file_type": "concept",
       "norm_label": "resources_js_actions_laravel_passkeys_http_controllers_passkeyregistrationcontroller_destroy",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_components_ui_collapsible_index_collapsible",
-      "label": "resources_js_components_ui_collapsible_index_collapsible",
-      "community": 124,
-      "community_name": "Accounts/Index.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_components_ui_collapsible_index_collapsible",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_components_ui_collapsible_index_collapsiblecontent",
-      "label": "resources_js_components_ui_collapsible_index_collapsiblecontent",
-      "community": 124,
-      "community_name": "Accounts/Index.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_components_ui_collapsible_index_collapsiblecontent",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "resources_js_components_ui_collapsible_index_collapsibletrigger",
-      "label": "resources_js_components_ui_collapsible_index_collapsibletrigger",
-      "community": 124,
-      "community_name": "Accounts/Index.vue",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "resources_js_components_ui_collapsible_index_collapsibletrigger",
       "source_file": "",
       "type": "external"
     }
@@ -32194,7 +32210,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L317",
+      "source_location": "L329",
       "weight": 1.0
     },
     {
@@ -32206,7 +32222,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L334",
+      "source_location": "L346",
       "weight": 1.0
     },
     {
@@ -32218,7 +32234,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L347",
+      "source_location": "L359",
       "weight": 1.0
     },
     {
@@ -32230,7 +32246,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L348",
+      "source_location": "L360",
       "weight": 1.0
     },
     {
@@ -32242,7 +32258,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L358",
+      "source_location": "L370",
       "weight": 1.0
     },
     {
@@ -32254,7 +32270,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L322",
+      "source_location": "L334",
       "weight": 1.0
     },
     {
@@ -32266,7 +32282,19 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L400",
+      "source_location": "L412",
+      "weight": 1.0
+    },
+    {
+      "source": "resources_js_pages_statistics_transitiongroups",
+      "target": "resources_js_pages_statistics_byorigin",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "resources/js/pages/Statistics.vue",
+      "source_location": "L264",
       "weight": 1.0
     },
     {
@@ -32278,7 +32306,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L302",
+      "source_location": "L314",
       "weight": 1.0
     },
     {
@@ -62730,7 +62758,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "README.md",
-      "source_location": "L107",
+      "source_location": "L108",
       "weight": 1.0
     },
     {
@@ -62862,7 +62890,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "README.md",
-      "source_location": "L111",
+      "source_location": "L112",
       "weight": 1.0
     },
     {
@@ -62873,7 +62901,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "README.md",
-      "source_location": "L121",
+      "source_location": "L122",
       "weight": 1.0
     },
     {
@@ -70600,13 +70628,24 @@
     },
     {
       "source": "resources_js_pages_statistics",
-      "target": "resources_js_pages_statistics_bycount",
+      "target": "resources_js_pages_statistics_stagemove",
       "relation": "contains",
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
       "source_location": "L246",
+      "weight": 1.0
+    },
+    {
+      "source": "resources_js_pages_statistics",
+      "target": "resources_js_pages_statistics_byorigin",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "resources/js/pages/Statistics.vue",
+      "source_location": "L248",
       "weight": 1.0
     },
     {
@@ -70628,7 +70667,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L250",
+      "source_location": "L260",
       "weight": 1.0
     },
     {
@@ -70639,7 +70678,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L269",
+      "source_location": "L281",
       "weight": 1.0
     },
     {
@@ -70650,7 +70689,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L290",
+      "source_location": "L302",
       "weight": 1.0
     },
     {
@@ -70661,7 +70700,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L291",
+      "source_location": "L303",
       "weight": 1.0
     },
     {
@@ -70672,7 +70711,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L292",
+      "source_location": "L304",
       "weight": 1.0
     },
     {
@@ -70683,7 +70722,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L293",
+      "source_location": "L305",
       "weight": 1.0
     },
     {
@@ -70694,7 +70733,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L298",
+      "source_location": "L310",
       "weight": 1.0
     },
     {
@@ -70705,7 +70744,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L315",
+      "source_location": "L327",
       "weight": 1.0
     },
     {
@@ -70716,7 +70755,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L319",
+      "source_location": "L331",
       "weight": 1.0
     },
     {
@@ -70727,7 +70766,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L324",
+      "source_location": "L336",
       "weight": 1.0
     },
     {
@@ -70738,7 +70777,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L327",
+      "source_location": "L339",
       "weight": 1.0
     },
     {
@@ -70749,7 +70788,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L362",
+      "source_location": "L374",
       "weight": 1.0
     },
     {
@@ -70760,7 +70799,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L373",
+      "source_location": "L385",
       "weight": 1.0
     },
     {
@@ -70771,7 +70810,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L382",
+      "source_location": "L394",
       "weight": 1.0
     },
     {
@@ -70782,7 +70821,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L390",
+      "source_location": "L402",
       "weight": 1.0
     },
     {
@@ -70793,7 +70832,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L399",
+      "source_location": "L411",
       "weight": 1.0
     },
     {
@@ -79186,7 +79225,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "README.md",
-      "source_location": "L123",
+      "source_location": "L124",
       "weight": 1.0
     },
     {
@@ -79197,7 +79236,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "README.md",
-      "source_location": "L124",
+      "source_location": "L125",
       "weight": 1.0
     },
     {
@@ -79328,18 +79367,6 @@
       "context": "argument",
       "source_file": "resources/js/pages/Leads/Index.vue",
       "source_location": "L831",
-      "weight": 1.0
-    },
-    {
-      "source": "resources_js_pages_statistics_transitiongroups",
-      "target": "resources_js_pages_statistics_bycount",
-      "relation": "indirect_call",
-      "_origin": "ast",
-      "confidence": "INFERRED",
-      "confidence_score": 0.85,
-      "context": "argument",
-      "source_file": "resources/js/pages/Statistics.vue",
-      "source_location": "L258",
       "weight": 1.0
     },
     {
@@ -79524,5 +79551,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "f1b2929004b1b6a592d4f442bd0cf0e6b336a91b"
+  "built_at_commit": "fbb8d0ba3a17fdb99b1266411af6b5a77e2da0e2"
 }

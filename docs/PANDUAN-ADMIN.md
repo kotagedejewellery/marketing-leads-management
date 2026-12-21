@@ -56,7 +56,7 @@ Jika CS mengisi Nama CS di spreadsheet setelah lead masuk, sinkronisasi berikutn
 - Periode berlaku untuk seluruh halaman. Ringkasan, sebaran tahap, dan beban per cabang memakai **tanggal pertama lead tercatat**, sama seperti Periode lead pada daftar Leads; lead tanpa tanggal tidak ikut dihitung saat periode dipilih. Perpindahan tahap memakai **tanggal lead berpindah**. Laporan Closing dan Loss memakai **tanggal hasil akhir dicatat**.
 - **Perpindahan tahap** menunjukkan pergerakan lead pada periode yang dipilih:
     - Tiga angka di bagian atas, **Naik tahap**, **Turun tahap**, dan **Lead masuk**, menghitung lead unik. Satu lead yang naik dua kali tetap dihitung satu.
-    - Rincian arah, misalnya **Cold → Warm**, dipisah ke kolom **Naik tahap** dan **Turun tahap**, diurutkan dari jumlah terbanyak. **Belum ditandai → Cold** termasuk naik tahap. Lead yang lompat tahap tercatat langsung, misalnya **Cold → Hot**.
+    - Rincian arah, misalnya **Cold → Warm**, dipisah ke kolom **Naik tahap** dan **Turun tahap**. Di setiap kolom, rincian dikelompokkan per tahap asal (misalnya **Dari Cold**) mengikuti alur Belum ditandai → Cold → Warm → Hot → Closing, sehingga urutannya selalu sama di setiap periode. Kelompok **Dari Belum ditandai** berisi lead yang baru diberi tahap dan termasuk naik tahap. Lead yang lompat tahap tercatat langsung, misalnya **Cold → Hot**.
     - Baris **Tahap saat lead masuk** di bagian bawah menunjukkan tahap lead ketika pertama kali masuk.
     - Perubahan tahap oleh orang yang sama dalam 5 menit dihitung sebagai satu perpindahan, sehingga salah klik yang langsung dikoreksi tidak ikut terhitung.
     - Data perpindahan tersedia sejak 27 November 2026; perpindahan sebelum pencatatan otomatis aktif dilengkapi dari riwayat lead.

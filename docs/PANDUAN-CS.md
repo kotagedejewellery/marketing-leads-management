@@ -16,7 +16,7 @@ _Lihat SS 2._
 ## 2. Cari dan filter lead
 
 1. Di halaman **Leads**, ketik nama atau nomor pada kolom pencarian, lalu pilih **Cari**.
-2. Gunakan filter tahap atau **Filter lengkap** untuk mempersempit daftar, misalnya berdasarkan hasil akhir atau follow-up.
+2. Gunakan filter tahap atau **Filter lengkap** untuk mempersempit daftar, misalnya berdasarkan hasil akhir atau follow-up. Filter tahap dapat memilih satu tahap, **Semua Warm**, **Semua Hot**, atau **Belum ditandai**.
 3. Pada **Periode lead**, pilih **Bulan ini**, **Bulan sebelumnya**, **Pilih bulan**, **Tanggal belum tercatat**, atau **Semua lead aktif**.
 
 Periode menggunakan **tanggal pertama lead tercatat**, bukan tanggal follow-up. Jika pelanggan lama kembali pada bulan ini, cari juga di **Semua lead aktif** atau bulan asalnya.
@@ -49,6 +49,8 @@ Masukkan lead baru pada tab tanggal di spreadsheet cabang. Lead akan tersedia di
 ## 6. Laporan dan pengaturan akun
 
 - Buka **Statistik Saya** untuk melihat ringkasan dan hasil akhir dalam cakupan akun. Isi **Periode dari** dan **Periode sampai**, lalu pilih **Terapkan periode** untuk melihat rentang tertentu. Ringkasan dan tahap memakai tanggal pertama lead tercatat; laporan Closing dan Loss memakai tanggal hasil akhir dicatat.
+- Pada **Sebaran tahap aktif**, pilih baris **Cold**, **Warm**, **Hot**, **Closing**, atau **Belum ditandai** untuk membuka daftar lead di tahap tersebut dengan periode yang sama.
+- Pada **Perpindahan tahap**, lihat berapa lead yang berpindah, misalnya **Cold → Warm**, dalam periode yang dipilih. Pilih barisnya untuk membuka lead tersebut. Data perpindahan baru tersedia sejak fitur ini aktif.
 - Gunakan menu akun untuk mengatur profil atau keamanan dan untuk keluar dari sistem.
 - Lead dari tab harian Google Sheets masuk melalui sinkronisasi yang dikelola Admin. Nama CS yang diisi di spreadsheet setelah lead masuk akan dilengkapi otomatis pada sinkronisasi berikutnya; muat ulang halaman untuk melihatnya. Jika data belum muncul, Nama CS sumber tetap kosong, atau ada nomor lintas cabang, hubungi Admin. Pengarsipan, pemulihan, dan penghapusan lead dikelola Admin.
 

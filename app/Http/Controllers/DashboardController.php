@@ -10,6 +10,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -19,6 +20,8 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
+    private const STAGE_GROUPS = ['none', 'cold', 'warm', 'hot', 'closing'];
+
     /** Matches the 100-lead limit of bulk actions, so selecting a whole page stays within it. */
     private const LEADS_PER_PAGE = 100;
 
@@ -64,7 +67,23 @@ class DashboardController extends Controller
             $query->whereNull('l.source_branch_id');
         }
         if ($request->filled('stage')) {
-            $query->where('l.current_stage', $request->string('stage')->toString());
+            match ($stage = $request->string('stage')->toString()) {
+                'warm' => $query->whereIn('l.current_stage', ['asked', 'price_list']),
+                'hot' => $query->whereIn('l.current_stage', ['offline', 'online']),
+                'none' => $query->whereNull('l.current_stage'),
+                default => $query->where('l.current_stage', $stage),
+            };
+        }
+        if ($request->filled('transition')) {
+            [$from, $to] = explode(':', $request->string('transition')->toString());
+            $query->whereExists(function (Builder $moved) use ($from, $to, $request): void {
+                $moved->selectRaw('1')->from('lead_stage_transitions as t')->whereColumn('t.lead_id', 'l.id');
+                $from === 'entry'
+                    ? $moved->where('t.is_entry', true)
+                    : $moved->where('t.is_entry', false)->whereRaw(self::stageGroupSql('t.from_stage').' = ?', [$from]);
+                $moved->whereRaw(self::stageGroupSql('t.to_stage').' = ?', [$to]);
+                $this->applyTransitionPeriod($moved, $request, 'transition_date_from', 'transition_date_to');
+            });
         }
         if ($request->filled('outcome')) {
             match ($request->string('outcome')->toString()) {
@@ -172,7 +191,7 @@ class DashboardController extends Controller
 
         return Inertia::render('Leads/Index', [
             'leads' => $leadList,
-            'filters' => $request->only('q', 'branch', 'source_branch_missing', 'stage', 'outcome', 'outcome_factor', 'queue', 'intent', 'budget', 'lead_date_from', 'lead_date_to', 'lead_date_status', 'follow_up', 'handling', 'crm', 'cs_user_id', 'archived'),
+            'filters' => $request->only('q', 'branch', 'source_branch_missing', 'stage', 'transition', 'transition_date_from', 'transition_date_to', 'outcome', 'outcome_factor', 'queue', 'intent', 'budget', 'lead_date_from', 'lead_date_to', 'lead_date_status', 'follow_up', 'handling', 'crm', 'cs_user_id', 'archived'),
             'archiveMode' => $showArchived,
             'branches' => $request->user()->role === 'admin' ? DB::table('branches')->orderBy('name')->get(['id', 'name']) : [],
             'csAccounts' => $csAccounts,
@@ -287,6 +306,10 @@ class DashboardController extends Controller
                 'to' => $request->string('outcome_date_to')->toString() ?: null,
             ],
             'workload' => $request->user()->role === 'admin' ? $this->workload($request) : [],
+            'transitions' => $this->transitions($request),
+            'transitionsSince' => ($since = DB::table('lead_stage_transitions')->min('changed_at'))
+                ? Carbon::parse($since)->timezone(config('app.timezone'))->toDateString()
+                : null,
         ]);
     }
 
@@ -1291,6 +1314,63 @@ class DashboardController extends Controller
         return array_values($workload);
     }
 
+    /**
+     * Group-level stage moves of active visible leads in the statistics period: entries, then moves between groups.
+     *
+     * @return list<array{from: string, to: string, count: int}>
+     */
+    private function transitions(Request $request): array
+    {
+        $query = DB::table('lead_stage_transitions as t')
+            ->join('leads as l', 'l.id', '=', 't.lead_id')
+            ->whereNull('l.archived_at')
+            ->whereRaw('(t.is_entry = ? OR '.self::stageGroupSql('t.from_stage').' <> '.self::stageGroupSql('t.to_stage').')', [true])
+            ->selectRaw("CASE WHEN t.is_entry = ? THEN 'entry' ELSE ".self::stageGroupSql('t.from_stage').' END as from_group, '.self::stageGroupSql('t.to_stage').' as to_group, COUNT(DISTINCT t.lead_id) as total', [true])
+            ->groupByRaw('1, 2');
+        $this->restrictToVisibleLeads($query, $request, 'l');
+        $this->applyTransitionPeriod($query, $request, 'outcome_date_from', 'outcome_date_to');
+        $order = array_flip(['entry', ...self::STAGE_GROUPS]);
+
+        return array_values($query->get()
+            ->map(fn (object $row): array => ['from' => (string) $row->from_group, 'to' => (string) $row->to_group, 'count' => (int) $row->total])
+            ->sortBy(fn (array $row): int => $order[$row['from']] * 10 + $order[$row['to']])
+            ->all());
+    }
+
+    private function applyTransitionPeriod(Builder $query, Request $request, string $fromKey, string $toKey): void
+    {
+        if ($request->filled($fromKey)) {
+            $query->whereDate('t.changed_at', '>=', $request->string($fromKey)->toString());
+        }
+        if ($request->filled($toKey)) {
+            $query->whereDate('t.changed_at', '<=', $request->string($toKey)->toString());
+        }
+    }
+
+    /**
+     * @param  literal-string  $column
+     * @return literal-string
+     */
+    private static function stageGroupSql(string $column): string
+    {
+        return "CASE WHEN {$column} = 'clicked' THEN 'cold' WHEN {$column} IN ('asked', 'price_list') THEN 'warm' WHEN {$column} IN ('offline', 'online') THEN 'hot' WHEN {$column} = 'closing_repeat' THEN 'closing' ELSE 'none' END";
+    }
+
+    /** @return list<string> */
+    private static function transitionOptions(): array
+    {
+        $options = array_map(fn (string $to): string => "entry:{$to}", self::STAGE_GROUPS);
+        foreach (self::STAGE_GROUPS as $from) {
+            foreach (self::STAGE_GROUPS as $to) {
+                if ($from !== $to) {
+                    $options[] = "{$from}:{$to}";
+                }
+            }
+        }
+
+        return $options;
+    }
+
     private function activeLeads(Request $request): Builder
     {
         return $this->visibleLeads($request)->whereNull('l.archived_at');
@@ -1370,7 +1450,10 @@ class DashboardController extends Controller
             'q' => ['nullable', 'string', 'max:255'],
             'branch' => ['nullable', 'integer', 'exists:branches,id'],
             'source_branch_missing' => ['nullable', 'boolean'],
-            'stage' => ['nullable', Rule::in(['clicked', 'asked', 'price_list', 'offline', 'online', 'closing_repeat'])],
+            'stage' => ['nullable', Rule::in(['clicked', 'asked', 'price_list', 'offline', 'online', 'closing_repeat', 'warm', 'hot', 'none'])],
+            'transition' => ['nullable', Rule::in(self::transitionOptions())],
+            'transition_date_from' => ['nullable', 'date', 'before_or_equal:transition_date_to'],
+            'transition_date_to' => ['nullable', 'date', 'after_or_equal:transition_date_from'],
             'outcome' => ['nullable', Rule::in(['closing', 'loss', 'pending'])],
             'outcome_factor' => ['nullable', Rule::in(array_keys(LeadOutcomeFactors::CLOSING + LeadOutcomeFactors::LOSS))],
             'queue' => ['nullable', Rule::in(['unassigned', 'awaiting_account', 'needs_qualification', 'follow_up_due', 'crm_taken_over', 'source_conflict'])],

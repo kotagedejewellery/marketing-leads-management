@@ -58,6 +58,15 @@ class DashboardTest extends TestCase
             $table->text('detail')->nullable();
             $table->timestamp('created_at')->nullable();
         });
+        Schema::create('lead_stage_transitions', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('lead_id');
+            $table->boolean('is_entry')->default(false);
+            $table->string('from_stage')->nullable();
+            $table->string('to_stage')->nullable();
+            $table->unsignedBigInteger('changed_by')->nullable();
+            $table->timestamp('changed_at')->nullable();
+        });
         Schema::create('lead_collaborators', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('lead_id');

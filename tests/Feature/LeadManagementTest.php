@@ -121,6 +121,15 @@ class LeadManagementTest extends TestCase
             $table->text('detail')->nullable();
             $table->timestamp('created_at')->nullable();
         });
+        Schema::create('lead_stage_transitions', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('lead_id');
+            $table->boolean('is_entry')->default(false);
+            $table->string('from_stage')->nullable();
+            $table->string('to_stage')->nullable();
+            $table->unsignedBigInteger('changed_by')->nullable();
+            $table->timestamp('changed_at')->nullable();
+        });
         Schema::create('lead_collaborators', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('lead_id');
@@ -1416,6 +1425,82 @@ class LeadManagementTest extends TestCase
             ->has('leads.data', 1)
             ->where('leads.current_page', 2));
         $this->get('/leads?page=0')->assertSessionHasErrors('page');
+    }
+
+    public function test_lead_list_filters_by_stage_group_and_unmarked_stage(): void
+    {
+        $admin = $this->user('admin');
+        foreach (['Klik' => 'clicked', 'Tanya' => 'asked', 'Pricelist' => 'price_list', 'Offline' => 'offline', 'Online' => 'online', 'Closing' => 'closing_repeat', 'Kosong' => null] as $name => $stage) {
+            \DB::table('leads')->insert(['name' => $name, 'contact_raw' => $name, 'contact_key' => "contact:{$name}", 'current_stage' => $stage, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $names = fn (string $stage): array => collect($this->actingAs($admin)->get("/leads?stage={$stage}")->inertiaProps('leads.data'))->pluck('name')->sort()->values()->all();
+
+        $this->assertSame(['Pricelist', 'Tanya'], $names('warm'));
+        $this->assertSame(['Offline', 'Online'], $names('hot'));
+        $this->assertSame(['Kosong'], $names('none'));
+        $this->assertSame(['Tanya'], $names('asked'));
+        $this->actingAs($admin)->get('/leads?stage=lukewarm')->assertSessionHasErrors('stage');
+    }
+
+    public function test_statistics_stage_counts_match_the_drill_down_lead_list(): void
+    {
+        $admin = $this->user('admin');
+        $palagan = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $bandung = \DB::table('branches')->insertGetId(['name' => 'Bandung']);
+        $rows = [
+            ['clicked', $palagan, '2026-12-02'], ['asked', $palagan, '2026-12-03'], ['price_list', $palagan, '2026-12-04'],
+            ['offline', $palagan, '2026-12-05'], ['closing_repeat', $palagan, '2026-12-06'], [null, $palagan, '2026-12-07'],
+            ['asked', $palagan, '2026-11-30'], ['asked', $bandung, '2026-12-03'], ['online', $palagan, null],
+        ];
+        foreach ($rows as $index => [$stage, $branch, $date]) {
+            \DB::table('leads')->insert(['name' => "Lead {$index}", 'contact_raw' => "Lead {$index}", 'contact_key' => "contact:lead-{$index}", 'current_stage' => $stage, 'source_branch_id' => $branch, 'lead_created_on' => $date, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        \DB::table('leads')->insert(['name' => 'Arsip', 'contact_raw' => 'Arsip', 'contact_key' => 'contact:arsip', 'current_stage' => 'asked', 'source_branch_id' => $palagan, 'lead_created_on' => '2026-12-03', 'archived_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $period = "branch={$palagan}&lead_date_from=2026-12-01&lead_date_to=2026-12-20";
+        $stats = $this->actingAs($admin)->get("/statistics?branch={$palagan}&outcome_date_from=2026-12-01&outcome_date_to=2026-12-20")->inertiaProps('stats');
+
+        foreach (['clicked' => 'cold', 'warm' => 'warm', 'hot' => 'hot', 'closing_repeat' => 'closing', 'none' => 'unclassified'] as $stage => $stat) {
+            $this->assertSame($stats[$stat], $this->get("/leads?stage={$stage}&{$period}")->inertiaProps('leads.total'), "Tahap {$stage}");
+        }
+        $this->assertSame(2, $stats['warm']);
+    }
+
+    public function test_statistics_stage_transitions_match_the_drill_down_lead_list(): void
+    {
+        $admin = $this->user('admin');
+        $palagan = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $bandung = \DB::table('branches')->insertGetId(['name' => 'Bandung']);
+        $moves = [
+            'A' => [$palagan, null, [[true, null, 'clicked', '2026-12-02'], [false, 'clicked', 'asked', '2026-12-05'], [false, 'asked', 'price_list', '2026-12-06']]],
+            'B' => [$palagan, null, [[true, null, null, '2026-12-02'], [false, null, 'offline', '2026-12-07']]],
+            'C' => [$palagan, null, [[true, null, 'clicked', '2026-11-20'], [false, 'clicked', 'asked', '2026-11-28']]],
+            'D' => [$palagan, null, [[false, 'offline', 'asked', '2026-12-08']]],
+            'E' => [$bandung, null, [[false, 'clicked', 'asked', '2026-12-05']]],
+            'F' => [$palagan, now(), [[false, 'clicked', 'asked', '2026-12-05']]],
+            'G' => [$palagan, null, [[false, 'clicked', 'asked', '2026-12-03'], [false, 'price_list', 'clicked', '2026-12-04'], [false, 'clicked', 'price_list', '2026-12-09']]],
+        ];
+        foreach ($moves as $name => [$branch, $archivedAt, $transitions]) {
+            $leadId = \DB::table('leads')->insertGetId(['name' => $name, 'contact_raw' => $name, 'contact_key' => "contact:{$name}", 'source_branch_id' => $branch, 'archived_at' => $archivedAt, 'created_at' => now(), 'updated_at' => now()]);
+            foreach ($transitions as [$isEntry, $from, $to, $date]) {
+                \DB::table('lead_stage_transitions')->insert(['lead_id' => $leadId, 'is_entry' => $isEntry, 'from_stage' => $from, 'to_stage' => $to, 'changed_at' => "{$date} 10:00:00"]);
+            }
+        }
+        $response = $this->actingAs($admin)->get("/statistics?branch={$palagan}&outcome_date_from=2026-12-01&outcome_date_to=2026-12-20");
+
+        $this->assertSame([
+            ['from' => 'entry', 'to' => 'none', 'count' => 1],
+            ['from' => 'entry', 'to' => 'cold', 'count' => 1],
+            ['from' => 'none', 'to' => 'hot', 'count' => 1],
+            ['from' => 'cold', 'to' => 'warm', 'count' => 2],
+            ['from' => 'warm', 'to' => 'cold', 'count' => 1],
+            ['from' => 'hot', 'to' => 'warm', 'count' => 1],
+        ], $response->inertiaProps('transitions'));
+        $this->assertSame('2026-11-20', $response->inertiaProps('transitionsSince'));
+        foreach ($response->inertiaProps('transitions') as $row) {
+            $total = $this->get("/leads?transition={$row['from']}:{$row['to']}&transition_date_from=2026-12-01&transition_date_to=2026-12-20&branch={$palagan}")->inertiaProps('leads.total');
+            $this->assertSame($row['count'], $total, "{$row['from']} ke {$row['to']}");
+        }
+        $this->get('/leads?transition=cold:entry')->assertSessionHasErrors('transition');
     }
 
     public function test_empty_lead_list_reports_an_empty_first_page(): void
@@ -2826,6 +2911,25 @@ class LeadManagementTest extends TestCase
             'inline' => true,
             'milestones' => ['asked'],
         ])->assertNotFound();
+    }
+
+    public function test_stage_changes_are_recorded_as_transitions(): void
+    {
+        $admin = $this->user('admin');
+        app(LeadImportService::class)->import([['source_row_no' => '1', 'source_date_raw' => '2026-12-01', 'source_tab' => null, 'contact_raw' => '+6285400000101', 'imported_keterangan' => 'tanya harga']], null);
+        $leadId = (int) \DB::table('leads')->where('contact_key', 'phone:6285400000101')->value('id');
+        $transitions = fn (): array => \DB::table('lead_stage_transitions')->where('lead_id', $leadId)->orderBy('id')
+            ->get(['is_entry', 'from_stage', 'to_stage', 'changed_by'])->map(fn ($row) => [(bool) $row->is_entry, $row->from_stage, $row->to_stage, $row->changed_by === null ? null : (int) $row->changed_by])->all();
+
+        $this->actingAs($admin)->patch("/leads/{$leadId}", ['milestones' => ['asked', 'offline']])->assertRedirect();
+        $this->actingAs($admin)->patch("/leads/{$leadId}", ['milestones' => ['asked', 'offline'], 'keterangan' => 'Datang Sabtu'])->assertRedirect();
+        $this->actingAs($admin)->patch("/leads/{$leadId}", ['milestones' => []])->assertRedirect();
+
+        $this->assertSame([
+            [true, null, 'asked', null],
+            [false, 'asked', 'offline', $admin->id],
+            [false, 'offline', null, $admin->id],
+        ], $transitions());
     }
 
     public function test_current_stage_follows_the_highest_milestone(): void

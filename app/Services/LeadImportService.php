@@ -231,6 +231,14 @@ class LeadImportService
                         'marked_by' => $actorId,
                     ]);
                 }
+                DB::table('lead_stage_transitions')->insert([
+                    'lead_id' => $leadId,
+                    'is_entry' => true,
+                    'from_stage' => null,
+                    'to_stage' => $this->currentStage($milestones),
+                    'changed_by' => $actorId,
+                    'changed_at' => now(),
+                ]);
                 DB::table('lead_activity')->insert([
                     'lead_id' => $leadId,
                     'actor_id' => $actorId,

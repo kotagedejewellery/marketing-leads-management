@@ -5,7 +5,7 @@ Panduan ini membantu Admin mengelola sumber data, akun, lead, dan pemantauan. Gu
 ## Memulai pekerjaan harian
 
 1. Buka **Dashboard** untuk melihat prioritas kerja dan lead terbaru. Gunakan **Buka leads** atau **Lihat laporan** untuk berpindah ke daftar atau statistik.
-2. Di **Leads**, gunakan pencarian nama/nomor, filter cabang, tahap, dan queue. Queue membantu menemukan lead yang menunggu akun CS, perlu kualifikasi, jatuh tempo, diambil alih CRM, atau memiliki nomor lintas cabang.
+2. Di **Leads**, gunakan pencarian nama/nomor, filter cabang, tahap, dan queue. Filter tahap dapat memilih satu tahap, **Semua Warm**, **Semua Hot**, atau **Belum ditandai**. Queue membantu menemukan lead yang menunggu akun CS, perlu kualifikasi, jatuh tempo, diambil alih CRM, atau memiliki nomor lintas cabang.
 3. Gunakan **Periode lead** untuk memilih semua lead, bulan ini, bulan sebelumnya, bulan tertentu, atau tanggal yang belum tercatat. Bulan menggunakan tanggal pertama lead tercatat; pelanggan lama yang kembali pada bulan lain tetap termasuk berdasarkan tanggal pertamanya.
 4. Buka detail lead untuk melihat **Data dari import** dan **Riwayat**, serta mengubah kebutuhan, budget, tindak lanjut, hasil akhir, keterangan, dan perjalanan lead bila diperlukan. Simpan perubahan di halaman detail.
 5. Untuk menambahkan lead, isi tab tanggal pada spreadsheet cabang yang terhubung. Lead masuk melalui sinkronisasi. Untuk tindakan massal, pilih lead pada daftar; Admin dapat mengarsipkan pilihan atau menetapkan cabang untuk lead yang belum memiliki cabang sumber.
@@ -54,6 +54,8 @@ Jika CS mengisi Nama CS di spreadsheet setelah lead masuk, sinkronisasi berikutn
 - **Closing** dan **Loss** adalah hasil akhir yang dicatat terpisah dari arsip. Lengkapi faktor dan catatan jika diminta; lead Loss tidak otomatis diarsipkan.
 - Di **Statistik**, pilih cabang sumber serta **Periode dari** dan **Periode sampai**, lalu **Terapkan periode**. Halaman menampilkan kesiapan tindak lanjut, tahapan, beban kerja, kualitas data, dan hasil akhir.
 - Periode berlaku untuk seluruh halaman. Ringkasan, sebaran tahap, dan beban per cabang memakai **tanggal pertama lead tercatat**, sama seperti Periode lead pada daftar Leads; lead tanpa tanggal tidak ikut dihitung saat periode dipilih. Laporan Closing dan Loss memakai **tanggal hasil akhir dicatat**. **Buka lead** pada beban per cabang membuka daftar Leads dengan periode yang sama.
+- Untuk melihat lead mana saja di sebuah tahap, pilih baris **Cold**, **Warm**, **Hot**, **Closing**, atau **Belum ditandai** pada **Sebaran tahap aktif**. Daftar Leads terbuka dengan tahap, cabang, dan periode yang sama, sehingga jumlahnya sesuai dengan angka di Statistik. Ubah atau hapus filter tersebut dari daftar Leads bila diperlukan.
+- **Perpindahan tahap** menampilkan berapa lead yang berpindah, misalnya **Cold → Warm**, berdasarkan tanggal perpindahan dalam periode. Lead yang lompat tahap tercatat langsung (misalnya **Cold → Hot**), lead yang mundur tetap ditampilkan, dan **Masuk langsung** berarti tahap saat lead pertama kali masuk. Pilih barisnya untuk membuka lead tersebut di daftar Leads. Perpindahan baru dicatat sejak fitur ini aktif, sehingga periode sebelum tanggal yang tertera di halaman belum lengkap.
 
 ## Pengaturan akun sendiri
 

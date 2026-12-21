@@ -453,6 +453,7 @@ class LeadController extends Controller
             if (($record->current_stage ?? null) !== $currentStage) {
                 $updates['current_stage'] = $currentStage;
                 $changes[] = 'Status kerja diperbarui';
+                DB::table('lead_stage_transitions')->insert(['lead_id' => $lead, 'is_entry' => false, 'from_stage' => $record->current_stage ?? null, 'to_stage' => $currentStage, 'changed_by' => $request->user()->id, 'changed_at' => now()]);
             }
 
             if ($updates || $changes) {
@@ -673,6 +674,7 @@ class LeadController extends Controller
             DB::table('lead_collaborators')->whereIn('lead_id', $ids)->delete();
             DB::table('lead_activity')->whereIn('lead_id', $ids)->delete();
             DB::table('lead_milestones')->whereIn('lead_id', $ids)->delete();
+            DB::table('lead_stage_transitions')->whereIn('lead_id', $ids)->delete();
             DB::table('leads')->whereIn('id', $ids)->delete();
         });
     }

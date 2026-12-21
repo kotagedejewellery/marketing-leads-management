@@ -54,6 +54,8 @@ const props = defineProps<{
         lead_count: number;
         is_unassigned_source_branch?: boolean;
     }>;
+    transitions: Array<{ from: string; to: string; count: number }>;
+    transitionsSince: string | null;
 }>();
 
 const isAdmin = usePage().props.auth.user?.role === 'admin';
@@ -74,23 +76,32 @@ const workloadDescription = computed(() =>
         : 'Jumlah lead aktif berdasarkan cabang sumber.',
 );
 const stages = computed(() => [
-    { label: 'Cold', note: 'Klik saja', value: props.stats.cold },
     {
+        key: 'clicked',
+        label: 'Cold',
+        note: 'Klik saja',
+        value: props.stats.cold,
+    },
+    {
+        key: 'warm',
         label: 'Warm',
         note: 'Tanya-Tanya atau pricelist',
         value: props.stats.warm,
     },
     {
+        key: 'hot',
         label: 'Hot',
         note: 'Datang offline atau diskusi online',
         value: props.stats.hot,
     },
     {
+        key: 'closing_repeat',
         label: 'Closing',
         note: 'Closing / Repeat Order',
         value: props.stats.closing,
     },
     {
+        key: 'none',
         label: 'Belum ditandai',
         note: 'Tahap belum dipilih saat input atau impor',
         value: props.stats.unclassified,
@@ -143,12 +154,9 @@ const outcomeLeadsHref = (outcome: string, factor: string) => {
 
     return `/leads?${params.toString()}`;
 };
-const workloadLeadsHref = (item: (typeof props.workload)[number]) => {
-    const params = new URLSearchParams(
-        item.is_unassigned_source_branch
-            ? { source_branch_missing: '1' }
-            : { branch: String(item.id) },
-    );
+// Leads opened from a statistic carry the applied period, so the list matches the count.
+const periodLeadsHref = (filters: Record<string, string>) => {
+    const params = new URLSearchParams(filters);
     if (props.outcomePeriod.from) {
         params.set('lead_date_from', props.outcomePeriod.from);
     }
@@ -158,6 +166,49 @@ const workloadLeadsHref = (item: (typeof props.workload)[number]) => {
 
     return `/leads?${params.toString()}`;
 };
+const workloadLeadsHref = (item: (typeof props.workload)[number]) =>
+    periodLeadsHref(
+        item.is_unassigned_source_branch
+            ? { source_branch_missing: '1' }
+            : { branch: String(item.id) },
+    );
+const stageGroupLabels: Record<string, string> = {
+    entry: 'Masuk langsung',
+    none: 'Belum ditandai',
+    cold: 'Cold',
+    warm: 'Warm',
+    hot: 'Hot',
+    closing: 'Closing',
+};
+const transitionLeadsHref = (transition: { from: string; to: string }) => {
+    const params = new URLSearchParams({
+        transition: `${transition.from}:${transition.to}`,
+    });
+    if (isAdmin && props.filters.branch) {
+        params.set('branch', String(props.filters.branch));
+    }
+    if (props.outcomePeriod.from) {
+        params.set('transition_date_from', props.outcomePeriod.from);
+    }
+    if (props.outcomePeriod.to) {
+        params.set('transition_date_to', props.outcomePeriod.to);
+    }
+
+    return `/leads?${params.toString()}`;
+};
+// Moves are recorded only from the day the report went live, so earlier periods are incomplete.
+const transitionsIncomplete = computed(
+    () =>
+        !props.transitionsSince ||
+        !props.outcomePeriod.from ||
+        props.outcomePeriod.from < props.transitionsSince,
+);
+const stageLeadsHref = (stage: string) =>
+    periodLeadsHref(
+        isAdmin && props.filters.branch
+            ? { stage, branch: String(props.filters.branch) }
+            : { stage },
+    );
 </script>
 
 <template>
@@ -291,10 +342,12 @@ const workloadLeadsHref = (item: (typeof props.workload)[number]) => {
                     </p>
                 </div>
                 <div class="border-t border-kgj-line">
-                    <div
+                    <Link
                         v-for="stage in stages"
                         :key="stage.label"
-                        class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 border-b border-kgj-line px-5 py-4 last:border-b-0 sm:px-7"
+                        :href="stageLeadsHref(stage.key)"
+                        :aria-label="`Buka ${stage.value} lead tahap ${stage.label}`"
+                        class="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-4 border-b border-kgj-line px-5 py-4 transition last:border-b-0 hover:bg-[#faf7ef] sm:px-7"
                     >
                         <span>
                             <strong class="block text-sm">{{
@@ -304,6 +357,9 @@ const workloadLeadsHref = (item: (typeof props.workload)[number]) => {
                                 stage.note
                             }}</span>
                         </span>
+                        <span class="text-xs text-kgj-muted" aria-hidden="true"
+                            >Buka lead</span
+                        >
                         <strong
                             class="min-w-12 text-right text-2xl font-bold tabular-nums"
                             >{{ percentage(stage.value) }}</strong
@@ -312,7 +368,7 @@ const workloadLeadsHref = (item: (typeof props.workload)[number]) => {
                             class="min-w-12 text-right text-xs font-medium text-kgj-muted tabular-nums"
                             >{{ stage.value }} lead</span
                         >
-                    </div>
+                    </Link>
                 </div>
             </section>
 
@@ -439,6 +495,82 @@ const workloadLeadsHref = (item: (typeof props.workload)[number]) => {
                 </p>
             </section>
         </div>
+
+        <section
+            class="kgj-surface mt-7 overflow-hidden"
+            aria-labelledby="transitions-heading"
+        >
+            <div class="px-5 py-5 sm:px-7">
+                <h2 id="transitions-heading" class="text-lg font-semibold">
+                    Perpindahan tahap
+                </h2>
+                <p class="mt-1 text-sm text-kgj-muted">
+                    Jumlah lead yang berpindah tahap pada periode ini, menurut
+                    tanggal perpindahannya. Satu lead dihitung sekali per arah
+                    perpindahan; lead yang lompat tahap tercatat langsung, dan
+                    lead yang mundur tetap ditampilkan.
+                </p>
+                <p
+                    v-if="transitionsIncomplete"
+                    class="mt-2 text-xs text-[#865124]"
+                >
+                    {{
+                        transitionsSince
+                            ? `Data perpindahan baru tersedia sejak ${transitionsSince}; perpindahan sebelum tanggal itu tidak tercatat.`
+                            : 'Perpindahan tahap mulai dicatat sejak fitur ini aktif; belum ada data.'
+                    }}
+                </p>
+            </div>
+            <ul
+                v-if="transitions.length"
+                class="divide-y divide-kgj-line border-t border-kgj-line"
+            >
+                <li
+                    v-for="transition in transitions"
+                    :key="`${transition.from}:${transition.to}`"
+                >
+                    <Link
+                        :href="transitionLeadsHref(transition)"
+                        :aria-label="`Buka ${transition.count} lead dari ${stageGroupLabels[transition.from]} ke ${stageGroupLabels[transition.to]}`"
+                        class="flex min-h-14 items-center justify-between gap-4 px-5 py-4 transition hover:bg-[#faf7ef] sm:px-7"
+                    >
+                        <span
+                            class="flex min-w-0 flex-wrap items-center gap-2 text-sm"
+                        >
+                            <strong>{{
+                                stageGroupLabels[transition.from]
+                            }}</strong>
+                            <ArrowRight
+                                class="size-4 shrink-0 text-kgj-gold-deep"
+                                aria-hidden="true"
+                            />
+                            <strong>{{
+                                stageGroupLabels[transition.to]
+                            }}</strong>
+                        </span>
+                        <span class="flex items-center gap-3">
+                            <span
+                                class="text-xs text-kgj-muted"
+                                aria-hidden="true"
+                                >Buka lead</span
+                            >
+                            <strong class="text-lg tabular-nums"
+                                >{{ transition.count }}
+                                <span class="text-xs font-medium text-kgj-muted"
+                                    >lead</span
+                                ></strong
+                            >
+                        </span>
+                    </Link>
+                </li>
+            </ul>
+            <p
+                v-else
+                class="border-t border-kgj-line px-5 py-10 text-center text-sm text-kgj-muted sm:px-7"
+            >
+                Belum ada perpindahan tahap pada periode ini.
+            </p>
+        </section>
 
         <section class="mt-7 grid gap-7 xl:grid-cols-2">
             <section

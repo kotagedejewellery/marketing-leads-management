@@ -90,7 +90,7 @@ Lead dapat diarsipkan agar tidak tampil di daftar kerja, lalu dipulihkan kembali
 
 ### Statistik
 
-Ringkasan jumlah lead, kelengkapan data, jadwal follow-up, sebaran tahap, beban kerja per cabang, serta laporan Closing dan Loss beserta alasannya.
+Ringkasan jumlah lead, kelengkapan data, jadwal follow-up, sebaran tahap, perpindahan tahap (misalnya Cold ke Warm), beban kerja per cabang, serta laporan Closing dan Loss beserta alasannya.
 
 - Pilih **cabang** dan **periode** untuk melihat laporan pada rentang waktu tertentu.
 - Ringkasan, tahap, dan beban cabang dihitung berdasarkan **tanggal lead masuk**.

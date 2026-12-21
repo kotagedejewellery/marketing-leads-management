@@ -134,6 +134,9 @@ const props = defineProps<{
         branch?: string;
         source_branch_missing?: string;
         stage?: string;
+        transition?: string;
+        transition_date_from?: string;
+        transition_date_to?: string;
         outcome?: string;
         outcome_factor?: string;
         queue?: string;
@@ -188,6 +191,18 @@ const q = ref(props.filters.q || '');
 const branch = ref(props.filters.branch || '');
 const sourceBranchMissing = ref(props.filters.source_branch_missing || '');
 const stage = ref(props.filters.stage || '');
+// Set only from the Statistics stage-move report; shown and cleared like other filters.
+const transition = ref(props.filters.transition || '');
+const transitionDateFrom = ref(props.filters.transition_date_from || '');
+const transitionDateTo = ref(props.filters.transition_date_to || '');
+const transitionGroupLabels: Record<string, string> = {
+    entry: 'Masuk langsung',
+    none: 'Belum ditandai',
+    cold: 'Cold',
+    warm: 'Warm',
+    hot: 'Hot',
+    closing: 'Closing',
+};
 const outcome = ref(props.filters.outcome || '');
 const queue = ref(props.filters.queue || '');
 const intent = ref(props.filters.intent || '');
@@ -507,6 +522,7 @@ const hasFilters = computed(() =>
         branch.value ||
         sourceBranchMissing.value ||
         stage.value ||
+        transition.value ||
         outcome.value ||
         queue.value ||
         intent.value ||
@@ -526,6 +542,16 @@ const activeFilterText = computed(() =>
         branch.value ? 'Cabang dipilih' : '',
         sourceBranchMissing.value ? 'Tanpa cabang sumber' : '',
         stage.value ? 'Tahap dipilih' : '',
+        transition.value
+            ? `Perpindahan: ${transition.value
+                  .split(':')
+                  .map((group) => transitionGroupLabels[group] || group)
+                  .join(' → ')}${
+                  transitionDateFrom.value || transitionDateTo.value
+                      ? ` (${transitionDateFrom.value || 'awal'} – ${transitionDateTo.value || 'akhir'})`
+                      : ''
+              }`
+            : '',
         outcome.value
             ? outcome.value === 'pending'
                 ? 'Hasil akhir belum ada'
@@ -654,6 +680,11 @@ const applyFiltersNow = () =>
             branch: branch.value || undefined,
             source_branch_missing: sourceBranchMissing.value || undefined,
             stage: stage.value || undefined,
+            transition: transition.value || undefined,
+            transition_date_from:
+                (transition.value && transitionDateFrom.value) || undefined,
+            transition_date_to:
+                (transition.value && transitionDateTo.value) || undefined,
             outcome: outcome.value || undefined,
             queue: queue.value || undefined,
             intent: intent.value || undefined,
@@ -776,6 +807,9 @@ const clearFilters = () =>
         branch.value = '';
         sourceBranchMissing.value = '';
         stage.value = '';
+        transition.value = '';
+        transitionDateFrom.value = '';
+        transitionDateTo.value = '';
         outcome.value = '';
         queue.value = '';
         intent.value = '';
@@ -1085,6 +1119,9 @@ onBeforeUnmount(() => {
                     @change="applyFilters"
                 >
                     <option value="">Semua tahap</option>
+                    <option value="warm">Semua Warm</option>
+                    <option value="hot">Semua Hot</option>
+                    <option value="none">Belum ditandai</option>
                     <option value="clicked">Klik saja</option>
                     <option value="asked">Tanya-Tanya</option>
                     <option value="price_list">Sampai Pricelist</option>

@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { ChevronDown, Ellipsis } from '@lucide/vue';
+import { computed, nextTick, ref } from 'vue';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import {
     Dialog,
     DialogClose,
@@ -10,6 +16,14 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 type Account = {
     id: number;
@@ -24,16 +38,17 @@ type Account = {
     legacy_collaborator_count: number;
     source_name_aliases: string[];
 };
+type UnmatchedSourceName = {
+    name: string;
+    branch_id: number;
+    branch_name: string;
+    count: number;
+    ambiguous: boolean;
+};
 const props = defineProps<{
     accounts: Account[];
     branches: { id: number; name: string }[];
-    unmatched_source_names: {
-        name: string;
-        branch_id: number;
-        branch_name: string;
-        count: number;
-        ambiguous: boolean;
-    }[];
+    unmatched_source_names: UnmatchedSourceName[];
 }>();
 const form = useForm({
     name: '',
@@ -62,8 +77,10 @@ const needsLegacyRelease = computed(() =>
         editingAccount.value.legacy_collaborator_count,
     ),
 );
+const prefillNote = ref('');
 const cancel = () => {
     editingId.value = null;
+    prefillNote.value = '';
     form.reset();
     form.clearErrors();
 };
@@ -83,6 +100,82 @@ const save = () => {
     const options = { onSuccess: cancel };
     if (editingId.value) form.patch(`/accounts/${editingId.value}`, options);
     else form.post('/accounts', options);
+};
+// Source names without an account, grouped by branch with the largest share first.
+const reviewOpen = ref(false);
+const unmatchedGroups = computed(() => {
+    const groups = new Map<
+        number,
+        {
+            branch_id: number;
+            branch_name: string;
+            total: number;
+            items: UnmatchedSourceName[];
+        }
+    >();
+    for (const item of props.unmatched_source_names) {
+        const group = groups.get(item.branch_id) ?? {
+            branch_id: item.branch_id,
+            branch_name: item.branch_name,
+            total: 0,
+            items: [],
+        };
+        group.total += item.count;
+        group.items.push(item);
+        groups.set(item.branch_id, group);
+    }
+
+    return [...groups.values()]
+        .map((group) => ({
+            ...group,
+            items: [...group.items].sort((a, b) => b.count - a.count),
+        }))
+        .sort((a, b) => b.total - a.total);
+});
+const unmatchedLeadTotal = computed(() =>
+    props.unmatched_source_names.reduce((sum, item) => sum + item.count, 0),
+);
+// Mirrors App\Support\CsName::key, which decides whether a source name belongs to an account.
+const csNameKey = (name: string) => {
+    const key = name.trim().toLowerCase();
+    return key === 'bela' ? 'bella' : key;
+};
+const branchCsAccounts = (branchId: number) =>
+    props.accounts.filter(
+        (account) =>
+            account.role === 'cs' &&
+            account.active &&
+            account.branch_id === branchId,
+    );
+const accountsUsingName = (item: UnmatchedSourceName) =>
+    branchCsAccounts(item.branch_id).filter((account) =>
+        [account.name, ...account.source_name_aliases].some(
+            (name) => csNameKey(name) === csNameKey(item.name),
+        ),
+    );
+const focusField = (id: string) =>
+    nextTick(() => document.getElementById(id)?.focus());
+const addAsAlias = (account: Account, item: UnmatchedSourceName) => {
+    edit(account);
+    const aliases = account.source_name_aliases;
+    if (!aliases.some((name) => csNameKey(name) === csNameKey(item.name))) {
+        form.source_name_aliases = [...aliases, item.name].join('\n');
+    }
+    prefillNote.value = `“${item.name}” ditambahkan ke nama sumber ${account.name}. Pilih Simpan perubahan untuk menyimpan.`;
+    focusField('account-aliases');
+};
+const reviewAccount = (account: Account, item: UnmatchedSourceName) => {
+    edit(account);
+    prefillNote.value = `“${item.name}” dipakai lebih dari satu akun di ${item.branch_name}. Hapus nama ini dari akun yang tidak sesuai.`;
+    focusField('account-aliases');
+};
+const createFromSourceName = (item: UnmatchedSourceName) => {
+    cancel();
+    form.name = item.name;
+    form.role = 'cs';
+    form.branch_id = String(item.branch_id);
+    prefillNote.value = `Akun CS baru untuk “${item.name}” di ${item.branch_name}. Lengkapi email dan kata sandi, lalu pilih Tambah akun.`;
+    focusField('account-email');
 };
 const setActive = (account: Account, active: boolean) => {
     accountToToggle.value = null;
@@ -130,33 +223,183 @@ const reconcileSourceLeads = () => {
         <p class="kgj-subtitle">
             Satu cabang dapat memiliki beberapa akun CS aktif.
         </p>
-        <section
+        <Collapsible
             v-if="unmatched_source_names.length"
-            class="kgj-surface mt-6 p-4 sm:p-5"
+            v-model:open="reviewOpen"
+            as="section"
+            class="kgj-surface mt-6 overflow-hidden"
             aria-labelledby="unmatched-names-heading"
         >
-            <h2 id="unmatched-names-heading" class="font-semibold">
-                Nama CS sumber perlu diperiksa
-            </h2>
-            <p class="mt-2 text-sm text-kgj-muted">
-                Buat akun CS atau tambahkan alias yang sesuai. Penugasan yang
-                sudah ada tetap dipertahankan sampai admin merekonsiliasinya.
-            </p>
-            <ul class="mt-3 space-y-2 text-sm">
-                <li
-                    v-for="item in unmatched_source_names"
-                    :key="`${item.branch_id}-${item.name}`"
-                >
-                    <strong>{{ item.name }}</strong> · {{ item.branch_name }} ·
-                    {{ item.count }} lead ·
-                    {{
-                        item.ambiguous
-                            ? 'Nama cocok dengan beberapa akun'
-                            : 'Belum cocok dengan akun aktif'
-                    }}
-                </li>
-            </ul>
-        </section>
+            <div
+                class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+            >
+                <div>
+                    <h2 id="unmatched-names-heading" class="font-semibold">
+                        Nama CS sumber perlu diperiksa
+                    </h2>
+                    <p class="mt-1 text-sm text-kgj-muted">
+                        <strong class="text-kgj-ink tabular-nums">{{
+                            unmatched_source_names.length
+                        }}</strong>
+                        nama ·
+                        <strong class="text-kgj-ink tabular-nums">{{
+                            unmatchedGroups.length
+                        }}</strong>
+                        cabang ·
+                        <strong class="text-kgj-ink tabular-nums">{{
+                            unmatchedLeadTotal.toLocaleString('id-ID')
+                        }}</strong>
+                        lead belum terhubung ke akun CS
+                    </p>
+                </div>
+                <CollapsibleTrigger as-child>
+                    <button class="kgj-button-secondary shrink-0" type="button">
+                        {{ reviewOpen ? 'Sembunyikan' : 'Tampilkan' }}
+                        <ChevronDown
+                            class="size-4 transition-transform"
+                            :class="{ 'rotate-180': reviewOpen }"
+                            aria-hidden="true"
+                        />
+                    </button>
+                </CollapsibleTrigger>
+            </div>
+            <CollapsibleContent>
+                <div class="border-t border-kgj-line p-4 sm:p-5">
+                    <p class="text-sm text-kgj-muted">
+                        Jadikan nama sebagai alias akun CS yang sesuai, atau
+                        buat akun baru. Penugasan yang sudah ada tetap
+                        dipertahankan sampai admin merekonsiliasinya.
+                    </p>
+                    <div
+                        class="mt-4 grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3"
+                    >
+                        <section
+                            v-for="group in unmatchedGroups"
+                            :key="group.branch_id"
+                            :aria-labelledby="`unmatched-branch-${group.branch_id}`"
+                        >
+                            <h3
+                                :id="`unmatched-branch-${group.branch_id}`"
+                                class="flex items-baseline justify-between gap-3 border-b border-kgj-line pb-2 text-[11px] font-bold tracking-[0.12em] text-kgj-muted uppercase"
+                            >
+                                {{ group.branch_name }}
+                                <span class="tabular-nums"
+                                    >{{
+                                        group.total.toLocaleString('id-ID')
+                                    }}
+                                    lead</span
+                                >
+                            </h3>
+                            <ul class="divide-y divide-kgj-line">
+                                <li
+                                    v-for="item in group.items"
+                                    :key="item.name"
+                                    class="flex min-h-11 items-center gap-3 text-sm"
+                                >
+                                    <span class="min-w-0 flex-1">
+                                        <strong
+                                            class="block truncate font-medium"
+                                            >{{ item.name }}</strong
+                                        >
+                                        <span
+                                            v-if="item.ambiguous"
+                                            class="block text-xs text-[#865124]"
+                                            >Cocok dengan beberapa akun</span
+                                        >
+                                    </span>
+                                    <span class="text-kgj-muted tabular-nums"
+                                        >{{ item.count }} lead</span
+                                    >
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger as-child>
+                                            <button
+                                                class="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-kgj-muted transition hover:bg-[#f3f0e8] hover:text-kgj-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kgj-gold"
+                                                type="button"
+                                                :aria-label="`Tindak lanjuti nama ${item.name} di ${item.branch_name}`"
+                                            >
+                                                <Ellipsis
+                                                    class="size-4"
+                                                    aria-hidden="true"
+                                                />
+                                            </button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent
+                                            align="end"
+                                            class="w-64 border-kgj-line bg-kgj-paper text-kgj-ink"
+                                        >
+                                            <template v-if="item.ambiguous">
+                                                <DropdownMenuLabel
+                                                    class="text-xs font-normal text-kgj-muted"
+                                                    >Periksa akun yang memakai
+                                                    nama ini</DropdownMenuLabel
+                                                >
+                                                <DropdownMenuItem
+                                                    v-for="account in accountsUsingName(
+                                                        item,
+                                                    )"
+                                                    :key="account.id"
+                                                    @select="
+                                                        reviewAccount(
+                                                            account,
+                                                            item,
+                                                        )
+                                                    "
+                                                    >{{
+                                                        account.name
+                                                    }}</DropdownMenuItem
+                                                >
+                                            </template>
+                                            <template v-else>
+                                                <DropdownMenuLabel
+                                                    class="text-xs font-normal text-kgj-muted"
+                                                    >Jadikan alias akun CS
+                                                    {{
+                                                        item.branch_name
+                                                    }}</DropdownMenuLabel
+                                                >
+                                                <DropdownMenuItem
+                                                    v-for="account in branchCsAccounts(
+                                                        item.branch_id,
+                                                    )"
+                                                    :key="account.id"
+                                                    @select="
+                                                        addAsAlias(
+                                                            account,
+                                                            item,
+                                                        )
+                                                    "
+                                                    >{{
+                                                        account.name
+                                                    }}</DropdownMenuItem
+                                                >
+                                                <DropdownMenuItem
+                                                    v-if="
+                                                        !branchCsAccounts(
+                                                            item.branch_id,
+                                                        ).length
+                                                    "
+                                                    disabled
+                                                    >Belum ada akun CS aktif di
+                                                    cabang ini</DropdownMenuItem
+                                                >
+                                            </template>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuItem
+                                                @select="
+                                                    createFromSourceName(item)
+                                                "
+                                                >Buat akun CS
+                                                baru</DropdownMenuItem
+                                            >
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </li>
+                            </ul>
+                        </section>
+                    </div>
+                </div>
+            </CollapsibleContent>
+        </Collapsible>
         <form
             class="kgj-surface mt-7 grid gap-4 p-4 sm:p-5 md:grid-cols-2"
             @submit.prevent="save"
@@ -232,6 +475,7 @@ const reconcileSourceLeads = () => {
             >
             <label v-if="needsBranch" class="grid gap-1 text-sm font-medium"
                 >Nama CS sumber / alias<textarea
+                    id="account-aliases"
                     v-model="form.source_name_aliases"
                     class="kgj-input min-h-24"
                     placeholder="Satu nama per baris"
@@ -276,6 +520,13 @@ const reconcileSourceLeads = () => {
                     >
                 </span>
             </label>
+            <p
+                v-if="prefillNote"
+                class="text-sm text-kgj-gold-deep md:col-span-2"
+                role="status"
+            >
+                {{ prefillNote }}
+            </p>
             <div class="flex items-end gap-2">
                 <button class="kgj-button-primary" :disabled="form.processing">
                     {{
@@ -286,7 +537,7 @@ const reconcileSourceLeads = () => {
                               : 'Tambah akun'
                     }}</button
                 ><button
-                    v-if="editingId"
+                    v-if="editingId || prefillNote"
                     class="kgj-button-secondary"
                     type="button"
                     @click="cancel"

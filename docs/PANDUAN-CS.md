@@ -61,7 +61,7 @@ Masukkan lead baru pada tab tanggal di spreadsheet cabang. Lead akan tersedia di
     - Pilih nama lead untuk membuka detailnya. Tombol kembali di browser membawa Anda ke Statistik dengan panel yang sama.
     - Pilih **Kelola di halaman Leads** untuk membuka daftar lengkap. Tutup panel dengan tombol **×** atau tombol Esc.
 - Gunakan menu akun untuk mengatur profil atau keamanan dan untuk keluar dari sistem.
-- Lead dari tab harian Google Sheets masuk melalui sinkronisasi yang dikelola Admin. Nama CS yang diisi di spreadsheet setelah lead masuk akan dilengkapi otomatis pada sinkronisasi berikutnya; muat ulang halaman untuk melihatnya. Jika data belum muncul, Nama CS sumber tetap kosong, atau ada nomor lintas cabang, hubungi Admin. Pengarsipan, pemulihan, dan penghapusan lead dikelola Admin.
+- Lead dari tab harian Google Sheets masuk melalui sinkronisasi yang dikelola Admin. Nama CS yang diisi di spreadsheet setelah lead masuk akan dilengkapi otomatis pada sinkronisasi berikutnya; muat ulang halaman untuk melihatnya. Tulis Nama CS di spreadsheet dengan ejaan yang sama setiap kali, sesuai nama akun Anda. Ejaan yang berbeda, misalnya urutan nama dibalik atau ditambah keterangan, membuat lead tidak terhubung ke akun Anda; jika Anda memakai nama lain, minta Admin menambahkannya sebagai alias. Jika data belum muncul, Nama CS sumber tetap kosong, atau ada nomor lintas cabang, hubungi Admin. Pengarsipan, pemulihan, dan penghapusan lead dikelola Admin.
 
 _Lihat SS 7._
 

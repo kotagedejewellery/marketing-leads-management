@@ -102,6 +102,7 @@ Ringkasan jumlah lead, kelengkapan data, jadwal follow-up, sebaran tahap, perpin
 
 - Menambah dan mengubah cabang, serta menentukan CS default untuk lead baru.
 - Membuat akun CS, mencatat variasi nama CS yang dipakai di spreadsheet, dan menonaktifkan akun yang tidak lagi digunakan.
+- Memeriksa **nama CS sumber** di spreadsheet yang belum terhubung ke akun. Daftarnya dikelompokkan per cabang dan diurutkan dari lead terbanyak, dan setiap nama dapat langsung dijadikan alias akun CS yang sesuai atau dibuatkan akun baru.
 - Menghubungkan lead yang menunggu akun CS setelah akunnya tersedia.
 
 ### Pengaturan akun pribadi

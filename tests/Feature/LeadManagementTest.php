@@ -2293,6 +2293,31 @@ class LeadManagementTest extends TestCase
         $this->assertDatabaseHas('leads', ['contact_key' => 'phone:6285815316702', 'imported_cs_name' => '']);
     }
 
+    public function test_sync_records_source_cs_filled_on_the_same_row_in_lead_history(): void
+    {
+        [$branch, , $row] = $this->blankSourceCsLead();
+        $filled = [...$row, 'imported_cs_name' => 'Nanda'];
+        app(LeadImportService::class)->import([$filled], null, 'sheet-a', $branch);
+        app(LeadImportService::class)->import([$filled], null, 'sheet-a', $branch);
+        $leadId = \DB::table('leads')->where('contact_key', 'phone:6285815316702')->value('id');
+        $this->assertSame(1, \DB::table('lead_activity')->where('lead_id', $leadId)->where('action', 'Nama CS sumber diisi dari Google Sheets')->count());
+        $this->assertDatabaseHas('lead_activity', ['lead_id' => $leadId, 'actor_id' => null, 'action' => 'Nama CS sumber diisi dari Google Sheets', 'detail' => 'Nama CS sumber diisi: Nanda. CS utama tidak diubah.']);
+    }
+
+    public function test_sync_records_source_cs_filled_from_another_spreadsheet_and_skips_conflicts(): void
+    {
+        [$branch, , $row] = $this->blankSourceCsLead();
+        $admin = $this->user('admin');
+        app(LeadImportService::class)->import([
+            [...$row, 'source_row_no' => 'Whatsapp 2 #1', 'imported_cs_name' => 'Nanda'],
+            [...$row, 'source_row_no' => 'Whatsapp 2 #2', 'imported_cs_name' => 'Dila'],
+        ], $admin->id, 'sheet-b', $branch);
+        $this->assertDatabaseMissing('lead_activity', ['action' => 'Nama CS sumber diisi dari Google Sheets']);
+        app(LeadImportService::class)->import([[...$row, 'imported_cs_name' => 'Nanda']], $admin->id, 'sheet-c', $branch);
+        $leadId = \DB::table('leads')->where('contact_key', 'phone:6285815316702')->value('id');
+        $this->assertDatabaseHas('lead_activity', ['lead_id' => $leadId, 'actor_id' => $admin->id, 'action' => 'Nama CS sumber diisi dari Google Sheets', 'detail' => 'Nama CS sumber diisi: Nanda. CS utama tidak diubah.']);
+    }
+
     public function test_reconciliation_ignores_blank_duplicate_rows_only_for_blank_source_cs(): void
     {
         [$branch, , $row] = $this->blankSourceCsLead();

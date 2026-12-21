@@ -112,7 +112,7 @@ class LeadImportService
 
                         continue;
                     }
-                    if ($this->refreshSourceData((int) $sourceOccurrenceLeadId, $row, $spreadsheetId, $sourceBranchId, $isLatest && ! $historicalSource)) {
+                    if ($this->refreshSourceData((int) $sourceOccurrenceLeadId, $row, $spreadsheetId, $sourceBranchId, $isLatest && ! $historicalSource, $actorId)) {
                         $summary['enriched']++;
                         DB::table('lead_activity')->insert([
                             'lead_id' => $sourceOccurrenceLeadId,
@@ -152,7 +152,7 @@ class LeadImportService
                             $leadId,
                             $refreshKnownSourceData ? $row : ['imported_previous_keterangan' => $row['imported_previous_keterangan'] ?? null],
                         );
-                        $sourceCsFilled = ! $isCrossBranch && $this->fillMissingSourceCs($leadId, $row, $sourceBranchId);
+                        $sourceCsFilled = ! $isCrossBranch && $this->fillMissingSourceCs($leadId, $row, $sourceBranchId, $actorId);
                         $sourceDataUpdated = $sourceDataUpdated || $sourceCsFilled;
                         $this->recordSourceOccurrence($leadId, $spreadsheetId, $sourceBranchId, $row, $sourceHash);
                         if ($isCrossBranch) {
@@ -634,7 +634,7 @@ class LeadImportService
     }
 
     /** @param array<string, string|null> $row */
-    private function refreshSourceData(int $leadId, array $row, ?string $spreadsheetId = null, ?int $sourceBranchId = null, bool $refreshOtherFields = true): bool
+    private function refreshSourceData(int $leadId, array $row, ?string $spreadsheetId = null, ?int $sourceBranchId = null, bool $refreshOtherFields = true, ?int $actorId = null): bool
     {
         $lead = (array) DB::table('leads')->where('id', $leadId)->lockForUpdate()->first([
             'source_row_no', 'source_branch_id', 'source_date_raw', 'lead_created_on', 'respond_time', 'imported_cs_name', 'imported_previous_keterangan', 'imported_keterangan',
@@ -655,12 +655,26 @@ class LeadImportService
         }
 
         DB::table('leads')->where('id', $leadId)->update([...$updates, 'updated_at' => now()]);
+        if ($sourceName !== null) {
+            $this->recordSourceCsFilled($leadId, $actorId, $sourceName);
+        }
 
         return true;
     }
 
+    private function recordSourceCsFilled(int $leadId, ?int $actorId, string $sourceName): void
+    {
+        DB::table('lead_activity')->insert([
+            'lead_id' => $leadId,
+            'actor_id' => $actorId,
+            'action' => 'Nama CS sumber diisi dari Google Sheets',
+            'detail' => "Nama CS sumber diisi: {$sourceName}. CS utama tidak diubah.",
+            'created_at' => now(),
+        ]);
+    }
+
     /** @param array<string, string|null> $row */
-    private function fillMissingSourceCs(int $leadId, array $row, ?int $sourceBranchId): bool
+    private function fillMissingSourceCs(int $leadId, array $row, ?int $sourceBranchId, ?int $actorId): bool
     {
         $lead = (array) DB::table('leads')->where('id', $leadId)->lockForUpdate()->first(['source_branch_id', 'imported_cs_name', 'lead_created_on']);
         $sourceName = $lead ? $this->missingSourceCsName($leadId, $lead, $row, $sourceBranchId) : null;
@@ -668,6 +682,7 @@ class LeadImportService
             return false;
         }
         DB::table('leads')->where('id', $leadId)->update(['imported_cs_name' => $sourceName, 'revision' => DB::raw('revision + 1'), 'updated_at' => now()]);
+        $this->recordSourceCsFilled($leadId, $actorId, $sourceName);
 
         return true;
     }

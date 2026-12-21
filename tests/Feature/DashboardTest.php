@@ -31,6 +31,7 @@ class DashboardTest extends TestCase
             $table->string('current_stage')->nullable();
             $table->string('intent_buying')->nullable();
             $table->date('usage_date')->nullable();
+            $table->date('lead_created_on')->nullable();
             $table->string('budget')->nullable();
             $table->string('outcome')->nullable();
             $table->string('outcome_factor')->nullable();
@@ -631,6 +632,47 @@ class DashboardTest extends TestCase
                 ->where('outcomes.loss.total', 0)
                 ->where('outcomePeriod.from', '2026-11-01')
                 ->where('outcomePeriod.to', '2026-11-30'),
+        );
+    }
+
+    public function test_statistics_period_filters_active_lead_sections_by_lead_date(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['role' => 'admin'])->save();
+        $palaganId = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $bandungId = \DB::table('branches')->insertGetId(['name' => 'Bandung']);
+        $lead = fn (array $attributes): array => [
+            'source_branch_id' => $palaganId, 'current_stage' => 'clicked', 'lead_created_on' => null, 'archived_at' => null,
+            'intent_buying' => null, 'usage_date' => null, 'budget' => null, 'next_follow_up_at' => null,
+            'created_at' => now(), 'updated_at' => now(), ...$attributes,
+        ];
+        \DB::table('leads')->insert([
+            $lead(['name' => 'Dalam periode', 'lead_created_on' => '2026-12-05', 'current_stage' => 'asked', 'intent_buying' => 'tunangan', 'usage_date' => '2027-01-10', 'budget' => '5-10', 'next_follow_up_at' => '2026-12-22 10:00:00']),
+            $lead(['name' => 'Bulan lalu', 'source_branch_id' => $bandungId, 'lead_created_on' => '2026-11-20']),
+            $lead(['name' => 'Tanpa tanggal']),
+            $lead(['name' => 'Diarsipkan', 'lead_created_on' => '2026-12-10', 'archived_at' => now()]),
+            $lead(['name' => 'Tanpa cabang', 'source_branch_id' => null, 'lead_created_on' => '2026-12-03']),
+        ]);
+
+        $this->actingAs($admin)->get('/statistics?outcome_date_from=2026-12-01&outcome_date_to=2026-12-20')->assertInertia(
+            fn (Assert $page) => $page
+                ->where('stats.total', 2)
+                ->where('stats.warm', 1)
+                ->where('stats.cold', 1)
+                ->where('quality.total', 2)
+                ->where('quality.complete', 1)
+                ->where('quality.follow_up_set', 1)
+                ->where('workload.0.name', 'Bandung')
+                ->where('workload.0.lead_count', 0)
+                ->where('workload.1.name', 'Palagan')
+                ->where('workload.1.lead_count', 1)
+                ->where('workload.2.name', 'Tanpa cabang sumber')
+                ->where('workload.2.lead_count', 1),
+        );
+        $this->actingAs($admin)->get('/statistics')->assertInertia(
+            fn (Assert $page) => $page
+                ->where('stats.total', 4)
+                ->where('workload.1.lead_count', 2),
         );
     }
 

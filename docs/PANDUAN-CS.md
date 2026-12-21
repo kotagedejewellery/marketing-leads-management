@@ -48,9 +48,9 @@ Masukkan lead baru pada tab tanggal di spreadsheet cabang. Lead akan tersedia di
 
 ## 6. Laporan dan pengaturan akun
 
-- Buka **Statistik Saya** untuk melihat ringkasan dan hasil akhir dalam cakupan akun. Atur periode hasil akhir jika diperlukan.
+- Buka **Statistik Saya** untuk melihat ringkasan dan hasil akhir dalam cakupan akun. Isi **Periode dari** dan **Periode sampai**, lalu pilih **Terapkan periode** untuk melihat rentang tertentu. Ringkasan dan tahap memakai tanggal pertama lead tercatat; laporan Closing dan Loss memakai tanggal hasil akhir dicatat.
 - Gunakan menu akun untuk mengatur profil atau keamanan dan untuk keluar dari sistem.
-- Lead dari tab harian Google Sheets masuk melalui sinkronisasi yang dikelola Admin. Jika data belum muncul, Nama CS sumber kosong, atau ada nomor lintas cabang, hubungi Admin. Pengarsipan, pemulihan, dan penghapusan lead dikelola Admin.
+- Lead dari tab harian Google Sheets masuk melalui sinkronisasi yang dikelola Admin. Nama CS yang diisi di spreadsheet setelah lead masuk akan dilengkapi otomatis pada sinkronisasi berikutnya; muat ulang halaman untuk melihatnya. Jika data belum muncul, Nama CS sumber tetap kosong, atau ada nomor lintas cabang, hubungi Admin. Pengarsipan, pemulihan, dan penghapusan lead dikelola Admin.
 
 _Lihat SS 7._
 
@@ -66,6 +66,6 @@ Ambil gambar dengan **akun CS** dan gunakan data contoh atau samarkan nama, nomo
 | 4   | **Leads**: satu baris yang memperlihatkan tahap, kualifikasi, keterangan, dan status penyimpanan. Geser tabel bila perlu. |
 | 5   | **Detail lead**: tindak lanjut berikutnya, keterangan, dan tombol **Simpan perubahan**.                                   |
 | 6   | **Detail lead**: pilihan **Hasil akhir** dan faktor Closing/Loss.                                                         |
-| 7   | **Statistik Saya**: ringkasan dan filter periode hasil akhir.                                                             |
+| 7   | **Statistik Saya**: ringkasan dan filter periode.                                                                         |
 
 Letakkan setiap screenshot setelah bagian yang memuat penanda SS terkait. Bila satu layar terlalu lebar, gunakan dua potongan yang tetap memperlihatkan judul kolom dan lead yang sama.

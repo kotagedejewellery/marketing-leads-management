@@ -27,7 +27,9 @@ Use forward-only, non-destructive migrations. Before any risky migration, seed, 
 
 - Test proportionally to risk, prioritising business logic, permissions, calculations, data mutation, migrations, shared behaviour, and regressions. Report only checks actually run.
 - Optimise only for the task or an evidenced bottleneck. Prefer removing unnecessary work, then query/payload efficiency, pagination, caching with clear invalidation, and indexes backed by real access patterns. Preserve simplicity.
-- Use Agent Browser for browser-level flow validation when available: snapshot, act, then take a fresh snapshot before reusing element references. Use Agent Desktop for desktop/OS or cross-application flows when available, after checking its status and reading its desktop and platform guidance. Report scenario, expected result, actual result, and blockers.
+- **Browser testing and screenshots** (E2E, QA, UI verification, smoke tests, screenshots of web pages or the app): use the `agent-browser` skill and CLI. Load its guide with `agent-browser skills get core` before any other `agent-browser` command. Snapshot, act, then take a fresh snapshot before reusing element references. Use Claude in Chrome, the built-in browser, or computer use only when the user explicitly asks for them.
+- Use Agent Desktop for desktop/OS or cross-application flows when available, after checking its status and reading its desktop and platform guidance.
+- For every browser or desktop check, report scenario, expected result, actual result, and blockers.
 - For new UI, redesigns, or an unclear visual direction, use available reference-search tooling and briefly name the source and rationale. Adapt it to the KGJ brand, design system, components, and stack. Small changes follow the existing design.
 - If a required Graphify, UI, test, build, or browser/desktop tool is unavailable or fails, report the command and relevant error. Do not fabricate a substitute result or install a replacement without approval.
 

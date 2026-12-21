@@ -7,6 +7,7 @@ use App\Support\CsName;
 use App\Support\LeadBudgetRanges;
 use App\Support\LeadOutcomeFactors;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -1156,7 +1157,7 @@ class DashboardController extends Controller
     /** @return array{total: int, cold: int, warm: int, hot: int, closing: int, unclassified: int} */
     private function stats(Request $request): array
     {
-        $counts = (array) $this->activeLeads($request)
+        $counts = (array) $this->periodLeads($request)
             ->selectRaw("COUNT(*) as total, COALESCE(SUM(CASE WHEN l.current_stage = 'clicked' THEN 1 ELSE 0 END), 0) as cold, COALESCE(SUM(CASE WHEN l.current_stage IN ('asked', 'price_list') THEN 1 ELSE 0 END), 0) as warm, COALESCE(SUM(CASE WHEN l.current_stage IN ('offline', 'online') THEN 1 ELSE 0 END), 0) as hot, COALESCE(SUM(CASE WHEN l.current_stage = 'closing_repeat' THEN 1 ELSE 0 END), 0) as closing, COALESCE(SUM(CASE WHEN l.current_stage IS NULL THEN 1 ELSE 0 END), 0) as unclassified")
             ->first();
 
@@ -1201,7 +1202,7 @@ class DashboardController extends Controller
     /** @return array{total: int, complete: int, follow_up_set: int, needs_qualification: int, without_follow_up: int} */
     private function quality(Request $request): array
     {
-        $counts = (array) $this->activeLeads($request)
+        $counts = (array) $this->periodLeads($request)
             ->selectRaw('COUNT(*) as total, COALESCE(SUM(CASE WHEN l.intent_buying IS NOT NULL AND l.usage_date IS NOT NULL AND l.budget IS NOT NULL THEN 1 ELSE 0 END), 0) as complete, COALESCE(SUM(CASE WHEN l.next_follow_up_at IS NOT NULL THEN 1 ELSE 0 END), 0) as follow_up_set, COALESCE(SUM(CASE WHEN l.intent_buying IS NULL OR l.usage_date IS NULL OR l.budget IS NULL THEN 1 ELSE 0 END), 0) as needs_qualification, COALESCE(SUM(CASE WHEN l.next_follow_up_at IS NULL THEN 1 ELSE 0 END), 0) as without_follow_up')
             ->first();
 
@@ -1258,7 +1259,10 @@ class DashboardController extends Controller
     private function workload(Request $request): array
     {
         $query = DB::table('branches as b')
-            ->leftJoin('leads as l', fn ($join) => $join->on('l.source_branch_id', '=', 'b.id')->whereNull('l.archived_at'))
+            ->leftJoin('leads as l', function (JoinClause $join) use ($request): void {
+                $join->on('l.source_branch_id', '=', 'b.id')->whereNull('l.archived_at');
+                $this->applyLeadDatePeriod($join, $request, 'l');
+            })
             ->groupBy('b.id', 'b.name')
             ->orderBy('b.name')
             ->select('b.id', 'b.name', DB::raw('COUNT(l.id) as lead_count'));
@@ -1269,10 +1273,11 @@ class DashboardController extends Controller
 
         $workload = $query->get()->all();
         if (! $request->filled('branch')) {
-            $withoutSourceBranch = DB::table('leads')
-                ->whereNull('archived_at')
-                ->whereNull('source_branch_id')
-                ->count();
+            $withoutSourceBranchQuery = DB::table('leads as l')
+                ->whereNull('l.archived_at')
+                ->whereNull('l.source_branch_id');
+            $this->applyLeadDatePeriod($withoutSourceBranchQuery, $request, 'l');
+            $withoutSourceBranch = $withoutSourceBranchQuery->count();
             if ($withoutSourceBranch > 0) {
                 $workload[] = (object) [
                     'id' => null,
@@ -1289,6 +1294,25 @@ class DashboardController extends Controller
     private function activeLeads(Request $request): Builder
     {
         return $this->visibleLeads($request)->whereNull('l.archived_at');
+    }
+
+    /** Active leads whose lead date falls in the statistics period; the period reuses the outcome date parameters. */
+    private function periodLeads(Request $request): Builder
+    {
+        $query = $this->activeLeads($request);
+        $this->applyLeadDatePeriod($query, $request, 'l');
+
+        return $query;
+    }
+
+    private function applyLeadDatePeriod(Builder $query, Request $request, string $alias): void
+    {
+        if ($request->filled('outcome_date_from')) {
+            $query->whereDate("{$alias}.lead_created_on", '>=', $request->string('outcome_date_from')->toString());
+        }
+        if ($request->filled('outcome_date_to')) {
+            $query->whereDate("{$alias}.lead_created_on", '<=', $request->string('outcome_date_to')->toString());
+        }
     }
 
     private function outcomeLeads(Request $request): Builder

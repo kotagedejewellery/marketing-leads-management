@@ -143,10 +143,21 @@ const outcomeLeadsHref = (outcome: string, factor: string) => {
 
     return `/leads?${params.toString()}`;
 };
-const workloadLeadsHref = (item: (typeof props.workload)[number]) =>
-    item.is_unassigned_source_branch
-        ? '/leads?source_branch_missing=1'
-        : `/leads?branch=${item.id}`;
+const workloadLeadsHref = (item: (typeof props.workload)[number]) => {
+    const params = new URLSearchParams(
+        item.is_unassigned_source_branch
+            ? { source_branch_missing: '1' }
+            : { branch: String(item.id) },
+    );
+    if (props.outcomePeriod.from) {
+        params.set('lead_date_from', props.outcomePeriod.from);
+    }
+    if (props.outcomePeriod.to) {
+        params.set('lead_date_to', props.outcomePeriod.to);
+    }
+
+    return `/leads?${params.toString()}`;
+};
 </script>
 
 <template>
@@ -189,13 +200,13 @@ const workloadLeadsHref = (item: (typeof props.workload)[number]) =>
                 </select></label
             >
             <label class="grid flex-1 gap-2 text-sm font-semibold"
-                >Hasil akhir dari<input
+                >Periode dari<input
                     v-model="outcomeDateFrom"
                     class="kgj-input"
                     type="date"
             /></label>
             <label class="grid flex-1 gap-2 text-sm font-semibold"
-                >Hasil akhir sampai<input
+                >Periode sampai<input
                     v-model="outcomeDateTo"
                     class="kgj-input"
                     type="date"
@@ -211,6 +222,11 @@ const workloadLeadsHref = (item: (typeof props.workload)[number]) =>
                 Reset
             </Link>
         </form>
+        <p class="mt-2 text-xs leading-5 text-kgj-muted">
+            Ringkasan, tahap, dan beban cabang memakai tanggal lead; lead tanpa
+            tanggal tidak ikut saat periode dipilih. Laporan Closing dan Loss
+            memakai tanggal hasil akhir dicatat.
+        </p>
 
         <section
             class="kgj-surface mt-8 overflow-hidden"
@@ -444,8 +460,9 @@ const workloadLeadsHref = (item: (typeof props.workload)[number]) =>
                                 {{ report.description }}
                             </p>
                             <p class="mt-1 text-xs text-kgj-muted">
-                                Periode {{ outcomePeriodText }}. Termasuk lead
-                                yang telah diarsipkan.
+                                Hasil akhir dicatat
+                                {{ outcomePeriodText }}. Termasuk lead yang
+                                telah diarsipkan.
                             </p>
                         </div>
                         <strong class="text-2xl tabular-nums">

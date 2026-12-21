@@ -1,71 +1,126 @@
 # KGJ Leads
 
-KGJ Leads adalah ruang kerja internal untuk membantu tim Customer Service (CS) dan Admin Kotagede Jewellery mengelola lead dengan rapi, cepat, dan mudah dipantau.
+KGJ Leads adalah ruang kerja internal Kotagede Jewellery untuk mengelola calon pelanggan (lead) dari awal percakapan sampai hasil akhirnya. Sistem ini dipakai oleh tim Customer Service (CS) dan Admin setiap hari, di komputer maupun ponsel.
 
-Sistem ini menggantikan proses pemantauan lead yang sebelumnya tersebar di spreadsheet harian. Setiap calon pelanggan memiliki satu data utama, status yang jelas, serta riwayat pembaruan yang dapat ditelusuri.
+Sebelumnya, pemantauan lead tersebar di banyak tab spreadsheet harian dan kolom akun WhatsApp. Di KGJ Leads, setiap calon pelanggan memiliki **satu data utama**, **satu status terbaru**, dan **riwayat lengkap** yang dapat ditelusuri kapan saja.
 
-## Tujuan
+## Tujuan sistem
 
-- Memudahkan CS melihat dan memperbarui lead yang menjadi tanggung jawabnya.
-- Memudahkan Admin memantau seluruh cabang, pembagian lead, dan perkembangan follow-up.
-- Menyimpan informasi kebutuhan calon pelanggan secara lebih terstruktur.
-- Mengurangi risiko data ganda, lead terlewat, atau status yang tidak terbarui.
+- **Memudahkan CS bekerja.** CS dapat melihat dan memperbarui lead cabangnya dalam hitungan detik, tanpa menelusuri spreadsheet.
+- **Memudahkan Admin memantau.** Admin melihat seluruh cabang, pembagian kerja, dan perkembangan follow-up tanpa perlu meminta rekap manual.
+- **Mencatat kebutuhan pelanggan secara terstruktur.** Kebutuhan, waktu pemakaian, budget, dan catatan konsultasi tersimpan rapi di satu tempat.
+- **Mencegah lead terlewat.** Sistem membantu menghindari data ganda, follow-up yang terlupa, dan status yang tidak diperbarui.
 
 ## Siapa yang menggunakan?
 
-### Admin
-
-Admin dapat melihat seluruh data lead, mengelola cabang dan akun CS, memantau sinkronisasi spreadsheet, serta menangani pengecualian seperti lead tanpa penanggung jawab atau nomor lintas cabang.
-
-### Customer Service
-
-CS melihat dan memperbarui lead aktif dari cabang sumbernya. Lead baru dimasukkan melalui tab tanggal spreadsheet, lalu CS memperbarui perkembangan konsultasi, kebutuhan pelanggan, jadwal follow-up, dan catatan di sistem.
+| Peran                     | Yang dilakukan                                                                                                                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Customer Service (CS)** | Menindaklanjuti lead aktif dari cabangnya: memperbarui tahap, kebutuhan pelanggan, jadwal follow-up, catatan, dan hasil akhir.                                                                                                 |
+| **Admin**                 | Memantau seluruh cabang, mengelola cabang dan akun CS, mengawasi sinkronisasi spreadsheet, mengelola arsip, serta menangani kasus khusus seperti lead tanpa penanggung jawab atau nomor yang muncul di lebih dari satu cabang. |
 
 ## Alur kerja harian
 
-1. CS mengisi spreadsheet harian cabangnya pada tab tanggal `1` sampai `31`.
-2. Sistem membaca spreadsheet setiap dua menit dan menyimpan lead baru ke cabang sumbernya.
-3. Nama CS sumber dicocokkan dengan akun atau alias aktif di cabang. CS default dipakai jika Nama CS sumber kosong; nama yang belum cocok menunggu peninjauan Admin.
-4. CS memperbarui status, kebutuhan, catatan, dan follow-up dari sistem.
-5. Bila batas follow-up terlewati tanpa aktivitas lanjutan, sistem memberi penanda pengambilalihan CRM tanpa mengganti CS utama.
-6. Admin memantau antrean follow-up, pengambilalihan CRM, kualitas data, konflik nomor lintas cabang, serta sinkronisasi tiap cabang.
+1. CS mencatat lead baru di spreadsheet harian cabangnya, pada tab tanggal `1` sampai `31`.
+2. Setiap dua menit, sistem membaca spreadsheet tersebut dan memasukkan lead baru ke cabang asalnya.
+3. Lead diberikan kepada CS sesuai **Nama CS** di spreadsheet. Jika Nama CS masih kosong, lead diberikan sementara kepada CS default cabang. Jika Nama CS diisi belakangan, sistem melengkapinya secara otomatis dan mencatatnya di riwayat lead.
+4. CS memperbarui perkembangan lead langsung di sistem.
+5. Admin memantau prioritas kerja, kualitas data, dan laporan dari Dashboard dan Statistik.
 
-Lead dapat diarsipkan agar tidak tampil pada daftar aktif dan dapat dipulihkan kembali. Penghapusan permanen hanya tersedia dari arsip karena tindakan ini juga menghapus seluruh riwayat lead. Daftar lead menyediakan pilihan untuk tindakan massal sesuai hak Admin.
+## Fitur utama
 
-## Status perkembangan lead
+### Dashboard prioritas kerja
 
-| Kelompok | Status yang tersedia                                   |
+Ringkasan pekerjaan yang perlu segera ditangani, seperti follow-up yang sudah jatuh tempo, data pelanggan yang belum lengkap, dan lead yang baru diperbarui.
+
+### Daftar lead
+
+- **Pencarian dan filter.** Cari lead berdasarkan nama atau nomor. Saring berdasarkan cabang, tahap, hasil akhir, kebutuhan, budget, jadwal follow-up, dan CS.
+- **Periode lead.** Tampilkan lead bulan ini, bulan sebelumnya, bulan tertentu, atau lead yang tanggalnya belum tercatat.
+- **Antrean khusus.** Temukan dengan cepat lead yang menunggu akun CS, perlu dilengkapi, jatuh tempo, diambil alih CRM, atau memiliki nomor di lebih dari satu cabang.
+- **Pembaruan cepat.** Perubahan langsung dari daftar tersimpan otomatis. Jika lead yang sama sedang diubah CS lain, sistem memberi tahu agar data tidak saling menimpa.
+- **Pindah halaman yang aman.** Jika ada perubahan yang belum tersimpan, sistem meminta konfirmasi sebelum berpindah halaman.
+
+### Detail dan riwayat lead
+
+Setiap lead memiliki halaman detail yang berisi data asal dari spreadsheet, data kerja CS, dan **riwayat** setiap perubahan: siapa yang mengubah, apa yang diubah, dan kapan.
+
+### Tahap perkembangan lead
+
+| Kelompok | Tahap                                                  |
 | -------- | ------------------------------------------------------ |
 | Cold     | Klik saja                                              |
 | Warm     | Tanya-Tanya, Sampai Pricelist                          |
 | Hot      | Datang Offline, Diskusi Online, Closing / Repeat Order |
 
-Setiap lead memiliki satu status perkembangan terbaru. Seluruh perubahan tetap tersimpan dalam riwayat sehingga alur komunikasi dapat ditinjau kembali.
+Setiap lead memiliki satu tahap terbaru, dan seluruh perubahannya tetap tersimpan di riwayat.
 
-## Informasi yang dicatat
+### Kebutuhan pelanggan
 
-Selain nama dan nomor pelanggan, sistem membantu mencatat:
+CS mencatat:
 
-- kebutuhan pelanggan, seperti tunangan, lamaran, nikahan, anniversary, atau lainnya;
+- kebutuhan pelanggan (tunangan, lamaran, nikahan, anniversary, atau lainnya);
 - waktu pemakaian dan kisaran budget;
-- catatan konsultasi dan jadwal follow-up;
-- sumber dan campaign asal lead;
-- status perkembangan serta riwayat pembaruan.
+- keterangan konsultasi;
+- sumber dan campaign asal lead.
 
-## Sumber data lead
+### Follow-up dan pengambilalihan CRM
 
-Lead baru ditambahkan pada tab harian spreadsheet cabang dan masuk melalui sinkronisasi. Lead manual atau impor lama tetap tersedia.
+CS menetapkan jadwal follow-up berikutnya. Jika jadwal terlewat tanpa aktivitas lanjutan, sistem memberi penanda **diambil alih CRM** agar lead tidak terlupakan. Penanda ini tidak mengganti CS penanggung jawab.
 
-## Sumber Google Sheets per cabang
+### Hasil akhir: Closing atau Loss
 
-Admin mengisi **Google Spreadsheet ID** pada menu Cabang, menambahkan satu atau beberapa akun CS aktif, lalu memilih satu **CS default impor**. Nama CS sumber dicocokkan dengan akun atau alias aktif; CS default digunakan ketika nama sumber kosong. Semua CS aktif di cabang sumber dapat memperbarui lead cabangnya. Spreadsheet dibagikan sebagai Viewer kepada Service Account sistem. Simpan kredensial Service Account sebagai `secrets/google-service-account.json` di server (file ini tidak masuk Git). Tombol **Sinkronkan** pada cabang digunakan saat ingin mengecek satu sumber sekarang juga; sinkronisasi rutin tetap berjalan otomatis.
+Saat percakapan selesai, CS mencatat hasil akhir **Closing** atau **Loss** beserta alasan utamanya. Hasil akhir menghentikan jadwal follow-up. Lead Loss tetap dapat dibuka kembali jika pelanggan melanjutkan percakapan.
 
-Sebelum memindahkan akun CS ke cabang lain, pindahkan atau lepaskan dulu seluruh penugasan lead aktifnya. Aturan ini menjaga lead tidak terlihat seolah-olah berpindah cabang hanya karena akun CS dipindahkan.
+### Sinkronisasi spreadsheet cabang
 
-Jika nomor yang sama muncul pada spreadsheet cabang lain, sistem tidak memindahkan pemiliknya secara otomatis. Lead diberi tanda nomor lintas cabang agar Admin dapat meninjaunya.
+- Setiap cabang terhubung ke spreadsheet bulanannya masing-masing.
+- Spreadsheet bulan berjalan dibaca setiap dua menit. Spreadsheet bulan sebelumnya diperiksa setiap hari pukul 01.00 WIB.
+- Data yang sudah dikerjakan CS di sistem tidak pernah ditimpa oleh spreadsheet.
+- Admin dapat menjalankan sinkronisasi kapan saja dan melihat status tiap cabang.
 
-## Bantuan
+### Perlindungan data
 
-Jika data tidak muncul, status tidak dapat diperbarui, atau akses akun bermasalah, hubungi Admin sistem terlebih dahulu. Admin dapat membantu mengecek cabang, akun CS, dan penugasan lead.
+- **Nomor di lebih dari satu cabang** tidak dipindahkan otomatis. Lead diberi tanda agar Admin meninjaunya.
+- **Lead tanpa nomor** ditandai untuk ditinjau, karena nama yang sama belum tentu orang yang sama.
+- **Lead yang hilang dari spreadsheet** dapat diarsipkan otomatis setelah dipastikan dua kali. Jika muncul kembali, lead yang diarsipkan oleh sistem dipulihkan otomatis.
 
-Dokumen khusus untuk pengelola teknis tersedia di [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+### Arsip
+
+Lead dapat diarsipkan agar tidak tampil di daftar kerja, lalu dipulihkan kembali bila diperlukan. Penghapusan permanen hanya dapat dilakukan dari arsip, karena tindakan ini juga menghapus seluruh riwayat lead.
+
+### Statistik
+
+Ringkasan jumlah lead, kelengkapan data, jadwal follow-up, sebaran tahap, beban kerja per cabang, serta laporan Closing dan Loss beserta alasannya.
+
+- Pilih **cabang** dan **periode** untuk melihat laporan pada rentang waktu tertentu.
+- Ringkasan, tahap, dan beban cabang dihitung berdasarkan **tanggal lead masuk**.
+- Laporan Closing dan Loss dihitung berdasarkan **tanggal hasil akhir dicatat**.
+
+### Pengelolaan cabang dan akun (Admin)
+
+- Menambah dan mengubah cabang, serta menentukan CS default untuk lead baru.
+- Membuat akun CS, mencatat variasi nama CS yang dipakai di spreadsheet, dan menonaktifkan akun yang tidak lagi digunakan.
+- Menghubungkan lead yang menunggu akun CS setelah akunnya tersedia.
+
+### Pengaturan akun pribadi
+
+Setiap pengguna dapat mengatur profil, kata sandi, opsi keamanan akun, dan tampilan aplikasi.
+
+## Hak akses
+
+| Tindakan                                     |       CS        |     Admin      |
+| -------------------------------------------- | :-------------: | :------------: |
+| Melihat dan memperbarui lead cabang sendiri  |        ✓        |       ✓        |
+| Melihat lead seluruh cabang                  |                 |       ✓        |
+| Mengarsipkan, memulihkan, dan menghapus lead |                 |       ✓        |
+| Mengelola cabang, akun, dan spreadsheet      |                 |       ✓        |
+| Melihat statistik                            | Cakupan sendiri | Seluruh cabang |
+
+## Panduan dan bantuan
+
+- Panduan langkah demi langkah untuk CS: [docs/PANDUAN-CS.md](docs/PANDUAN-CS.md)
+- Panduan untuk Admin: [docs/PANDUAN-ADMIN.md](docs/PANDUAN-ADMIN.md)
+
+Jika data tidak muncul, status tidak dapat diperbarui, atau ada masalah akses akun, hubungi Admin sistem terlebih dahulu.
+
+Dokumen untuk pengelola teknis tersedia di [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).

@@ -46,13 +46,14 @@ Jika pengarsipan tertahan karena tab atau kelompok data hilang, buka **Periksa d
 
 Pada cabang yang terhubung, pilih **Lainnya → Periksa data historis**. Filter berdasarkan bulan tanggal pertama lead, lalu periksa alasan dan pilih lead yang ingin diarsipkan, maksimal 100 sekaligus. Gunakan **Semua bulan** untuk melihat lead tanpa tanggal. Periksa cadangan dan cakupan sumber sebelum mengonfirmasi; spreadsheet satu bulan belum tentu memuat lead bulan sebelumnya.
 
-Jika Nama CS sumber masih kosong, buka **Leads → Isi Nama CS sumber**, lalu pilih **Periksa kandidat dari spreadsheet**. Periksa identitas, tanggal, tab, dan baris sebelum memilih nama CS dan mengonfirmasi. Kandidat dengan tanggal atau format kontak berbeda perlu diperiksa; nama yang sama belum tentu orang yang sama. Saat disimpan, kandidat yang dipilih diperiksa kembali ke spreadsheet. CS utama tetap sama; gunakan rekonsiliasi akun jika penugasan perlu diubah.
+Jika CS mengisi Nama CS di spreadsheet setelah lead masuk, sinkronisasi berikutnya melengkapinya otomatis dan mencatat **Nama CS sumber diisi dari Google Sheets** di riwayat lead. Muat ulang halaman Leads untuk melihat data terbaru, karena daftar tidak memperbarui dirinya sendiri. Jika Nama CS sumber tetap kosong, buka **Leads → Isi Nama CS sumber**, lalu pilih **Periksa kandidat dari spreadsheet**. Periksa identitas, tanggal, tab, dan baris sebelum memilih nama CS dan mengonfirmasi. Kandidat dengan tanggal atau format kontak berbeda perlu diperiksa; nama yang sama belum tentu orang yang sama. Saat disimpan, kandidat yang dipilih diperiksa kembali ke spreadsheet. CS utama tetap sama; gunakan rekonsiliasi akun jika penugasan perlu diubah.
 
 ## Arsip, hasil akhir, dan laporan
 
 - Pada **Leads**, Admin dapat mengarsipkan lead, membuka **Lihat arsip**, memulihkan lead, atau menghapus permanen dari arsip. Penghapusan permanen juga menghapus riwayat lead dan tidak dapat dipulihkan melalui aplikasi; baca konfirmasi sebelum melanjutkan.
 - **Closing** dan **Loss** adalah hasil akhir yang dicatat terpisah dari arsip. Lengkapi faktor dan catatan jika diminta; lead Loss tidak otomatis diarsipkan.
-- Di **Statistik**, pilih cabang sumber dan rentang tanggal hasil akhir, lalu **Terapkan periode**. Halaman menampilkan kesiapan tindak lanjut, tahapan, beban kerja, kualitas data, dan hasil akhir. Filter hasil akhir menggunakan tanggal pencatatan hasil, berbeda dari filter tanggal pertama lead pada daftar Leads.
+- Di **Statistik**, pilih cabang sumber serta **Periode dari** dan **Periode sampai**, lalu **Terapkan periode**. Halaman menampilkan kesiapan tindak lanjut, tahapan, beban kerja, kualitas data, dan hasil akhir.
+- Periode berlaku untuk seluruh halaman. Ringkasan, sebaran tahap, dan beban per cabang memakai **tanggal pertama lead tercatat**, sama seperti Periode lead pada daftar Leads; lead tanpa tanggal tidak ikut dihitung saat periode dipilih. Laporan Closing dan Loss memakai **tanggal hasil akhir dicatat**. **Buka lead** pada beban per cabang membuka daftar Leads dengan periode yang sama.
 
 ## Pengaturan akun sendiri
 

@@ -192,6 +192,11 @@
     [aria-disabled='true'] {
         cursor: not-allowed;
     }
+    /* A horizontal two-finger trackpad swipe must not trigger browser Back/Forward and drop unsaved edits. */
+    html,
+    body {
+        overscroll-behavior-x: none;
+    }
     body {
         @apply bg-kgj-canvas text-kgj-ink antialiased;
     }
@@ -265,6 +270,7 @@
         @apply border-t border-[#eee9df];
     }
     .kgj-lead-ledger {
+        overscroll-behavior-x: contain;
         scrollbar-width: thin;
         scrollbar-color: #aa8a55 #f4f0e7;
     }

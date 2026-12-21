@@ -129,6 +129,7 @@ class LeadManagementTest extends TestCase
             $table->string('to_stage')->nullable();
             $table->unsignedBigInteger('changed_by')->nullable();
             $table->timestamp('changed_at')->nullable();
+            $table->string('source')->default('live');
         });
         Schema::create('lead_collaborators', function (Blueprint $table) {
             $table->id();
@@ -2984,6 +2985,7 @@ class LeadManagementTest extends TestCase
 
         $this->actingAs($admin)->patch("/leads/{$leadId}", ['milestones' => ['asked', 'offline']])->assertRedirect();
         $this->actingAs($admin)->patch("/leads/{$leadId}", ['milestones' => ['asked', 'offline'], 'keterangan' => 'Datang Sabtu'])->assertRedirect();
+        $this->travel(6)->minutes();
         $this->actingAs($admin)->patch("/leads/{$leadId}", ['milestones' => []])->assertRedirect();
 
         $this->assertSame([
@@ -2991,6 +2993,102 @@ class LeadManagementTest extends TestCase
             [false, 'asked', 'offline', $admin->id],
             [false, 'offline', null, $admin->id],
         ], $transitions());
+    }
+
+    public function test_quick_stage_corrections_by_the_same_person_merge_into_one_move(): void
+    {
+        $admin = $this->user('admin');
+        $otherAdmin = $this->user('admin');
+        app(LeadImportService::class)->import([['source_row_no' => '1', 'source_date_raw' => '2026-12-01', 'source_tab' => null, 'contact_raw' => '+6285400000102', 'imported_keterangan' => 'tanya harga']], null);
+        $leadId = (int) \DB::table('leads')->where('contact_key', 'phone:6285400000102')->value('id');
+        $moves = fn (): array => \DB::table('lead_stage_transitions')->where('lead_id', $leadId)->where('is_entry', false)->orderBy('id')
+            ->get(['from_stage', 'to_stage', 'changed_by', 'source'])->map(fn ($row) => [$row->from_stage, $row->to_stage, (int) $row->changed_by, $row->source])->all();
+        $patch = fn ($user, array $milestones) => $this->actingAs($user)->patch("/leads/{$leadId}", ['milestones' => $milestones])->assertRedirect();
+
+        $patch($admin, ['asked', 'price_list']);
+        $this->travel(20)->seconds();
+        $patch($admin, ['asked']);
+        $this->assertSame([], $moves(), 'A correction back to the starting stage leaves no move.');
+
+        $patch($admin, ['clicked']);
+        $this->travel(4)->minutes();
+        $patch($admin, ['clicked', 'offline']);
+        $this->travel(1)->minutes();
+        $patch($otherAdmin, []);
+        $this->travel(6)->minutes();
+        $patch($otherAdmin, ['asked']);
+
+        $this->assertSame([
+            ['asked', 'offline', $admin->id, 'live'],
+            ['offline', null, $otherAdmin->id, 'live'],
+            [null, 'asked', $otherAdmin->id, 'live'],
+        ], $moves());
+    }
+
+    public function test_stage_transitions_are_backfilled_from_history_before_live_recording(): void
+    {
+        $cs = $this->user('cs');
+        $admin = $this->user('admin');
+        $lead = function (string $key, ?string $stage, array $milestones, array $activities): int {
+            $leadId = \DB::table('leads')->insertGetId(['contact_raw' => $key, 'contact_key' => "contact:{$key}", 'current_stage' => $stage, 'created_at' => '2026-12-01 08:00:00', 'updated_at' => now()]);
+            foreach ($milestones as $milestone => $active) {
+                \DB::table('lead_milestones')->insert(['lead_id' => $leadId, 'milestone' => $milestone, 'is_active' => $active, 'marked_at' => now()]);
+            }
+            foreach ($activities as [$at, $actor, $action, $detail]) {
+                \DB::table('lead_activity')->insert(['lead_id' => $leadId, 'actor_id' => $actor, 'action' => $action, 'detail' => $detail, 'created_at' => $at]);
+            }
+
+            return $leadId;
+        };
+        $corrected = $lead('koreksi', 'clicked', ['clicked' => true, 'asked' => false, 'price_list' => false], [
+            ['2026-12-03 11:04:25', null, 'Diimpor dari tab harian', 'Sumber: tab 3 Des.'],
+            ['2026-12-03 16:48:36', $cs->id, 'Lead diperbarui', 'Tanya-Tanya diaktifkan; Status kerja diperbarui'],
+            ['2026-12-03 16:48:40', $cs->id, 'Lead diperbarui', 'Sampai Pricelist diaktifkan; Status kerja diperbarui'],
+            ['2026-12-03 16:48:45', $cs->id, 'Lead diperbarui', 'Sampai Pricelist dihapus; Status kerja diperbarui'],
+            ['2026-12-03 16:48:47', $cs->id, 'Lead diperbarui', 'Tanya-Tanya dihapus; Status kerja diperbarui'],
+        ]);
+        $moved = $lead('pindah', 'offline', ['clicked' => true, 'asked' => false, 'price_list' => true, 'offline' => true], [
+            ['2026-12-05 10:00:00', null, 'Diimpor dari tab harian', 'Sumber: tab 5 Des.'],
+            ['2026-12-05 10:30:00', null, 'Data sumber diperbarui dari Google Sheets', 'Keterangan diperbarui'],
+            ['2026-12-05 11:00:00', $admin->id, 'Lead diperbarui', 'Keterangan diperbarui; Klik saja diaktifkan; Status kerja diperbarui'],
+            ['2026-12-06 09:00:00', $cs->id, 'Hasil akhir lead diperbarui', 'Hasil akhir: Closing; Tanya-Tanya diaktifkan; Status kerja diperbarui'],
+            ['2026-12-06 09:02:00', $cs->id, 'Lead diperbarui', 'Tanya-Tanya dihapus; Sampai Pricelist diaktifkan; Status kerja diperbarui'],
+            ['2026-12-06 09:03:00', $cs->id, 'Lead diperbarui', 'Tanya-Tanya diaktifkan'],
+            ['2026-12-06 09:03:30', $cs->id, 'Lead diperbarui', 'Tanya-Tanya dihapus'],
+            ['2026-12-21 14:29:33', $cs->id, 'Lead diperbarui', 'Datang Offline diaktifkan; Status kerja diperbarui'],
+        ]);
+        \DB::table('lead_stage_transitions')->insert(['lead_id' => $moved, 'is_entry' => false, 'from_stage' => 'price_list', 'to_stage' => 'offline', 'changed_by' => $cs->id, 'changed_at' => '2026-12-21 14:29:33']);
+        $broken = $lead('rusak', 'clicked', ['clicked' => true], [
+            ['2026-12-07 10:00:00', null, 'Diimpor dari tab harian', ''],
+            ['2026-12-08 10:00:00', $cs->id, 'Lead diperbarui', 'Klik saja dihapus; Status kerja diperbarui'],
+        ]);
+        $recent = $lead('baru', 'asked', ['asked' => true], [['2026-12-21 15:00:00', null, 'Diimpor dari tab harian', '']]);
+        \DB::table('lead_stage_transitions')->insert(['lead_id' => $recent, 'is_entry' => true, 'to_stage' => 'asked', 'changed_at' => '2026-12-21 15:00:00']);
+        $rows = fn (int $leadId): array => \DB::table('lead_stage_transitions')->where('lead_id', $leadId)->orderBy('changed_at')->orderBy('id')
+            ->get(['is_entry', 'from_stage', 'to_stage', 'changed_by', 'changed_at', 'source'])
+            ->map(fn ($row) => [(bool) $row->is_entry, $row->from_stage, $row->to_stage, $row->changed_by === null ? null : (int) $row->changed_by, Carbon::parse($row->changed_at)->format('Y-m-d H:i:s'), $row->source])->all();
+
+        $this->assertSame(0, \Artisan::call('leads:backfill-stage-transitions'));
+        $dryRun = \Artisan::output();
+        $this->assertStringContainsString('Uji coba', $dryRun);
+        $this->assertStringContainsString('Baris Masuk langsung: 2', $dryRun);
+        $this->assertStringContainsString('Cold → Warm: 1', $dryRun);
+        $this->assertStringContainsString("Lead #{$broken}", $dryRun);
+        $this->assertSame(0, \DB::table('lead_stage_transitions')->where('source', 'history')->count());
+
+        $this->assertSame(0, \Artisan::call('leads:backfill-stage-transitions', ['--apply' => true]));
+        $this->assertSame([[true, null, 'clicked', null, '2026-12-03 11:04:25', 'history']], $rows($corrected));
+        $this->assertSame([
+            [true, null, null, null, '2026-12-05 10:00:00', 'history'],
+            [false, null, 'clicked', $admin->id, '2026-12-05 11:00:00', 'history'],
+            [false, 'clicked', 'price_list', $cs->id, '2026-12-06 09:02:00', 'history'],
+            [false, 'price_list', 'offline', $cs->id, '2026-12-21 14:29:33', 'live'],
+        ], $rows($moved));
+        $this->assertSame([], $rows($broken));
+        $this->assertSame([[true, null, 'asked', null, '2026-12-21 15:00:00', 'live']], $rows($recent));
+
+        $this->assertSame(1, \Artisan::call('leads:backfill-stage-transitions', ['--apply' => true]));
+        $this->assertSame(4, \DB::table('lead_stage_transitions')->where('source', 'history')->count());
     }
 
     public function test_current_stage_follows_the_highest_milestone(): void

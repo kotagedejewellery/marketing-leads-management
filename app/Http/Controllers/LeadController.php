@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateLeadRequest;
 use App\Services\GoogleSheetSyncService;
+use App\Services\StageTransitionRecorder;
 use App\Support\LeadOutcomeFactors;
 use DateTimeImmutable;
 use Illuminate\Database\Query\Builder;
@@ -453,7 +454,7 @@ class LeadController extends Controller
             if (($record->current_stage ?? null) !== $currentStage) {
                 $updates['current_stage'] = $currentStage;
                 $changes[] = 'Status kerja diperbarui';
-                DB::table('lead_stage_transitions')->insert(['lead_id' => $lead, 'is_entry' => false, 'from_stage' => $record->current_stage ?? null, 'to_stage' => $currentStage, 'changed_by' => $request->user()->id, 'changed_at' => now()]);
+                app(StageTransitionRecorder::class)->record($lead, $record->current_stage ?? null, $currentStage, $request->user()->id, now());
             }
 
             if ($updates || $changes) {

@@ -41,6 +41,20 @@ Pastikan file `.dump` terbaru berukuran lebih dari 0 byte sebelum deploy. Hapus 
 
 Runner menolak migrasi yang mengandung `DROP DATABASE`, `DROP SCHEMA`, `DROP TABLE`, `DROP COLUMN`, atau `TRUNCATE`.
 
+### Mengisi perpindahan tahap dari riwayat (sekali jalan)
+
+Perpindahan tahap sebelum pencatatan otomatis aktif dapat dibangun ulang dari riwayat lead. Perintah ini hanya menambah baris bertanda `source = 'history'`, tidak mengubah lead, dan menolak berjalan dua kali. Jalankan setelah versi dengan migrasi `029` ter-deploy:
+
+```bash
+cd /opt/apps/sistem-management-leads
+# 1. Uji coba: menampilkan ringkasan, tidak menulis data
+docker compose --env-file .env.production -f compose.production.yml exec -T app php artisan leads:backfill-stage-transitions
+# 2. Buat backup seperti di atas, lalu terapkan
+docker compose --env-file .env.production -f compose.production.yml exec -T app php artisan leads:backfill-stage-transitions --apply
+```
+
+Lead dengan riwayat yang tidak konsisten dilewati dan dicantumkan di ringkasan. Perubahan tahap oleh orang yang sama dalam 5 menit digabung menjadi satu perpindahan, sama seperti pencatatan otomatis.
+
 ## Deploy manual
 
 ```bash

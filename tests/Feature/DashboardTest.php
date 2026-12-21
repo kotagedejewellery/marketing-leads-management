@@ -66,6 +66,7 @@ class DashboardTest extends TestCase
             $table->string('to_stage')->nullable();
             $table->unsignedBigInteger('changed_by')->nullable();
             $table->timestamp('changed_at')->nullable();
+            $table->string('source')->default('live');
         });
         Schema::create('lead_collaborators', function (Blueprint $table) {
             $table->id();

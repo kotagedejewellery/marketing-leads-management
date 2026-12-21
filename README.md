@@ -94,7 +94,9 @@ Ringkasan jumlah lead, kelengkapan data, jadwal follow-up, sebaran tahap, perpin
 
 - Pilih **cabang** dan **periode** untuk melihat laporan pada rentang waktu tertentu.
 - Ringkasan, tahap, dan beban cabang dihitung berdasarkan **tanggal lead masuk**.
+- Perpindahan tahap dihitung berdasarkan **tanggal lead berpindah**. Data perpindahan tersedia sejak fitur ini aktif.
 - Laporan Closing dan Loss dihitung berdasarkan **tanggal hasil akhir dicatat**.
+- Pilih baris pada **sebaran tahap**, **perpindahan tahap**, atau **beban per cabang** untuk melihat daftar lead di **panel samping** tanpa meninggalkan halaman Statistik. Jumlah lead di panel selalu sama dengan angka di laporan. Dari panel, buka detail lead atau lanjutkan ke halaman Leads untuk mengelolanya.
 
 ### Pengelolaan cabang dan akun (Admin)
 

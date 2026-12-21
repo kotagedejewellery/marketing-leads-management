@@ -48,9 +48,13 @@ Masukkan lead baru pada tab tanggal di spreadsheet cabang. Lead akan tersedia di
 
 ## 6. Laporan dan pengaturan akun
 
-- Buka **Statistik Saya** untuk melihat ringkasan dan hasil akhir dalam cakupan akun. Isi **Periode dari** dan **Periode sampai**, lalu pilih **Terapkan periode** untuk melihat rentang tertentu. Ringkasan dan tahap memakai tanggal pertama lead tercatat; laporan Closing dan Loss memakai tanggal hasil akhir dicatat.
-- Pada **Sebaran tahap aktif**, pilih baris **Cold**, **Warm**, **Hot**, **Closing**, atau **Belum ditandai** untuk membuka daftar lead di tahap tersebut dengan periode yang sama.
-- Pada **Perpindahan tahap**, lihat berapa lead yang berpindah, misalnya **Cold → Warm**, dalam periode yang dipilih. Pilih barisnya untuk membuka lead tersebut. Data perpindahan baru tersedia sejak fitur ini aktif.
+- Buka **Statistik Saya** untuk melihat ringkasan dan hasil akhir dalam cakupan akun. Isi **Periode dari** dan **Periode sampai**, lalu pilih **Terapkan periode** untuk melihat rentang tertentu. Ringkasan dan tahap memakai tanggal pertama lead tercatat; perpindahan tahap memakai tanggal lead berpindah; laporan Closing dan Loss memakai tanggal hasil akhir dicatat.
+- **Perpindahan tahap** menampilkan berapa lead yang berpindah, misalnya **Cold → Warm**, dalam periode yang dipilih. Data perpindahan baru tersedia sejak fitur ini aktif.
+- **Panel samping**: pilih baris pada **Sebaran tahap aktif** (**Cold**, **Warm**, **Hot**, **Closing**, **Belum ditandai**) atau **Perpindahan tahap** untuk melihat lead di baris tersebut tanpa meninggalkan Statistik. Jumlahnya selalu sesuai dengan angka di Statistik.
+    - Setiap lead menampilkan nama, nomor, CS, tahap, dan jadwal follow-up. Panel perpindahan juga menampilkan tanggal lead berpindah.
+    - Panel menampilkan 25 lead per halaman; gunakan **Sebelumnya** dan **Berikutnya** untuk halaman lain.
+    - Pilih nama lead untuk membuka detailnya. Tombol kembali di browser membawa Anda ke Statistik dengan panel yang sama.
+    - Pilih **Kelola di halaman Leads** untuk membuka daftar lengkap. Tutup panel dengan tombol **×** atau tombol Esc.
 - Gunakan menu akun untuk mengatur profil atau keamanan dan untuk keluar dari sistem.
 - Lead dari tab harian Google Sheets masuk melalui sinkronisasi yang dikelola Admin. Nama CS yang diisi di spreadsheet setelah lead masuk akan dilengkapi otomatis pada sinkronisasi berikutnya; muat ulang halaman untuk melihatnya. Jika data belum muncul, Nama CS sumber tetap kosong, atau ada nomor lintas cabang, hubungi Admin. Pengarsipan, pemulihan, dan penghapusan lead dikelola Admin.
 
@@ -68,6 +72,6 @@ Ambil gambar dengan **akun CS** dan gunakan data contoh atau samarkan nama, nomo
 | 4   | **Leads**: satu baris yang memperlihatkan tahap, kualifikasi, keterangan, dan status penyimpanan. Geser tabel bila perlu. |
 | 5   | **Detail lead**: tindak lanjut berikutnya, keterangan, dan tombol **Simpan perubahan**.                                   |
 | 6   | **Detail lead**: pilihan **Hasil akhir** dan faktor Closing/Loss.                                                         |
-| 7   | **Statistik Saya**: ringkasan dan filter periode.                                                                         |
+| 7   | **Statistik Saya**: ringkasan, filter periode, dan panel daftar lead.                                                     |
 
 Letakkan setiap screenshot setelah bagian yang memuat penanda SS terkait. Bila satu layar terlalu lebar, gunakan dua potongan yang tetap memperlihatkan judul kolom dan lead yang sama.

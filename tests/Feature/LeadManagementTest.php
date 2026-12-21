@@ -1461,6 +1461,7 @@ class LeadManagementTest extends TestCase
 
         foreach (['clicked' => 'cold', 'warm' => 'warm', 'hot' => 'hot', 'closing_repeat' => 'closing', 'none' => 'unclassified'] as $stage => $stat) {
             $this->assertSame($stats[$stat], $this->get("/leads?stage={$stage}&{$period}")->inertiaProps('leads.total'), "Tahap {$stage}");
+            $this->assertSame($stats[$stat], $this->get("/statistics?branch={$palagan}&outcome_date_from=2026-12-01&outcome_date_to=2026-12-20&panel=stage:{$stage}")->inertiaProps('panel.total'), "Panel tahap {$stage}");
         }
         $this->assertSame(2, $stats['warm']);
     }
@@ -1499,8 +1500,68 @@ class LeadManagementTest extends TestCase
         foreach ($response->inertiaProps('transitions') as $row) {
             $total = $this->get("/leads?transition={$row['from']}:{$row['to']}&transition_date_from=2026-12-01&transition_date_to=2026-12-20&branch={$palagan}")->inertiaProps('leads.total');
             $this->assertSame($row['count'], $total, "{$row['from']} ke {$row['to']}");
+            $panel = $this->get("/statistics?branch={$palagan}&outcome_date_from=2026-12-01&outcome_date_to=2026-12-20&panel=transition:{$row['from']}:{$row['to']}")->inertiaProps('panel.total');
+            $this->assertSame($row['count'], $panel, "Panel {$row['from']} ke {$row['to']}");
         }
+        $this->get("/statistics?branch={$palagan}&outcome_date_from=2026-12-01&outcome_date_to=2026-12-20&panel=transition:cold:warm")->assertInertia(fn (Assert $page) => $page
+            ->where('panel.data.0.name', 'G')
+            ->where('panel.data.0.moved_at', '2026-12-09')
+            ->where('panel.data.1.name', 'A')
+            ->where('panel.data.1.moved_at', '2026-12-05'));
         $this->get('/leads?transition=cold:entry')->assertSessionHasErrors('transition');
+    }
+
+    public function test_statistics_panel_pages_the_leads_of_a_stage_without_leaving_statistics(): void
+    {
+        $admin = $this->user('admin');
+        $cs = $this->user('cs');
+        foreach (range(1, 27) as $n) {
+            \DB::table('leads')->insert(['name' => "Cold {$n}", 'contact_raw' => "+62852000{$n}", 'contact_key' => "phone:62852000{$n}", 'current_stage' => 'clicked', 'assigned_user_id' => $cs->id, 'lead_created_on' => Carbon::parse('2026-11-01')->addDays($n)->toDateString(), 'created_at' => now(), 'updated_at' => now()]);
+        }
+        \DB::table('leads')->insert(['name' => 'Warm', 'contact_raw' => 'Warm', 'contact_key' => 'contact:warm', 'current_stage' => 'asked', 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->actingAs($admin)->get('/statistics')->assertInertia(fn (Assert $page) => $page->where('panel', null));
+        $this->get('/statistics?panel=stage:clicked')->assertInertia(fn (Assert $page) => $page
+            ->where('panel.key', 'stage:clicked')
+            ->where('panel.total', 27)
+            ->where('panel.current_page', 1)
+            ->where('panel.last_page', 2)
+            ->has('panel.data', 25)
+            ->where('panel.data.0.name', 'Cold 27')
+            ->where('panel.data.0.contact_raw', '+6285200027')
+            ->where('panel.data.0.cs_name', $cs->name)
+            ->where('panel.data.0.lead_created_on', '2026-11-28')
+            ->where('panel.data.0.current_stage', 'clicked'));
+        $this->get('/statistics?panel=stage:clicked&panel_page=2')->assertInertia(fn (Assert $page) => $page
+            ->where('panel.current_page', 2)
+            ->has('panel.data', 2)
+            ->where('panel.data.1.name', 'Cold 1'));
+        $this->get('/statistics?panel=stage:lukewarm')->assertSessionHasErrors('panel');
+    }
+
+    public function test_statistics_branch_workload_matches_its_panel(): void
+    {
+        $admin = $this->user('admin');
+        $palagan = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $bandung = \DB::table('branches')->insertGetId(['name' => 'Bandung']);
+        $rows = [[$palagan, '2026-12-02', null], [$palagan, '2026-12-03', null], [$palagan, '2026-11-30', null], [$palagan, '2026-12-04', now()], [$bandung, '2026-12-05', null], [null, '2026-12-06', null], [null, null, null]];
+        foreach ($rows as $index => [$branch, $date, $archivedAt]) {
+            \DB::table('leads')->insert(['name' => "Lead {$index}", 'contact_raw' => "Lead {$index}", 'contact_key' => "contact:lead-{$index}", 'source_branch_id' => $branch, 'lead_created_on' => $date, 'archived_at' => $archivedAt, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $period = 'outcome_date_from=2026-12-01&outcome_date_to=2026-12-20';
+        $workload = $this->actingAs($admin)->get("/statistics?{$period}")->inertiaProps('workload');
+
+        $this->assertSame(['Bandung' => 1, 'Palagan' => 2, 'Tanpa cabang sumber' => 1], collect($workload)->mapWithKeys(fn ($item) => [((array) $item)['name'] => (int) ((array) $item)['lead_count']])->all());
+        foreach ($workload as $item) {
+            $item = (array) $item;
+            $key = 'branch:'.($item['id'] ?? 'none');
+            $this->get("/statistics?{$period}&panel={$key}")->assertInertia(fn (Assert $page) => $page
+                ->where('panel.key', $key)
+                ->where('panel.total', (int) $item['lead_count']));
+        }
+        $this->get("/statistics?branch={$palagan}&{$period}&panel=branch:{$palagan}")->assertInertia(fn (Assert $page) => $page->where('panel.total', 2));
+        $this->get('/statistics?panel=branch:abc')->assertSessionHasErrors('panel');
+        $this->actingAs($this->user('cs', ['branch_id' => $palagan]))->get("/statistics?panel=branch:{$palagan}")->assertSessionHasErrors('panel');
     }
 
     public function test_empty_lead_list_reports_an_empty_first_page(): void

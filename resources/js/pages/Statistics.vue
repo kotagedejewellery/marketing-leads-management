@@ -4,10 +4,20 @@ import {
     ArrowRight,
     CalendarClock,
     CheckCircle2,
+    ChevronRight,
     ClipboardCheck,
     UsersRound,
+    X,
 } from '@lucide/vue';
+import { useMediaQuery } from '@vueuse/core';
 import { computed, ref } from 'vue';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 
 const props = defineProps<{
     stats: {
@@ -56,6 +66,23 @@ const props = defineProps<{
     }>;
     transitions: Array<{ from: string; to: string; count: number }>;
     transitionsSince: string | null;
+    panel: {
+        key: string;
+        total: number;
+        per_page: number;
+        current_page: number;
+        last_page: number;
+        data: Array<{
+            id: number;
+            name: string | null;
+            contact_raw: string | null;
+            cs_name: string | null;
+            lead_created_on: string | null;
+            current_stage: string | null;
+            next_follow_up_at: string | null;
+            moved_at: string | null;
+        }>;
+    } | null;
 }>();
 
 const isAdmin = usePage().props.auth.user?.role === 'admin';
@@ -203,6 +230,116 @@ const transitionsIncomplete = computed(
         !props.outcomePeriod.from ||
         props.outcomePeriod.from < props.transitionsSince,
 );
+// The stage and stage-move rows open a read-only panel; its key lives in the URL so Back from a lead restores it.
+const panelKey = ref(props.panel?.key || '');
+const panelLoading = ref(false);
+const isWide = useMediaQuery('(min-width: 640px)');
+const appliedFilters = () => ({
+    branch: isAdmin && props.filters.branch ? props.filters.branch : undefined,
+    outcome_date_from: props.outcomePeriod.from || undefined,
+    outcome_date_to: props.outcomePeriod.to || undefined,
+});
+const visitPanel = (key: string, page = 1, replace = false) =>
+    router.get(
+        '/statistics',
+        {
+            ...appliedFilters(),
+            panel: key || undefined,
+            panel_page: key && page > 1 ? page : undefined,
+        },
+        {
+            only: ['panel'],
+            preserveState: true,
+            preserveScroll: true,
+            replace,
+            onStart: () => (panelLoading.value = true),
+            onFinish: () => (panelLoading.value = false),
+        },
+    );
+const openPanel = (key: string) => {
+    panelKey.value = key;
+    visitPanel(key);
+};
+const setPanelOpen = (open: boolean) => {
+    if (open) return;
+    panelKey.value = '';
+    visitPanel('', 1, true);
+};
+const panelData = computed(() =>
+    props.panel && props.panel.key === panelKey.value ? props.panel : null,
+);
+const panelInfo = computed(() => {
+    const [kind, first, second] = panelKey.value.split(':');
+    if (kind === 'stage') {
+        const stage = stages.value.find((item) => item.key === first);
+        return {
+            title: stage ? `Tahap ${stage.label}` : 'Tahap',
+            count: stage?.value ?? 0,
+            leadsHref: stageLeadsHref(first),
+        };
+    }
+    if (kind === 'branch') {
+        const item = props.workload.find((row) =>
+            first === 'none'
+                ? row.is_unassigned_source_branch
+                : row.id === Number(first),
+        );
+        return {
+            title: item?.name || 'Cabang',
+            count: item?.lead_count ?? 0,
+            leadsHref: item
+                ? workloadLeadsHref(item)
+                : periodLeadsHref({ branch: first }),
+        };
+    }
+    const transition = { from: first, to: second };
+    return {
+        title: `${stageGroupLabels[first] || first} → ${stageGroupLabels[second] || second}`,
+        count:
+            props.transitions.find(
+                (item) => item.from === first && item.to === second,
+            )?.count ?? 0,
+        leadsHref: transitionLeadsHref(transition),
+    };
+});
+// Stage and branch lists follow the lead date; stage-move lists follow the date the lead moved.
+const panelScope = computed(() => {
+    const kind = panelKey.value.split(':')[0];
+    const branchName =
+        isAdmin && kind !== 'branch'
+            ? `${props.branches.find((item) => item.id === props.filters.branch)?.name || 'Semua cabang'} · `
+            : '';
+    const dateBasis =
+        kind === 'transition' ? 'Tanggal perpindahan' : 'Tanggal lead';
+
+    return `${branchName}${dateBasis} ${outcomePeriodText.value}`;
+});
+const leadStageLabel = (value: string | null) =>
+    ({
+        clicked: 'Klik saja',
+        asked: 'Tanya-Tanya',
+        price_list: 'Sampai Pricelist',
+        offline: 'Datang Offline',
+        online: 'Diskusi Online',
+        closing_repeat: 'Closing / Repeat Order',
+    })[value || ''] || 'Belum ditandai';
+const formatLeadDate = (value: string | null) =>
+    value
+        ? new Intl.DateTimeFormat('id-ID', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+          }).format(new Date(`${value}T12:00:00`))
+        : 'Tanggal belum tercatat';
+const formatFollowUp = (value: string | null) =>
+    value
+        ? `Follow-up ${new Intl.DateTimeFormat('id-ID', {
+              day: '2-digit',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+          }).format(new Date(value.replace(' ', 'T')))}`
+        : 'Belum ada follow-up';
 const stageLeadsHref = (stage: string) =>
     periodLeadsHref(
         isAdmin && props.filters.branch
@@ -342,12 +479,14 @@ const stageLeadsHref = (stage: string) =>
                     </p>
                 </div>
                 <div class="border-t border-kgj-line">
-                    <Link
+                    <button
                         v-for="stage in stages"
                         :key="stage.label"
-                        :href="stageLeadsHref(stage.key)"
-                        :aria-label="`Buka ${stage.value} lead tahap ${stage.label}`"
-                        class="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-4 border-b border-kgj-line px-5 py-4 transition last:border-b-0 hover:bg-[#faf7ef] sm:px-7"
+                        type="button"
+                        :aria-label="`Lihat ${stage.value} lead tahap ${stage.label}`"
+                        aria-haspopup="dialog"
+                        class="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-4 border-b border-kgj-line px-5 py-4 text-left transition last:border-b-0 hover:bg-[#faf7ef] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kgj-gold sm:px-7"
+                        @click="openPanel(`stage:${stage.key}`)"
                     >
                         <span>
                             <strong class="block text-sm">{{
@@ -358,7 +497,7 @@ const stageLeadsHref = (stage: string) =>
                             }}</span>
                         </span>
                         <span class="text-xs text-kgj-muted" aria-hidden="true"
-                            >Buka lead</span
+                            >Lihat lead</span
                         >
                         <strong
                             class="min-w-12 text-right text-2xl font-bold tabular-nums"
@@ -368,7 +507,7 @@ const stageLeadsHref = (stage: string) =>
                             class="min-w-12 text-right text-xs font-medium text-kgj-muted tabular-nums"
                             >{{ stage.value }} lead</span
                         >
-                    </Link>
+                    </button>
                 </div>
             </section>
 
@@ -393,22 +532,35 @@ const stageLeadsHref = (stage: string) =>
                     class="divide-y divide-kgj-line border-t border-kgj-line"
                 >
                     <li v-for="branch in workload" :key="branch.name">
-                        <Link
-                            :href="workloadLeadsHref(branch)"
-                            class="flex min-h-14 items-center justify-between gap-4 px-5 py-4 transition hover:bg-[#faf7ef] sm:px-7"
+                        <button
+                            type="button"
+                            :aria-label="`Lihat ${branch.lead_count} lead ${branch.name}`"
+                            aria-haspopup="dialog"
+                            class="flex min-h-14 w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-[#faf7ef] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kgj-gold sm:px-7"
+                            @click="
+                                openPanel(
+                                    `branch:${branch.is_unassigned_source_branch ? 'none' : branch.id}`,
+                                )
+                            "
                         >
                             <strong class="block text-sm">{{
                                 branch.name
                             }}</strong>
                             <span class="flex items-center gap-3">
-                                <span class="text-xs text-kgj-muted"
-                                    >Buka lead</span
+                                <span
+                                    class="text-xs text-kgj-muted"
+                                    aria-hidden="true"
+                                    >Lihat lead</span
                                 >
-                                <strong class="text-lg tabular-nums">{{
-                                    branch.lead_count
-                                }}</strong>
+                                <strong class="text-lg tabular-nums"
+                                    >{{ branch.lead_count }}
+                                    <span
+                                        class="text-xs font-medium text-kgj-muted"
+                                        >lead</span
+                                    ></strong
+                                >
                             </span>
-                        </Link>
+                        </button>
                     </li>
                 </ul>
                 <p
@@ -529,10 +681,16 @@ const stageLeadsHref = (stage: string) =>
                     v-for="transition in transitions"
                     :key="`${transition.from}:${transition.to}`"
                 >
-                    <Link
-                        :href="transitionLeadsHref(transition)"
-                        :aria-label="`Buka ${transition.count} lead dari ${stageGroupLabels[transition.from]} ke ${stageGroupLabels[transition.to]}`"
-                        class="flex min-h-14 items-center justify-between gap-4 px-5 py-4 transition hover:bg-[#faf7ef] sm:px-7"
+                    <button
+                        type="button"
+                        :aria-label="`Lihat ${transition.count} lead dari ${stageGroupLabels[transition.from]} ke ${stageGroupLabels[transition.to]}`"
+                        aria-haspopup="dialog"
+                        class="flex min-h-14 w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-[#faf7ef] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kgj-gold sm:px-7"
+                        @click="
+                            openPanel(
+                                `transition:${transition.from}:${transition.to}`,
+                            )
+                        "
                     >
                         <span
                             class="flex min-w-0 flex-wrap items-center gap-2 text-sm"
@@ -552,7 +710,7 @@ const stageLeadsHref = (stage: string) =>
                             <span
                                 class="text-xs text-kgj-muted"
                                 aria-hidden="true"
-                                >Buka lead</span
+                                >Lihat lead</span
                             >
                             <strong class="text-lg tabular-nums"
                                 >{{ transition.count }}
@@ -561,7 +719,7 @@ const stageLeadsHref = (stage: string) =>
                                 ></strong
                             >
                         </span>
-                    </Link>
+                    </button>
                 </li>
             </ul>
             <p
@@ -652,5 +810,172 @@ const stageLeadsHref = (stage: string) =>
                 </dl>
             </section>
         </section>
+
+        <Sheet :open="Boolean(panelKey)" @update:open="setPanelOpen">
+            <SheetContent
+                :side="isWide ? 'right' : 'bottom'"
+                :show-close-button="false"
+                :class="
+                    isWide
+                        ? 'w-full gap-0 bg-kgj-paper p-0 sm:max-w-md'
+                        : 'h-[85dvh] gap-0 rounded-t-2xl bg-kgj-paper p-0'
+                "
+            >
+                <div
+                    class="relative shrink-0 border-b border-kgj-line px-5 pt-5 pb-4 sm:px-6"
+                >
+                    <SheetHeader class="gap-1 p-0 pr-12 text-left">
+                        <SheetTitle class="text-lg">
+                            {{ panelInfo.title }}
+                            <span
+                                class="font-medium text-kgj-muted tabular-nums"
+                                >·
+                                {{ panelData?.total ?? panelInfo.count }}
+                                lead</span
+                            >
+                        </SheetTitle>
+                        <SheetDescription class="text-xs text-kgj-muted">
+                            {{ panelScope }}
+                        </SheetDescription>
+                    </SheetHeader>
+                    <button
+                        class="absolute top-3 right-3 flex size-11 cursor-pointer items-center justify-center rounded-lg text-kgj-muted transition hover:bg-[#f3f0e8] hover:text-kgj-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kgj-gold"
+                        type="button"
+                        aria-label="Tutup daftar lead"
+                        @click="setPanelOpen(false)"
+                    >
+                        <X class="size-4" aria-hidden="true" />
+                    </button>
+                </div>
+                <div
+                    class="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                    :aria-busy="panelLoading"
+                >
+                    <p
+                        v-if="!panelData"
+                        class="px-5 py-10 text-center text-sm text-kgj-muted sm:px-6"
+                        role="status"
+                    >
+                        Memuat daftar lead…
+                    </p>
+                    <p
+                        v-else-if="!panelData.data.length"
+                        class="px-5 py-10 text-center text-sm text-kgj-muted sm:px-6"
+                    >
+                        Tidak ada lead pada periode ini.
+                    </p>
+                    <ul
+                        v-else
+                        class="divide-y divide-kgj-line transition-opacity"
+                        :class="panelLoading ? 'opacity-60' : ''"
+                    >
+                        <li v-for="lead in panelData.data" :key="lead.id">
+                            <Link
+                                :href="`/leads/${lead.id}`"
+                                class="flex min-h-16 items-center gap-3 px-5 py-3 transition hover:bg-[#faf7ef] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kgj-gold sm:px-6"
+                            >
+                                <span class="min-w-0 flex-1">
+                                    <span
+                                        class="flex items-baseline justify-between gap-3"
+                                    >
+                                        <strong class="truncate text-sm">{{
+                                            lead.name || lead.contact_raw || '—'
+                                        }}</strong>
+                                        <span
+                                            class="shrink-0 text-xs text-kgj-muted tabular-nums"
+                                            >{{
+                                                lead.moved_at
+                                                    ? `Pindah ${formatLeadDate(lead.moved_at)}`
+                                                    : formatLeadDate(
+                                                          lead.lead_created_on,
+                                                      )
+                                            }}</span
+                                        >
+                                    </span>
+                                    <span
+                                        class="mt-0.5 block truncate text-xs text-kgj-muted tabular-nums"
+                                        >{{
+                                            lead.name && lead.contact_raw
+                                                ? `${lead.contact_raw} · `
+                                                : ''
+                                        }}CS
+                                        {{ lead.cs_name || 'belum ada' }}</span
+                                    >
+                                    <span
+                                        class="mt-0.5 block truncate text-xs text-kgj-muted"
+                                        >{{
+                                            leadStageLabel(lead.current_stage)
+                                        }}
+                                        ·
+                                        {{
+                                            formatFollowUp(
+                                                lead.next_follow_up_at,
+                                            )
+                                        }}</span
+                                    >
+                                </span>
+                                <ChevronRight
+                                    class="size-4 shrink-0 text-kgj-muted"
+                                    aria-hidden="true"
+                                />
+                            </Link>
+                        </li>
+                    </ul>
+                </div>
+                <div
+                    class="flex shrink-0 flex-col gap-3 border-t border-kgj-line px-5 py-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] sm:px-6"
+                >
+                    <div
+                        v-if="panelData && panelData.last_page > 1"
+                        class="flex items-center justify-between gap-3"
+                    >
+                        <button
+                            type="button"
+                            class="kgj-button-secondary"
+                            :disabled="
+                                panelLoading || panelData.current_page <= 1
+                            "
+                            @click="
+                                visitPanel(
+                                    panelKey,
+                                    panelData.current_page - 1,
+                                    true,
+                                )
+                            "
+                        >
+                            Sebelumnya
+                        </button>
+                        <span class="text-xs text-kgj-muted tabular-nums"
+                            >Halaman {{ panelData.current_page }} dari
+                            {{ panelData.last_page }}</span
+                        >
+                        <button
+                            type="button"
+                            class="kgj-button-secondary"
+                            :disabled="
+                                panelLoading ||
+                                panelData.current_page >= panelData.last_page
+                            "
+                            @click="
+                                visitPanel(
+                                    panelKey,
+                                    panelData.current_page + 1,
+                                    true,
+                                )
+                            "
+                        >
+                            Berikutnya
+                        </button>
+                    </div>
+                    <Link
+                        :href="panelInfo.leadsHref"
+                        class="inline-flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-kgj-gold-deep underline underline-offset-4 hover:text-kgj-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kgj-gold"
+                    >
+                        Kelola di halaman Leads
+                        <ArrowRight class="size-4" aria-hidden="true" />
+                    </Link>
+                </div>
+            </SheetContent>
+        </Sheet>
     </section>
 </template>

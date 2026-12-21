@@ -22,6 +22,9 @@ class DashboardController extends Controller
 {
     private const STAGE_GROUPS = ['none', 'cold', 'warm', 'hot', 'closing'];
 
+    /** Stage keys of the "Sebaran tahap aktif" rows. */
+    private const PANEL_STAGES = ['clicked', 'warm', 'hot', 'closing_repeat', 'none'];
+
     /** Matches the 100-lead limit of bulk actions, so selecting a whole page stays within it. */
     private const LEADS_PER_PAGE = 100;
 
@@ -67,23 +70,10 @@ class DashboardController extends Controller
             $query->whereNull('l.source_branch_id');
         }
         if ($request->filled('stage')) {
-            match ($stage = $request->string('stage')->toString()) {
-                'warm' => $query->whereIn('l.current_stage', ['asked', 'price_list']),
-                'hot' => $query->whereIn('l.current_stage', ['offline', 'online']),
-                'none' => $query->whereNull('l.current_stage'),
-                default => $query->where('l.current_stage', $stage),
-            };
+            $this->applyStageFilter($query, $request->string('stage')->toString());
         }
         if ($request->filled('transition')) {
-            [$from, $to] = explode(':', $request->string('transition')->toString());
-            $query->whereExists(function (Builder $moved) use ($from, $to, $request): void {
-                $moved->selectRaw('1')->from('lead_stage_transitions as t')->whereColumn('t.lead_id', 'l.id');
-                $from === 'entry'
-                    ? $moved->where('t.is_entry', true)
-                    : $moved->where('t.is_entry', false)->whereRaw(self::stageGroupSql('t.from_stage').' = ?', [$from]);
-                $moved->whereRaw(self::stageGroupSql('t.to_stage').' = ?', [$to]);
-                $this->applyTransitionPeriod($moved, $request, 'transition_date_from', 'transition_date_to');
-            });
+            $this->applyTransitionFilter($query, $request->string('transition')->toString(), $request, 'transition_date_from', 'transition_date_to');
         }
         if ($request->filled('outcome')) {
             match ($request->string('outcome')->toString()) {
@@ -310,7 +300,91 @@ class DashboardController extends Controller
             'transitionsSince' => ($since = DB::table('lead_stage_transitions')->min('changed_at'))
                 ? Carbon::parse($since)->timezone(config('app.timezone'))->toDateString()
                 : null,
+            'panel' => $request->filled('panel') ? fn (): array => $this->statisticsPanel($request) : null,
         ]);
+    }
+
+    /**
+     * Read-only list behind a stage, stage-move, or branch workload row, using the same filters as its count.
+     *
+     * @return array{key: string, total: int, per_page: int, current_page: int, last_page: int, data: list<array{id: int, name: string|null, contact_raw: string|null, cs_name: string|null, lead_created_on: string|null, current_stage: string|null, next_follow_up_at: string|null, moved_at: string|null}>}
+     */
+    private function statisticsPanel(Request $request): array
+    {
+        $key = $request->string('panel')->toString();
+        [$kind, $value] = explode(':', $key, 2);
+        if ($kind === 'stage') {
+            $query = $this->periodLeads($request);
+            $this->applyStageFilter($query, $value);
+        } elseif ($kind === 'branch') {
+            $query = $this->periodLeads($request);
+            $value === 'none' ? $query->whereNull('l.source_branch_id') : $query->where('l.source_branch_id', (int) $value);
+        } else {
+            $query = $this->activeLeads($request);
+            $this->applyTransitionFilter($query, $value, $request, 'outcome_date_from', 'outcome_date_to');
+        }
+        $perPage = 25;
+        $total = $query->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $page = min($request->integer('panel_page', 1), $lastPage);
+        $query->leftJoin('users as u', 'u.id', '=', 'l.assigned_user_id')
+            ->select(['l.id', 'l.name', 'l.contact_raw', DB::raw('COALESCE(u.name, l.imported_cs_name) as cs_name'), 'l.lead_created_on', 'l.current_stage', 'l.next_follow_up_at']);
+        if ($kind === 'transition') {
+            // A stage-move list is about when the lead moved: show and sort by its latest matching move in the period.
+            $latestMove = DB::table('lead_stage_transitions as t')->selectRaw('MAX(t.changed_at)')->whereColumn('t.lead_id', 'l.id');
+            $this->matchTransition($latestMove, $value, $request, 'outcome_date_from', 'outcome_date_to');
+            $query->selectSub($latestMove, 'moved_at')->orderByDesc('moved_at');
+        } else {
+            $query->orderByRaw('CASE WHEN l.lead_created_on IS NULL THEN 1 ELSE 0 END')->orderByDesc('l.lead_created_on');
+        }
+        $rows = $query->orderByDesc('l.id')->forPage($page, $perPage)->get();
+
+        return [
+            'key' => $key,
+            'total' => $total,
+            'per_page' => $perPage,
+            'current_page' => $page,
+            'last_page' => $lastPage,
+            'data' => array_values($rows->map(fn (object $lead): array => [
+                'id' => (int) $lead->id,
+                'name' => $lead->name,
+                'contact_raw' => $lead->contact_raw,
+                'cs_name' => $lead->cs_name,
+                'lead_created_on' => $lead->lead_created_on ? Carbon::parse($lead->lead_created_on)->toDateString() : null,
+                'current_stage' => $lead->current_stage,
+                'next_follow_up_at' => $lead->next_follow_up_at,
+                'moved_at' => isset($lead->moved_at) ? Carbon::parse($lead->moved_at)->timezone(config('app.timezone'))->toDateString() : null,
+            ])->all()),
+        ];
+    }
+
+    private function applyStageFilter(Builder $query, string $stage): void
+    {
+        match ($stage) {
+            'warm' => $query->whereIn('l.current_stage', ['asked', 'price_list']),
+            'hot' => $query->whereIn('l.current_stage', ['offline', 'online']),
+            'none' => $query->whereNull('l.current_stage'),
+            default => $query->where('l.current_stage', $stage),
+        };
+    }
+
+    private function applyTransitionFilter(Builder $query, string $transition, Request $request, string $fromKey, string $toKey): void
+    {
+        $query->whereExists(function (Builder $moved) use ($transition, $request, $fromKey, $toKey): void {
+            $moved->selectRaw('1')->from('lead_stage_transitions as t')->whereColumn('t.lead_id', 'l.id');
+            $this->matchTransition($moved, $transition, $request, $fromKey, $toKey);
+        });
+    }
+
+    /** Conditions on lead_stage_transitions t for one group-level move ("from:to", from may be "entry") in the period. */
+    private function matchTransition(Builder $moves, string $transition, Request $request, string $fromKey, string $toKey): void
+    {
+        [$from, $to] = explode(':', $transition);
+        $from === 'entry'
+            ? $moves->where('t.is_entry', true)
+            : $moves->where('t.is_entry', false)->whereRaw(self::stageGroupSql('t.from_stage').' = ?', [$from]);
+        $moves->whereRaw(self::stageGroupSql('t.to_stage').' = ?', [$to]);
+        $this->applyTransitionPeriod($moves, $request, $fromKey, $toKey);
     }
 
     public function branches(Request $request): Response
@@ -1477,6 +1551,18 @@ class DashboardController extends Controller
             'branch' => ['nullable', 'integer', 'exists:branches,id'],
             'outcome_date_from' => ['nullable', 'date', 'before_or_equal:outcome_date_to'],
             'outcome_date_to' => ['nullable', 'date', 'after_or_equal:outcome_date_from'],
+            'panel' => ['nullable', 'string', function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                $known = in_array($value, [
+                    ...array_map(fn (string $stage): string => "stage:{$stage}", self::PANEL_STAGES),
+                    ...array_map(fn (string $transition): string => "transition:{$transition}", self::transitionOptions()),
+                ], true);
+                // Branch workload is an admin-only section.
+                $branch = $request->user()->role === 'admin' && is_string($value) && preg_match('/^branch:(none|[1-9]\d*)$/', $value) === 1;
+                if (! $known && ! $branch) {
+                    $fail('Daftar lead yang diminta tidak tersedia.');
+                }
+            }],
+            'panel_page' => ['nullable', 'integer', 'min:1'],
         ]);
     }
 }

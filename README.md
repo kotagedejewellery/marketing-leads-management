@@ -92,7 +92,7 @@ Lead dapat diarsipkan agar tidak tampil di daftar kerja, lalu dipulihkan kembali
 
 Ringkasan jumlah lead, kelengkapan data, jadwal follow-up, sebaran tahap, perpindahan tahap (misalnya Cold ke Warm), beban kerja per cabang, serta laporan Closing dan Loss beserta alasannya.
 
-- Pilih **cabang** dan **periode** untuk melihat laporan pada rentang waktu tertentu.
+- Pilih **cabang**, **nama CS**, dan **periode** untuk melihat laporan pada cakupan dan rentang waktu tertentu. Filter nama CS memakai nama CS di spreadsheet, sama seperti di halaman Leads; CS hanya dapat memilih CS di cabangnya sendiri.
 - Ringkasan, tahap, dan beban cabang dihitung berdasarkan **tanggal lead masuk**.
 - Perpindahan tahap dihitung berdasarkan **tanggal lead berpindah**. Laporannya diawali jumlah lead yang **naik tahap**, **turun tahap**, dan **masuk** pada periode, lalu rincian arahnya (misalnya Cold ke Warm) di kolom Naik dan Turun, serta tahap lead saat pertama kali masuk. Salah klik yang dikoreksi dalam 5 menit tidak ikut terhitung. Data perpindahan tersedia sejak 27 November 2026, dilengkapi dari riwayat lead.
 - Laporan Closing dan Loss dihitung berdasarkan **tanggal hasil akhir dicatat**.

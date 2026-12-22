@@ -1,17 +1,17 @@
-# Graph Report - marketing-leads  (2026-12-21)
+# Graph Report - marketing-leads  (2026-12-22)
 
 ## Corpus Check
-- 348 files · ~186,233 words
+- 348 files · ~187,121 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 25 file(s) not represented in the graph (top: (none) 19, .example 2, .neon 1)
 
 ## Summary
-- 2441 nodes · 4414 edges · 183 communities (111 shown, 72 thin omitted)
+- 2452 nodes · 4445 edges · 175 communities (104 shown, 71 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 24 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fbb8d0ba`
+- Built from commit: `cfb89419`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -33,7 +33,7 @@
 - LeadManagementTest.php
 - DeleteUser.vue
 - DashboardController.php
-- Illuminate\Foundation\Testing\RefreshDatabase
+- ProfileUpdateTest
 - package.json
 - @inertiajs/vue3
 - Branches/Index.vue
@@ -62,7 +62,7 @@
 - DailyLeadTabParser
 - @lucide/vue
 - LeadQuickUpdate.vue
-- PasskeyRegister.vue
+- ResetUserPassword.php
 - LeadHistoryPopover.vue
 - composer.json
 - require-dev
@@ -79,7 +79,7 @@
 - Illuminate\Http\Request
 - DashboardTest.php
 - SheetContent.vue
-- Collapsible.vue
+- Illuminate\Support\Facades\DB
 - Panduan CS KGJ Leads
 - config
 - EmailVerificationTest
@@ -94,7 +94,7 @@
 - Badge.vue
 - console.php
 - Illuminate\Console\Command
-- MarkOverdueLeadsForCrm.php
+- SidebarMenuSkeleton.vue
 - useAppearance.ts
 - Panduan Admin KGJ Leads
 - artisan
@@ -125,7 +125,7 @@
 - SecurityTest.php
 - queueSave
 - clearSelection
-- button/index.ts
+- lead-options.ts
 - scripts
 - Accounts/Index.vue
 - tooltip/index.ts
@@ -142,25 +142,20 @@
 - observeDesktopViewport
 - ownerLabel
 - resolveLeadConflict
-- CsName
 - README.md
 - deploy-production-test.sh
 - KGJ Leads
 - GoogleSheetSyncService.php
 - VerificationNotificationTest.php
 - 027_wib_timestamps.sql
-- resources_js_components_ui_button_index_button
-- LeadOutcomeFactors
+- button/index.ts
+- ProfileValidationRules
 - lead_source_occurrences
-- Inertia\Inertia
 - TooltipContent.vue
-- Breadcrumbs.vue
-- NavUser.vue
 - dialog/index.ts
 - lead_collaborators
 - branch_source_events
 - lead_stage_transitions
-- Popover.vue
 - cell
 - formulacell
 - row
@@ -173,20 +168,17 @@
 - users_active_cs_by_branch_idx
 - leads_outcome_idx
 - leads_awaiting_account_idx
-- Separator.vue
 - overrides
 - AlertError.vue
-- saveImmediately
 - Login.vue
-- {closure#21}
 
 ## God Nodes (most connected - your core abstractions)
-1. `LeadManagementTest` - 162 edges
+1. `LeadManagementTest` - 163 edges
 2. `vue` - 132 edges
 3. `cn()` - 94 edges
 4. `User` - 88 edges
 5. `reka-ui` - 80 edges
-6. `DashboardController` - 62 edges
+6. `DashboardController` - 66 edges
 7. `GoogleSheetSyncService` - 48 edges
 8. `@inertiajs/vue3` - 47 edges
 9. `@vueuse/core` - 47 edges
@@ -207,7 +199,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (183 total, 72 thin omitted)
+## Communities (175 total, 71 thin omitted)
 
 ### Community 0 - "Illuminate\Database\Schema\Blueprint"
 Cohesion: 0.06
@@ -218,8 +210,8 @@ Cohesion: 0.05
 Nodes (36): reka-ui, props, delegatedProps, props, props, emits, forwarded, props (+28 more)
 
 ### Community 2 - "LeadController.php"
-Cohesion: 0.08
-Nodes (13): {closure#11}(), {closure#15}(), {closure#16}(), {closure#18}(), {closure#20}(), {closure#21}(), {closure#22}(), {closure#23}() (+5 more)
+Cohesion: 0.05
+Nodes (20): {closure#11}(), {closure#15}(), {closure#16}(), {closure#18}(), {closure#20}(), {closure#21}(), {closure#22}(), {closure#23}() (+12 more)
 
 ### Community 3 - "Sidebar.vue"
 Cohesion: 0.09
@@ -230,8 +222,8 @@ Cohesion: 0.06
 Nodes (30): @vueuse/core, delegatedProps, props, navigationMenuTriggerStyle, delegatedProps, emits, forwarded, props (+22 more)
 
 ### Community 5 - "Inertia\Response"
-Cohesion: 0.09
-Nodes (9): Controller, ProfileController, SecurityController, ProfileDeleteRequest, Illuminate\Auth\Middleware\RequirePassword, Illuminate\Contracts\Auth\MustVerifyEmail, Illuminate\Support\Facades\Auth, Illuminate\Support\Facades\Route (+1 more)
+Cohesion: 0.10
+Nodes (11): Controller, ProfileController, SecurityController, ProfileDeleteRequest, LogoutResponse, Illuminate\Auth\Middleware\RequirePassword, Illuminate\Contracts\Auth\MustVerifyEmail, Illuminate\Support\Facades\Auth (+3 more)
 
 ### Community 6 - "UserFactory.php"
 Cohesion: 0.18
@@ -250,16 +242,16 @@ Cohesion: 0.09
 Nodes (8): User, Illuminate\Database\Eloquent\Factories\HasFactory, Illuminate\Foundation\Auth\User, Illuminate\Notifications\Notifiable, Laravel\Fortify\Contracts\PasskeyUser, Laravel\Fortify\PasskeyAuthenticatable, Laravel\Fortify\TwoFactorAuthenticatable, DashboardTest
 
 ### Community 10 - "PasswordValidationRules"
-Cohesion: 0.12
-Nodes (13): CreateNewUser, ResetUserPassword, PasswordValidationRules, ProfileValidationRules, PasswordUpdateRequest, ProfileUpdateRequest, TwoFactorAuthenticationRequest, Illuminate\Contracts\Validation\ValidationRule (+5 more)
+Cohesion: 0.19
+Nodes (7): PasswordValidationRules, PasswordUpdateRequest, ProfileUpdateRequest, TwoFactorAuthenticationRequest, Illuminate\Contracts\Validation\ValidationRule, Illuminate\Foundation\Http\FormRequest, Laravel\Fortify\InteractsWithTwoFactorState
 
 ### Community 11 - "AppHeader.vue"
 Cohesion: 0.09
 Nodes (21): auth, { isCurrentUrl, whenCurrentUrl }, mainNavItems, page, Props, rightNavItems, resources_js_components_ui_navigation_menu_index_navigationmenu, resources_js_components_ui_navigation_menu_index_navigationmenuitem (+13 more)
 
 ### Community 12 - "FortifyServiceProvider"
-Cohesion: 0.17
-Nodes (6): AppServiceProvider, {closure#1}(), FortifyServiceProvider, Illuminate\Support\Facades\Date, Illuminate\Support\ServiceProvider, Illuminate\Validation\Rules\Password
+Cohesion: 0.24
+Nodes (3): AppServiceProvider, FortifyServiceProvider, Illuminate\Support\ServiceProvider
 
 ### Community 13 - "lead-period.ts"
 Cohesion: 0.23
@@ -274,16 +266,12 @@ Cohesion: 0.15
 Nodes (18): passwordInput, emit, handleDelete(), isDeleting, props, resources_js_components_ui_dialog_index_dialog, resources_js_components_ui_dialog_index_dialogclose, resources_js_components_ui_dialog_index_dialogcontent (+10 more)
 
 ### Community 16 - "DashboardController.php"
-Cohesion: 0.05
-Nodes (27): {closure#10}(), {closure#11}(), {closure#13}(), {closure#15}(), {closure#2}(), {closure#22}(), {closure#3}(), {closure#43}() (+19 more)
-
-### Community 17 - "Illuminate\Foundation\Testing\RefreshDatabase"
-Cohesion: 0.11
-Nodes (6): Illuminate\Foundation\Testing\RefreshDatabase, {closure#1}(), PasswordConfirmationTest, ExampleTest, ProfileUpdateTest, ExampleTest
+Cohesion: 0.04
+Nodes (36): {closure#11}(), {closure#14}(), {closure#17}(), {closure#18}(), {closure#2}(), {closure#24}(), {closure#27}(), {closure#3}() (+28 more)
 
 ### Community 18 - "package.json"
 Cohesion: 0.09
-Nodes (21): private, $schema, type, clsx, concurrently, @inertiajs/vite, @laravel/multiplex, @laravel/vite-plugin-wayfinder (+13 more)
+Nodes (22): private, $schema, type, clsx, concurrently, @inertiajs/vite, @laravel/multiplex, @laravel/vite-plugin-wayfinder (+14 more)
 
 ### Community 19 - "@inertiajs/vue3"
 Cohesion: 0.11
@@ -298,16 +286,20 @@ Cohesion: 0.09
 Nodes (21): compilerOptions, allowJs, esModuleInterop, forceConsistentCasingInFileNames, isolatedModules, jsx, jsxImportSource, lib (+13 more)
 
 ### Community 23 - "AppSidebar.vue"
-Cohesion: 0.17
-Nodes (16): footerNavItems, mainNavItems, Props, { isCurrentUrl }, resources_js_components_ui_sidebar_index_sidebar, resources_js_components_ui_sidebar_index_sidebarcontent, resources_js_components_ui_sidebar_index_sidebarfooter, resources_js_components_ui_sidebar_index_sidebargroup (+8 more)
+Cohesion: 0.11
+Nodes (22): footerNavItems, mainNavItems, Props, { isCurrentUrl }, { isMobile, state }, page, user, resources_js_components_ui_dropdown_menu_index_dropdownmenu (+14 more)
+
+### Community 24 - "LeadController"
+Cohesion: 0.12
+Nodes (3): {closure#5}(), LeadController, Illuminate\Http\JsonResponse
 
 ### Community 27 - "InputOTPSlot.vue"
 Cohesion: 0.11
 Nodes (15): vue-input-otp, delegatedProps, emits, forwarded, props, delegatedProps, forwarded, props (+7 more)
 
 ### Community 28 - "bootstrap/app.php"
-Cohesion: 0.11
-Nodes (14): EnsureAdmin, HandleAppearance, HandleInertiaRequests, {closure#1}(), {closure#2}(), {closure#3}(), Closure, Illuminate\Foundation\Application (+6 more)
+Cohesion: 0.09
+Nodes (15): EnsureAdmin, HandleAppearance, HandleInertiaRequests, {closure#1}(), {closure#2}(), {closure#3}(), Closure, Illuminate\Foundation\Application (+7 more)
 
 ### Community 29 - "branches"
 Cohesion: 0.15
@@ -321,9 +313,13 @@ Nodes (7): Design Health Score, Design Specificity Verdict, Minor Observations, 
 Cohesion: 0.25
 Nodes (8): optionalDependencies, @laravel/multiplex, lightningcss-linux-x64-gnu, lightningcss-win32-x64-msvc, @rollup/rollup-linux-x64-gnu, @rollup/rollup-win32-x64-msvc, @tailwindcss/oxide-linux-x64-gnu, @tailwindcss/oxide-win32-x64-msvc
 
+### Community 32 - "DashboardController"
+Cohesion: 0.10
+Nodes (3): {closure#8}(), DashboardController, Illuminate\Http\RedirectResponse
+
 ### Community 33 - "GoogleSheetSyncService"
 Cohesion: 0.16
-Nodes (6): {closure#1}(), {closure#11}(), {closure#19}(), GoogleSheetSyncService, Illuminate\Http\Client\PendingRequest, Throwable
+Nodes (5): {closure#1}(), {closure#11}(), GoogleSheetSyncService, LeadSourceDate, Illuminate\Http\Client\PendingRequest
 
 ### Community 34 - "Panduan Deployment KGJ Leads"
 Cohesion: 0.33
@@ -338,8 +334,8 @@ Cohesion: 0.20
 Nodes (10): devDependencies, concurrently, @laravel/vite-plugin-wayfinder, @tailwindcss/vite, @types/node, typescript, vite, vite-plus (+2 more)
 
 ### Community 37 - "Layout.vue"
-Cohesion: 0.22
-Nodes (8): Props, resources_js_components_ui_separator_index_separator, { isCurrentOrParentUrl }, sidebarNavItems, resources_js_routes_appearance_index, resources_js_routes_appearance_index_edit, resources_js_routes_security_index, resources_js_routes_security_index_edit
+Cohesion: 0.15
+Nodes (11): ref_actions_laravel_passkeys_http_controllers_passkeyregistrationcontroller, resources_js_actions_app_http_controllers_settings_securitycontroller, Props, Props, { isCurrentOrParentUrl }, sidebarNavItems, Props, resources_js_routes_appearance_index (+3 more)
 
 ### Community 38 - "aliases"
 Cohesion: 0.12
@@ -347,7 +343,7 @@ Nodes (15): aliases, components, composables, lib, ui, utils, iconLibrary, $sche
 
 ### Community 39 - "Statistics.vue"
 Cohesion: 0.06
-Nodes (32): resources_js_components_ui_sheet_index_sheetdescription, appliedFilters(), branch, byOrigin(), isWide, openPanel(), outcomeDateFrom, outcomeDateTo (+24 more)
+Nodes (38): resources_js_components_ui_sheet_index_sheetdescription, appliedCsName, appliedFilters(), branch, byOrigin(), csAccountFor(), csAccountGroups, csUserId (+30 more)
 
 ### Community 40 - "scripts"
 Cohesion: 0.14
@@ -355,27 +351,27 @@ Nodes (14): scripts, ci:check, dev, lint, lint:check, post-autoload-dump, post-c
 
 ### Community 41 - "BackfillStageTransitions.php"
 Cohesion: 0.14
-Nodes (9): BackfillStageTransitions, {closure#1}(), {closure#3}(), {closure#5}(), StageTransitionRecorder, Carbon\CarbonInterface, Illuminate\Support\Carbon, Illuminate\Support\Facades\DB (+1 more)
+Nodes (8): BackfillStageTransitions, {closure#1}(), {closure#3}(), {closure#5}(), StageTransitionRecorder, Carbon\CarbonInterface, Illuminate\Support\Carbon, stdClass
 
 ### Community 42 - "Show.vue"
 Cohesion: 0.07
-Nodes (25): zod, budgetOptions, leadSchema, archiveDialogOpen, changeMilestone(), clientError, deleteDialogOpen, displayContact (+17 more)
+Nodes (22): archiveDialogOpen, changeMilestone(), clientError, deleteDialogOpen, displayContact, displayName, focusFirstError(), form (+14 more)
 
 ### Community 44 - "@lucide/vue"
 Cohesion: 0.07
 Nodes (20): @lucide/vue, delegatedProps, emits, forwarded, props, delegatedProps, emits, forwarded (+12 more)
 
 ### Community 46 - "LeadQuickUpdate.vue"
-Cohesion: 0.08
-Nodes (23): awaitingClosingFactor, emit, groups, hasClosingMilestone, hasConflict, hasFinalClosing, hasSaved, hasSavedClosing (+15 more)
+Cohesion: 0.07
+Nodes (29): awaitingClosingFactor, changeMilestone(), changeOutcome(), emit, groups, hasClosingMilestone, hasConflict, hasFinalClosing (+21 more)
 
-### Community 47 - "PasskeyRegister.vue"
-Cohesion: 0.29
-Nodes (4): emit, name, { register, isLoading, error, isSupported }, showForm
+### Community 47 - "ResetUserPassword.php"
+Cohesion: 0.25
+Nodes (5): ResetUserPassword, BootstrapAdmin, Illuminate\Support\Facades\Hash, Illuminate\Support\Facades\Validator, Laravel\Fortify\Contracts\ResetsUserPasswords
 
 ### Community 48 - "LeadHistoryPopover.vue"
-Cohesion: 0.12
-Nodes (15): elapsed(), error, followUpLabel, history, HistoryEntry, HistoryMeta, leadAge, loading (+7 more)
+Cohesion: 0.08
+Nodes (20): elapsed(), error, followUpLabel, history, HistoryEntry, HistoryMeta, leadAge, loading (+12 more)
 
 ### Community 49 - "composer.json"
 Cohesion: 0.17
@@ -386,8 +382,8 @@ Cohesion: 0.17
 Nodes (12): require-dev, fakerphp/faker, larastan/larastan, laravel/pail, laravel/pao, laravel/pint, laravel/sail, mockery/mockery (+4 more)
 
 ### Community 51 - "TestCase"
-Cohesion: 0.11
-Nodes (9): Illuminate\Foundation\Testing\TestCase, Illuminate\Support\Facades\RateLimiter, Laravel\Fortify\Features, RegistrationTest, {closure#1}(), TwoFactorChallengeTest, DatabaseTimezoneTest, TrustedProxyTest (+1 more)
+Cohesion: 0.08
+Nodes (14): Illuminate\Foundation\Testing\RefreshDatabase, Illuminate\Foundation\Testing\TestCase, Illuminate\Support\Facades\RateLimiter, Laravel\Fortify\Features, {closure#1}(), PasswordConfirmationTest, RegistrationTest, {closure#1}() (+6 more)
 
 ### Community 52 - "Product"
 Cohesion: 0.18
@@ -398,8 +394,8 @@ Cohesion: 0.12
 Nodes (17): dependencies, class-variance-authority, clsx, @inertiajs/vite, @inertiajs/vue3, @laravel/passkeys, laravel-vite-plugin, @lucide/vue (+9 more)
 
 ### Community 55 - "types/index.ts"
-Cohesion: 0.13
-Nodes (16): className, Props, Props, resources_js_components_ui_sidebar_index_sidebarinset, resources_js_components_ui_sidebar_index_sidebarprovider, resources_js_components_ui_sidebar_index_sidebartrigger, resources_js_components_ui_sonner_index_toaster, Props (+8 more)
+Cohesion: 0.11
+Nodes (20): className, Props, Props, Props, resources_js_components_ui_breadcrumb_index_breadcrumb, resources_js_components_ui_breadcrumb_index_breadcrumbitem, resources_js_components_ui_breadcrumb_index_breadcrumblink, resources_js_components_ui_breadcrumb_index_breadcrumblist (+12 more)
 
 ### Community 56 - "PopoverContent.vue"
 Cohesion: 0.40
@@ -422,8 +418,8 @@ Cohesion: 0.19
 Nodes (11): resources_js_components_ui_avatar_index_avatar, resources_js_components_ui_avatar_index_avatarfallback, resources_js_components_ui_avatar_index_avatarimage, { getInitials }, Props, showAvatar, getInitial(), getInitials() (+3 more)
 
 ### Community 62 - "Illuminate\Http\Request"
-Cohesion: 0.11
-Nodes (10): {closure#1}(), {closure#10}(), {closure#11}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#9}() (+2 more)
+Cohesion: 0.09
+Nodes (16): {closure#44}(), LoginResponse, {closure#1}(), {closure#10}(), {closure#11}(), {closure#2}(), {closure#3}(), {closure#4}() (+8 more)
 
 ### Community 63 - "DashboardTest.php"
 Cohesion: 0.07
@@ -433,9 +429,9 @@ Nodes (23): {closure#11}(), {closure#12}(), {closure#13}(), {closure#16}(), {clo
 Cohesion: 0.22
 Nodes (7): delegatedProps, emits, forwarded, props, SheetContentProps, delegatedProps, props
 
-### Community 65 - "Collapsible.vue"
-Cohesion: 0.22
-Nodes (5): emits, forwarded, props, props, props
+### Community 65 - "Illuminate\Support\Facades\DB"
+Cohesion: 0.32
+Nodes (5): {closure#1}(), Carbon\CarbonImmutable, Illuminate\Support\Facades\Date, Illuminate\Support\Facades\DB, Illuminate\Validation\Rules\Password
 
 ### Community 66 - "Panduan CS KGJ Leads"
 Cohesion: 0.25
@@ -478,24 +474,24 @@ Cohesion: 0.40
 Nodes (4): Design, Direction Contract, Mode, Visual Direction
 
 ### Community 77 - "Badge.vue"
-Cohesion: 0.24
-Nodes (6): class-variance-authority, props, AlertVariants, delegatedProps, props, BadgeVariants
+Cohesion: 0.20
+Nodes (7): class-variance-authority, props, props, AlertVariants, delegatedProps, props, BadgeVariants
 
 ### Community 78 - "console.php"
 Cohesion: 0.40
 Nodes (3): Illuminate\Foundation\Inspiring, Illuminate\Support\Facades\Artisan, Illuminate\Support\Facades\Schedule
 
 ### Community 79 - "Illuminate\Console\Command"
-Cohesion: 0.21
-Nodes (5): BootstrapAdmin, SyncGoogleLeads, SyncHistoricalGoogleLeads, Illuminate\Console\Command, RuntimeException
+Cohesion: 0.16
+Nodes (7): {closure#2}(), {closure#3}(), MarkOverdueLeadsForCrm, SyncGoogleLeads, SyncHistoricalGoogleLeads, Illuminate\Console\Command, RuntimeException
 
-### Community 80 - "MarkOverdueLeadsForCrm.php"
-Cohesion: 0.38
-Nodes (3): {closure#2}(), {closure#3}(), MarkOverdueLeadsForCrm
+### Community 80 - "SidebarMenuSkeleton.vue"
+Cohesion: 0.25
+Nodes (5): props, width, resources_js_components_ui_skeleton_index_skeleton, props, SkeletonProps
 
 ### Community 81 - "useAppearance.ts"
-Cohesion: 0.19
-Nodes (15): { appearance, updateAppearance }, tabs, appearance, getStoredAppearance(), handleSystemThemeChange(), initializeTheme(), mediaQuery(), prefersDark() (+7 more)
+Cohesion: 0.14
+Nodes (19): { appearance, updateAppearance }, tabs, appearance, getStoredAppearance(), handleSystemThemeChange(), initializeTheme(), mediaQuery(), prefersDark() (+11 more)
 
 ### Community 82 - "Panduan Admin KGJ Leads"
 Cohesion: 0.17
@@ -506,8 +502,8 @@ Cohesion: 0.16
 Nodes (16): emits, isMobile, open, openMobile, props, setOpen(), setOpenMobile(), state (+8 more)
 
 ### Community 115 - "UserMenuContent.vue"
-Cohesion: 0.08
-Nodes (20): ref_actions_laravel_passkeys_http_controllers_passkeyregistrationcontroller, Props, resources_js_components_ui_dropdown_menu_index_dropdownmenugroup, resources_js_components_ui_dropdown_menu_index_dropdownmenuitem, resources_js_components_ui_dropdown_menu_index_dropdownmenulabel, resources_js_components_ui_dropdown_menu_index_dropdownmenuseparator, Props, resources_js_routes_profile_index_edit (+12 more)
+Cohesion: 0.10
+Nodes (18): resources_js_components_ui_dropdown_menu_index_dropdownmenugroup, resources_js_components_ui_dropdown_menu_index_dropdownmenuitem, resources_js_components_ui_dropdown_menu_index_dropdownmenulabel, resources_js_components_ui_dropdown_menu_index_dropdownmenuseparator, Props, resources_js_routes_profile_index, Auth, Passkey (+10 more)
 
 ### Community 116 - "Project agent rules"
 Cohesion: 0.22
@@ -518,8 +514,8 @@ Cohesion: 0.25
 Nodes (8): Illuminate\Http\Client\Request, {closure#15}(), {closure#16}(), {closure#17}(), {closure#23}(), {closure#24}(), {closure#25}(), {closure#52}()
 
 ### Community 119 - "SecurityTest.php"
-Cohesion: 0.20
-Nodes (4): Illuminate\Support\Facades\Hash, {closure#1}(), {closure#2}(), SecurityTest
+Cohesion: 0.22
+Nodes (3): {closure#1}(), {closure#2}(), SecurityTest
 
 ### Community 120 - "queueSave"
 Cohesion: 0.22
@@ -529,17 +525,17 @@ Nodes (10): changedPayload(), flushPendingSave(), isDirty, persistSaveState(), q
 Cohesion: 0.29
 Nodes (7): archiveSelected(), clearSelection(), destroySelected(), restoreSelected(), restoreSelectedNow(), setSourceBranch(), toggleMobileSelectionMode()
 
-### Community 122 - "button/index.ts"
-Cohesion: 0.14
-Nodes (13): ref_actions_laravel_passkeys_http_controllers_passkeyconfirmationcontroller, ref_inertiajs_core, @laravel/passkeys, ref_routes_verification, Props, { verify, isLoading, error, isSupported }, Props, Props (+5 more)
+### Community 122 - "lead-options.ts"
+Cohesion: 0.50
+Nodes (3): zod, budgetOptions, leadSchema
 
 ### Community 123 - "scripts"
 Cohesion: 0.29
 Nodes (7): scripts, build, build:ssr, check, check:fix, dev, types:check
 
 ### Community 124 - "Accounts/Index.vue"
-Cohesion: 0.08
-Nodes (28): resources_js_components_ui_collapsible_index_collapsible, resources_js_components_ui_collapsible_index_collapsiblecontent, resources_js_components_ui_collapsible_index_collapsibletrigger, Account, accountsUsingName(), accountToLink, accountToReconcile, accountToToggle (+20 more)
+Cohesion: 0.06
+Nodes (33): emits, forwarded, props, props, props, resources_js_components_ui_collapsible_index_collapsible, resources_js_components_ui_collapsible_index_collapsiblecontent, resources_js_components_ui_collapsible_index_collapsibletrigger (+25 more)
 
 ### Community 126 - "tooltip/index.ts"
 Cohesion: 0.22
@@ -553,13 +549,9 @@ Nodes (17): ref_routes_two_factor_login, code, { copy, copied }, isOpen, modalCo
 Cohesion: 0.40
 Nodes (4): emit, label, props, SaveState
 
-### Community 131 - "LeadImportService"
-Cohesion: 0.17
-Nodes (3): {closure#6}(), LeadImportService, LeadSourceDate
-
 ### Community 132 - "vue"
 Cohesion: 0.05
-Nodes (49): vue, props, props, props, props, props, props, props (+41 more)
+Nodes (47): vue, props, props, props, props, props, props, props (+39 more)
 
 ### Community 137 - "vite.config.ts"
 Cohesion: 0.40
@@ -568,10 +560,6 @@ Nodes (4): laravel-vite-plugin, @tailwindcss/vite, vite-plus, @vitejs/plugin-vue
 ### Community 139 - "leads"
 Cohesion: 0.42
 Nodes (9): lead_activity, lead_activity_lead_created_idx, lead_milestones, leads, leads_assigned_user_idx, leads_outcome_idx, leads_updated_at_idx, users (+1 more)
-
-### Community 144 - "CsName"
-Cohesion: 0.11
-Nodes (13): {closure#18}(), {closure#31}(), {closure#34}(), {closure#38}(), {closure#39}(), {closure#4}(), {closure#40}(), {closure#41}() (+5 more)
 
 ### Community 146 - "deploy-production-test.sh"
 Cohesion: 0.50
@@ -582,40 +570,28 @@ Cohesion: 0.33
 Nodes (6): Alur kerja harian, Hak akses, KGJ Leads, Panduan dan bantuan, Siapa yang menggunakan?, Tujuan sistem
 
 ### Community 148 - "GoogleSheetSyncService.php"
-Cohesion: 0.10
-Nodes (4): Google\Auth\Credentials\ServiceAccountCredentials, Illuminate\Http\Client\RequestException, Illuminate\Support\Facades\Cache, Illuminate\Support\Facades\Http
+Cohesion: 0.09
+Nodes (6): {closure#19}(), Google\Auth\Credentials\ServiceAccountCredentials, Illuminate\Http\Client\RequestException, Illuminate\Support\Facades\Cache, Illuminate\Support\Facades\Http, Throwable
 
 ### Community 149 - "VerificationNotificationTest.php"
 Cohesion: 0.29
 Nodes (3): Illuminate\Auth\Notifications\VerifyEmail, Illuminate\Support\Facades\Notification, VerificationNotificationTest
 
-### Community 152 - "resources_js_components_ui_button_index_button"
-Cohesion: 0.11
-Nodes (21): ref_routes_register, resources_js_actions_app_http_controllers_settings_profilecontroller, resources_js_actions_app_http_controllers_settings_securitycontroller, inputRef, props, showPassword, resources_js_components_ui_button_index_button, resources_js_components_ui_input_index_input (+13 more)
+### Community 152 - "button/index.ts"
+Cohesion: 0.07
+Nodes (37): ref_actions_laravel_passkeys_http_controllers_passkeyconfirmationcontroller, ref_inertiajs_core, @laravel/passkeys, ref_routes_register, ref_routes_verification, resources_js_actions_app_http_controllers_settings_profilecontroller, emit, name (+29 more)
 
-### Community 153 - "LeadOutcomeFactors"
-Cohesion: 0.13
-Nodes (7): {closure#1}(), UpdateLeadRequest, LeadBudgetRanges, LeadOutcomeFactors, Illuminate\Validation\Rule, Illuminate\Validation\Rules\Unique, Illuminate\Validation\Validator
+### Community 153 - "ProfileValidationRules"
+Cohesion: 0.25
+Nodes (5): CreateNewUser, ProfileValidationRules, Illuminate\Validation\Rule, Illuminate\Validation\Rules\Unique, Laravel\Fortify\Contracts\CreatesNewUsers
 
 ### Community 155 - "lead_source_occurrences"
 Cohesion: 0.33
 Nodes (5): lead_source_occurrences, lead_source_occurrences_lead_idx, lead_sync_runs, lead_sync_runs_branch_completed_idx, lead_source_occurrences_spreadsheet_branch_idx
 
-### Community 156 - "Inertia\Inertia"
-Cohesion: 0.24
-Nodes (6): LoginResponse, LogoutResponse, Inertia\Inertia, Laravel\Fortify\Contracts\LoginResponse, Laravel\Fortify\Contracts\LogoutResponse, Laravel\Fortify\Fortify
-
 ### Community 157 - "TooltipContent.vue"
 Cohesion: 0.40
 Nodes (4): delegatedProps, emits, forwarded, props
-
-### Community 158 - "Breadcrumbs.vue"
-Cohesion: 0.16
-Nodes (9): vue-sonner, Props, resources_js_components_ui_breadcrumb_index_breadcrumb, resources_js_components_ui_breadcrumb_index_breadcrumbitem, resources_js_components_ui_breadcrumb_index_breadcrumblink, resources_js_components_ui_breadcrumb_index_breadcrumblist, resources_js_components_ui_breadcrumb_index_breadcrumbpage, resources_js_components_ui_breadcrumb_index_breadcrumbseparator (+1 more)
-
-### Community 159 - "NavUser.vue"
-Cohesion: 0.25
-Nodes (7): { isMobile, state }, page, user, resources_js_components_ui_dropdown_menu_index_dropdownmenu, resources_js_components_ui_dropdown_menu_index_dropdownmenucontent, resources_js_components_ui_dropdown_menu_index_dropdownmenutrigger, resources_js_components_ui_sidebar_index_usesidebar
 
 ### Community 160 - "dialog/index.ts"
 Cohesion: 0.06
@@ -633,45 +609,33 @@ Nodes (3): branch_source_events, branch_source_events_branch_created_idx, branch
 Cohesion: 0.83
 Nodes (3): lead_stage_transitions, lead_stage_transitions_changed_at_idx, lead_stage_transitions_lead_idx
 
-### Community 164 - "Popover.vue"
-Cohesion: 0.25
-Nodes (5): emits, forwarded, props, forwardedProps, props
-
-### Community 177 - "Separator.vue"
-Cohesion: 0.33
-Nodes (3): delegatedProps, props, props
-
 ### Community 179 - "AlertError.vue"
 Cohesion: 0.33
 Nodes (5): Props, uniqueErrors, resources_js_components_ui_alert_index_alert, resources_js_components_ui_alert_index_alertdescription, resources_js_components_ui_alert_index_alerttitle
 
-### Community 180 - "saveImmediately"
-Cohesion: 0.33
-Nodes (6): changeMilestone(), changeOutcome(), reopenClosing(), saveImmediately(), saveOutcome(), setClosingOutcome()
-
 ### Community 181 - "Login.vue"
-Cohesion: 0.40
+Cohesion: 0.33
 Nodes (3): emailInput, form, passwordInput
 
 ## Knowledge Gaps
-- **746 isolated node(s):** `$schema`, `style`, `config`, `css`, `baseColor` (+741 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1173 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **72 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **748 isolated node(s):** `$schema`, `style`, `config`, `css`, `baseColor` (+743 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1174 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **71 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `vue` connect `vue` to `LeadSaveFeedback.vue`, `reka-ui`, `Sidebar.vue`, `@vueuse/core`, `SelectContent.vue`, `Leads/Index.vue`, `AppHeader.vue`, `lead-period.ts`, `DeleteUser.vue`, `package.json`, `@inertiajs/vue3`, `Branches/Index.vue`, `resources_js_components_ui_button_index_button`, `InputOTPSlot.vue`, `TooltipContent.vue`, `NavUser.vue`, `dialog/index.ts`, `Statistics.vue`, `Show.vue`, `@lucide/vue`, `LeadQuickUpdate.vue`, `PasskeyRegister.vue`, `LeadHistoryPopover.vue`, `Separator.vue`, `AlertError.vue`, `Login.vue`, `types/index.ts`, `PopoverContent.vue`, `useCurrentUrl.ts`, `TwoFactorRecoveryCodes.vue`, `UserInfo.vue`, `SheetContent.vue`, `MonthlySheetSources.vue`, `Badge.vue`, `useAppearance.ts`, `SidebarProvider.vue`, `UserMenuContent.vue`, `button/index.ts`, `Accounts/Index.vue`, `TwoFactorSetupModal.vue`?**
-  _High betweenness centrality (0.109) - this node is a cross-community bridge._
-- **Why does `GoogleSheetSyncService` connect `GoogleSheetSyncService` to `DashboardController`, `LeadController.php`, `LeadImportService`, `DailyLeadTabParser`, `LeadManagementTest.php`, `Illuminate\Console\Command`, `DashboardController.php`, `GoogleSheetSyncService.php`, `LeadController`, `DashboardTest.php`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
-- **Why does `User` connect `User` to `EmailVerificationTest`, `UserFactory.php`, `PasswordResetTest.php`, `PasswordValidationRules`, `DatabaseSeeder.php`, `.user`, `LeadManagementTest.php`, `Illuminate\Foundation\Testing\RefreshDatabase`, `TestCase`, `VerificationNotificationTest.php`, `SecurityTest.php`, `LeadOutcomeFactors`, `AuthenticationTest`, `Illuminate\Http\Request`, `DashboardTest.php`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
+- **Why does `vue` connect `vue` to `LeadSaveFeedback.vue`, `reka-ui`, `Sidebar.vue`, `@vueuse/core`, `SelectContent.vue`, `Leads/Index.vue`, `AppHeader.vue`, `lead-period.ts`, `DeleteUser.vue`, `package.json`, `@inertiajs/vue3`, `Branches/Index.vue`, `AppSidebar.vue`, `button/index.ts`, `InputOTPSlot.vue`, `TooltipContent.vue`, `dialog/index.ts`, `Statistics.vue`, `Show.vue`, `@lucide/vue`, `LeadQuickUpdate.vue`, `LeadHistoryPopover.vue`, `AlertError.vue`, `Login.vue`, `types/index.ts`, `PopoverContent.vue`, `useCurrentUrl.ts`, `TwoFactorRecoveryCodes.vue`, `UserInfo.vue`, `SheetContent.vue`, `MonthlySheetSources.vue`, `Badge.vue`, `SidebarMenuSkeleton.vue`, `useAppearance.ts`, `SidebarProvider.vue`, `UserMenuContent.vue`, `Accounts/Index.vue`, `TwoFactorSetupModal.vue`?**
+  _High betweenness centrality (0.115) - this node is a cross-community bridge._
+- **Why does `reka-ui` connect `reka-ui` to `dialog/index.ts`, `SheetContent.vue`, `Sidebar.vue`, `vue`, `@vueuse/core`, `SelectContent.vue`, `@lucide/vue`, `Badge.vue`, `LeadHistoryPopover.vue`, `package.json`, `SidebarProvider.vue`, `button/index.ts`, `PopoverContent.vue`, `InputOTPSlot.vue`, `Accounts/Index.vue`, `TooltipContent.vue`, `tooltip/index.ts`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Why does `User` connect `User` to `EmailVerificationTest`, `UserFactory.php`, `PasswordResetTest.php`, `DatabaseSeeder.php`, `.user`, `LeadManagementTest.php`, `ResetUserPassword.php`, `ProfileUpdateTest`, `TestCase`, `VerificationNotificationTest.php`, `SecurityTest.php`, `ProfileValidationRules`, `AuthenticationTest`, `Illuminate\Http\Request`, `DashboardTest.php`?**
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
 - **What connects `$schema`, `style`, `config` to the rest of the system?**
-  _746 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _748 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Illuminate\Database\Schema\Blueprint` be split into smaller, more focused modules?**
   _Cohesion score 0.060129509713228495 - nodes in this community are weakly interconnected._
 - **Should `reka-ui` be split into smaller, more focused modules?**
   _Cohesion score 0.048265460030165915 - nodes in this community are weakly interconnected._
 - **Should `LeadController.php` be split into smaller, more focused modules?**
-  _Cohesion score 0.0766488413547237 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.050980392156862744 - nodes in this community are weakly interconnected._

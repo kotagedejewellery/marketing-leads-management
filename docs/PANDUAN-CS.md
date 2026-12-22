@@ -48,7 +48,7 @@ Masukkan lead baru pada tab tanggal di spreadsheet cabang. Lead akan tersedia di
 
 ## 6. Laporan dan pengaturan akun
 
-- Buka **Statistik Saya** untuk melihat ringkasan dan hasil akhir dalam cakupan akun. Isi **Periode dari** dan **Periode sampai**, lalu pilih **Terapkan periode** untuk melihat rentang tertentu. Ringkasan dan tahap memakai tanggal pertama lead tercatat; perpindahan tahap memakai tanggal lead berpindah; laporan Closing dan Loss memakai tanggal hasil akhir dicatat.
+- Buka **Statistik Saya** untuk melihat ringkasan dan hasil akhir dalam cakupan akun. Isi **Periode dari** dan **Periode sampai**, lalu pilih **Terapkan filter** untuk melihat rentang tertentu. Pilih **Nama CS** untuk melihat statistik Anda sendiri atau rekan CS di cabang Anda; panel samping dan tautan ke Leads ikut memakai CS yang sama. Ringkasan dan tahap memakai tanggal pertama lead tercatat; perpindahan tahap memakai tanggal lead berpindah; laporan Closing dan Loss memakai tanggal hasil akhir dicatat.
 - **Perpindahan tahap** menunjukkan pergerakan lead pada periode yang dipilih:
     - Tiga angka di bagian atas menunjukkan berapa lead yang **Naik tahap**, **Turun tahap**, dan **Lead masuk**.
     - Rinciannya, misalnya **Cold → Warm**, ada di kolom **Naik tahap** dan **Turun tahap**, dikelompokkan per tahap asal (misalnya **Dari Cold**) mengikuti alur Belum ditandai → Cold → Warm → Hot → Closing. Kelompok **Dari Belum ditandai** berisi lead yang baru diberi tahap.

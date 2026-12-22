@@ -13,7 +13,7 @@ import {
     X,
 } from '@lucide/vue';
 import { useMediaQuery } from '@vueuse/core';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
     Sheet,
     SheetContent,
@@ -60,7 +60,13 @@ const props = defineProps<{
     };
     outcomePeriod: { from: string | null; to: string | null };
     branches: Array<{ id: number; name: string }>;
-    filters: { branch: number | null };
+    filters: { branch: number | null; cs_user_id: number | null };
+    csAccounts: Array<{
+        id: number;
+        name: string;
+        branch_id: number;
+        branch_name: string;
+    }>;
     workload: Array<{
         id: number | null;
         name: string;
@@ -93,6 +99,51 @@ const isAdmin = usePage().props.auth.user?.role === 'admin';
 const outcomeDateFrom = ref(props.outcomePeriod.from || '');
 const outcomeDateTo = ref(props.outcomePeriod.to || '');
 const branch = ref(props.filters.branch ? String(props.filters.branch) : '');
+const csUserId = ref(
+    props.filters.cs_user_id ? String(props.filters.cs_user_id) : '',
+);
+// CS choices follow the chosen branch; picking a CS while all branches are shown selects its branch.
+const csAccountGroups = computed(() => {
+    const groups = new Map<string, typeof props.csAccounts>();
+    for (const account of props.csAccounts) {
+        if (branch.value && account.branch_id !== Number(branch.value)) {
+            continue;
+        }
+        groups.set(account.branch_name, [
+            ...(groups.get(account.branch_name) ?? []),
+            account,
+        ]);
+    }
+
+    return [...groups].map(([branchName, accounts]) => ({
+        branchName,
+        accounts,
+    }));
+});
+const csAccountFor = (id: string | number | null) =>
+    props.csAccounts.find((account) => account.id === Number(id));
+watch(branch, (value) => {
+    const account = csAccountFor(csUserId.value);
+    if (value && account && account.branch_id !== Number(value)) {
+        csUserId.value = '';
+    }
+});
+watch(csUserId, (value) => {
+    const account = csAccountFor(value);
+    if (isAdmin && account && !branch.value) {
+        branch.value = String(account.branch_id);
+    }
+});
+const appliedCsName = computed(
+    () => csAccountFor(props.filters.cs_user_id)?.name || '',
+);
+const withCsFilter = (params: URLSearchParams) => {
+    if (props.filters.cs_user_id) {
+        params.set('cs_user_id', String(props.filters.cs_user_id));
+    }
+
+    return params;
+};
 const selectedBranchName = computed(
     () =>
         props.branches.find((item) => item.id === Number(branch.value))?.name ||
@@ -172,6 +223,7 @@ const applyOutcomePeriod = () =>
         '/statistics',
         {
             branch: isAdmin && branch.value ? branch.value : undefined,
+            cs_user_id: csUserId.value || undefined,
             outcome_date_from: outcomeDateFrom.value || undefined,
             outcome_date_to: outcomeDateTo.value || undefined,
         },
@@ -183,7 +235,7 @@ const outcomeLeadsHref = (outcome: string, factor: string) => {
         params.set('branch', branch.value);
     }
 
-    return `/leads?${params.toString()}`;
+    return `/leads?${withCsFilter(params).toString()}`;
 };
 // Leads opened from a statistic carry the applied period, so the list matches the count.
 const periodLeadsHref = (filters: Record<string, string>) => {
@@ -195,7 +247,7 @@ const periodLeadsHref = (filters: Record<string, string>) => {
         params.set('lead_date_to', props.outcomePeriod.to);
     }
 
-    return `/leads?${params.toString()}`;
+    return `/leads?${withCsFilter(params).toString()}`;
 };
 const workloadLeadsHref = (item: (typeof props.workload)[number]) =>
     periodLeadsHref(
@@ -225,7 +277,7 @@ const transitionLeadsHref = (transition: { from: string; to: string }) => {
         params.set('transition_date_to', props.outcomePeriod.to);
     }
 
-    return `/leads?${params.toString()}`;
+    return `/leads?${withCsFilter(params).toString()}`;
 };
 // Stage-move data starts on transitionsSince; only a period starting earlier is incomplete.
 const transitionsIncomplete = computed(
@@ -304,6 +356,7 @@ const panelLoading = ref(false);
 const isWide = useMediaQuery('(min-width: 640px)');
 const appliedFilters = () => ({
     branch: isAdmin && props.filters.branch ? props.filters.branch : undefined,
+    cs_user_id: props.filters.cs_user_id || undefined,
     outcome_date_from: props.outcomePeriod.from || undefined,
     outcome_date_to: props.outcomePeriod.to || undefined,
 });
@@ -377,10 +430,11 @@ const panelScope = computed(() => {
         isAdmin && kind !== 'branch'
             ? `${props.branches.find((item) => item.id === props.filters.branch)?.name || 'Semua cabang'} · `
             : '';
+    const csName = appliedCsName.value ? `CS ${appliedCsName.value} · ` : '';
     const dateBasis =
         kind === 'transition' ? 'Tanggal perpindahan' : 'Tanggal lead';
 
-    return `${branchName}${dateBasis} ${outcomePeriodText.value}`;
+    return `${branchName}${csName}${dateBasis} ${outcomePeriodText.value}`;
 });
 const leadStageLabel = (value: string | null) =>
     ({
@@ -428,11 +482,18 @@ const stageLeadsHref = (stage: string) =>
                     Ringkasan pekerjaan yang perlu dituntaskan pada lead dalam
                     cakupan akses Anda.
                 </p>
-                <p v-if="isAdmin" class="mt-2 text-sm text-kgj-muted">
+                <p
+                    v-if="isAdmin || appliedCsName"
+                    class="mt-2 text-sm text-kgj-muted"
+                >
                     Cakupan statistik:
-                    <strong class="text-kgj-ink">{{
-                        selectedBranchName
-                    }}</strong>
+                    <strong class="text-kgj-ink"
+                        >{{ isAdmin ? selectedBranchName : ''
+                        }}{{ isAdmin && appliedCsName ? ' · ' : ''
+                        }}{{
+                            appliedCsName ? `CS ${appliedCsName}` : ''
+                        }}</strong
+                    >
                 </p>
             </div>
         </div>
@@ -455,6 +516,26 @@ const stageLeadsHref = (stage: string) =>
                     </option>
                 </select></label
             >
+            <label
+                v-if="csAccounts.length"
+                class="grid flex-1 gap-2 text-sm font-semibold"
+                >Nama CS<select v-model="csUserId" class="kgj-input">
+                    <option value="">Semua CS</option>
+                    <optgroup
+                        v-for="group in csAccountGroups"
+                        :key="group.branchName"
+                        :label="group.branchName"
+                    >
+                        <option
+                            v-for="account in group.accounts"
+                            :key="account.id"
+                            :value="String(account.id)"
+                        >
+                            {{ account.name }}
+                        </option>
+                    </optgroup>
+                </select></label
+            >
             <label class="grid flex-1 gap-2 text-sm font-semibold"
                 >Periode dari<input
                     v-model="outcomeDateFrom"
@@ -468,10 +549,10 @@ const stageLeadsHref = (stage: string) =>
                     type="date"
             /></label>
             <button class="kgj-button-primary" type="submit">
-                Terapkan periode
+                Terapkan filter
             </button>
             <Link
-                v-if="outcomeDateFrom || outcomeDateTo || branch"
+                v-if="outcomeDateFrom || outcomeDateTo || branch || csUserId"
                 class="kgj-button-secondary text-center"
                 href="/statistics"
             >
@@ -481,7 +562,8 @@ const stageLeadsHref = (stage: string) =>
         <p class="mt-2 text-xs leading-5 text-kgj-muted">
             Ringkasan, tahap, dan beban cabang memakai tanggal lead; lead tanpa
             tanggal tidak ikut saat periode dipilih. Laporan Closing dan Loss
-            memakai tanggal hasil akhir dicatat.
+            memakai tanggal hasil akhir dicatat. Filter Nama CS memakai Nama CS
+            sumber di spreadsheet, sama seperti filter CS di halaman Leads.
         </p>
 
         <section

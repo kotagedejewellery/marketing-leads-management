@@ -1567,6 +1567,51 @@ class LeadManagementTest extends TestCase
         $this->actingAs($this->user('cs', ['branch_id' => $palagan]))->get("/statistics?panel=branch:{$palagan}")->assertSessionHasErrors('panel');
     }
 
+    public function test_statistics_cs_filter_matches_the_cs_filtered_lead_list(): void
+    {
+        $admin = $this->user('admin');
+        $palagan = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $bandung = \DB::table('branches')->insertGetId(['name' => 'Bandung']);
+        $ilfi = $this->user('cs', ['name' => 'Ilfi', 'branch_id' => $palagan]);
+        $sisil = $this->user('cs', ['name' => 'Sisil', 'branch_id' => $palagan]);
+        $bandungCs = $this->user('cs', ['name' => 'Hendri', 'branch_id' => $bandung]);
+        \DB::table('cs_source_name_aliases')->insert(['branch_id' => $palagan, 'user_id' => $ilfi->id, 'source_name' => 'ilfi kgj', 'source_name_key' => 'ilfi kgj', 'created_at' => now()]);
+        $rows = [
+            'nama' => [$palagan, 'Ilfi', null, 'clicked', null],
+            'alias' => [$palagan, 'ilfi kgj', null, 'asked', null],
+            'kosong' => [$palagan, '', $ilfi->id, 'offline', null],
+            'lain' => [$palagan, 'Sisil', $sisil->id, 'asked', null],
+            'arsip' => [$palagan, 'Ilfi', null, 'asked', now()],
+            'cabang-lain' => [$bandung, 'Ilfi', null, 'asked', null],
+        ];
+        $ids = [];
+        foreach ($rows as $key => [$branch, $sourceName, $assigned, $stage, $archivedAt]) {
+            $ids[$key] = \DB::table('leads')->insertGetId(['name' => $key, 'contact_raw' => $key, 'contact_key' => "contact:{$key}", 'source_branch_id' => $branch, 'imported_cs_name' => $sourceName, 'assigned_user_id' => $assigned, 'current_stage' => $stage, 'lead_created_on' => '2026-12-03', 'archived_at' => $archivedAt, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        \DB::table('leads')->where('id', $ids['nama'])->update(['outcome' => 'closing', 'outcome_factor' => 'competitive_price', 'outcome_recorded_at' => '2026-12-05 10:00:00']);
+        foreach (['alias', 'lain'] as $key) {
+            \DB::table('lead_stage_transitions')->insert(['lead_id' => $ids[$key], 'is_entry' => false, 'from_stage' => 'clicked', 'to_stage' => 'asked', 'changed_at' => '2026-12-05 10:00:00']);
+        }
+        $period = 'outcome_date_from=2026-12-01&outcome_date_to=2026-12-20';
+        $response = $this->actingAs($admin)->get("/statistics?{$period}&cs_user_id={$ilfi->id}");
+
+        $this->assertSame(['total' => 3, 'cold' => 1, 'warm' => 1, 'hot' => 1, 'closing' => 0, 'unclassified' => 0], $response->inertiaProps('stats'));
+        $this->assertSame(3, $this->get("/leads?cs_user_id={$ilfi->id}&lead_date_from=2026-12-01&lead_date_to=2026-12-20")->inertiaProps('leads.total'));
+        $this->assertSame(1, $this->get("/statistics?{$period}&cs_user_id={$ilfi->id}&panel=stage:warm")->inertiaProps('panel.total'));
+        $this->assertSame([['from' => 'cold', 'to' => 'warm', 'count' => 1]], $response->inertiaProps('transitions'));
+        $this->assertSame(['up' => 1, 'down' => 0, 'entry' => 0], $response->inertiaProps('transitionSummary'));
+        $this->assertSame(1, $response->inertiaProps('outcomes.closing.total'));
+        $this->assertSame(3, (int) collect($response->inertiaProps('workload'))->firstWhere('name', 'Palagan')['lead_count']);
+        $this->assertSame(0, (int) collect($response->inertiaProps('workload'))->firstWhere('name', 'Bandung')['lead_count']);
+        $this->assertSame($ilfi->id, $response->inertiaProps('filters.cs_user_id'));
+        $this->assertSame(['Hendri', 'Ilfi', 'Sisil'], collect($response->inertiaProps('csAccounts'))->pluck('name')->sort()->values()->all());
+
+        $colleague = $this->actingAs($sisil)->get("/statistics?{$period}&cs_user_id={$ilfi->id}");
+        $this->assertSame(3, $colleague->inertiaProps('stats.total'));
+        $this->assertSame(['Ilfi', 'Sisil'], collect($colleague->inertiaProps('csAccounts'))->pluck('name')->sort()->values()->all());
+        $this->actingAs($bandungCs)->get("/statistics?cs_user_id={$ilfi->id}")->assertSessionHasErrors('cs_user_id');
+    }
+
     public function test_empty_lead_list_reports_an_empty_first_page(): void
     {
         $this->actingAs($this->user('admin'))->get('/leads')->assertInertia(fn (Assert $page) => $page

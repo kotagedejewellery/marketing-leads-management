@@ -138,18 +138,7 @@ class DashboardController extends Controller
             };
         }
         if ($filteredCsUserId !== null) {
-            /** @var object{id: int, name: string, branch_id: int|null}|null $account */
-            $account = DB::table('users')->where('id', $filteredCsUserId)->first(['id', 'name', 'branch_id']);
-            abort_if($account === null, 404);
-            $keys = $this->sourceNameKeysForAccount($account);
-            $sourceNames = DB::table('leads')->where('source_branch_id', $account->branch_id)
-                ->whereNotNull('imported_cs_name')->distinct()->pluck('imported_cs_name')
-                ->filter(fn (string $name): bool => in_array(CsName::key($name), $keys, true))->values()->all();
-            $query->where(function (Builder $source) use ($account, $sourceNames, $filteredCsUserId): void {
-                $source->where(fn (Builder $named) => $named->where('l.source_branch_id', $account->branch_id)->whereIn('l.imported_cs_name', $sourceNames))
-                    ->orWhere(fn (Builder $fallback) => $fallback->where('l.assigned_user_id', $filteredCsUserId)
-                        ->where(fn (Builder $blank) => $blank->whereNull('l.imported_cs_name')->orWhere('l.imported_cs_name', '')));
-            });
+            $this->applyCsFilter($query, $filteredCsUserId);
         }
         if ($request->filled('queue')) {
             match ($request->string('queue')->toString()) {
@@ -280,6 +269,9 @@ class DashboardController extends Controller
     public function statistics(Request $request): Response
     {
         $this->validateStatisticsFilters($request);
+        if ($request->filled('cs_user_id')) {
+            $request->attributes->set('statistics_cs_user_id', $request->integer('cs_user_id'));
+        }
 
         return Inertia::render('Statistics', [
             'stats' => $this->stats($request),
@@ -290,7 +282,9 @@ class DashboardController extends Controller
                 : [],
             'filters' => [
                 'branch' => $request->filled('branch') ? $request->integer('branch') : null,
+                'cs_user_id' => $request->filled('cs_user_id') ? $request->integer('cs_user_id') : null,
             ],
+            'csAccounts' => $this->statisticsCsAccounts($request),
             'outcomePeriod' => [
                 'from' => $request->string('outcome_date_from')->toString() ?: null,
                 'to' => $request->string('outcome_date_to')->toString() ?: null,
@@ -303,6 +297,23 @@ class DashboardController extends Controller
                 : null,
             'panel' => $request->filled('panel') ? fn (): array => $this->statisticsPanel($request) : null,
         ]);
+    }
+
+    /**
+     * Active CS accounts the viewer may filter by: every branch for admins, their own branch for CS.
+     *
+     * @return Collection<int, \stdClass>
+     */
+    private function statisticsCsAccounts(Request $request): Collection
+    {
+        return DB::table('users as u')
+            ->join('branches as b', 'b.id', '=', 'u.branch_id')
+            ->where('u.role', 'cs')
+            ->where('u.active', true)
+            ->when($request->user()->role === 'cs', fn (Builder $builder) => $builder->where('u.branch_id', $request->user()->branch_id))
+            ->orderBy('b.name')
+            ->orderBy('u.name')
+            ->get(['u.id', 'u.name', 'u.branch_id', 'b.name as branch_name']);
     }
 
     /**
@@ -1194,6 +1205,41 @@ class DashboardController extends Controller
     }
 
     /**
+     * Leads of one CS: the source CS name matches the account's name or an alias in its branch, or the
+     * source name is blank and the lead is assigned to the account. Shared by Leads and Statistics.
+     */
+    private function applyCsFilter(Builder $query, int $csUserId): void
+    {
+        /** @var object{id: int, name: string, branch_id: int|null}|null $account */
+        $account = DB::table('users')->where('id', $csUserId)->first(['id', 'name', 'branch_id']);
+        abort_if($account === null, 404);
+        $keys = $this->sourceNameKeysForAccount($account);
+        $sourceNames = DB::table('leads')->where('source_branch_id', $account->branch_id)
+            ->whereNotNull('imported_cs_name')->distinct()->pluck('imported_cs_name')
+            ->filter(fn (string $name): bool => in_array(CsName::key($name), $keys, true))->values()->all();
+        $query->where(function (Builder $source) use ($account, $sourceNames, $csUserId): void {
+            $source->where(fn (Builder $named) => $named->where('l.source_branch_id', $account->branch_id)->whereIn('l.imported_cs_name', $sourceNames))
+                ->orWhere(fn (Builder $fallback) => $fallback->where('l.assigned_user_id', $csUserId)
+                    ->where(fn (Builder $blank) => $blank->whereNull('l.imported_cs_name')->orWhere('l.imported_cs_name', '')));
+        });
+    }
+
+    /** Visible leads, narrowed to the CS chosen on the Statistics page once its filter is validated. */
+    private function applyStatisticsScope(Builder $query, Request $request): void
+    {
+        $this->restrictToVisibleLeads($query, $request, 'l');
+        $this->applyStatisticsCsFilter($query, $request);
+    }
+
+    private function applyStatisticsCsFilter(Builder $query, Request $request): void
+    {
+        $csUserId = $request->attributes->get('statistics_cs_user_id');
+        if (is_int($csUserId)) {
+            $this->applyCsFilter($query, $csUserId);
+        }
+    }
+
+    /**
      * @param  object{id: int, name: string, branch_id: int|null}  $account
      * @return list<string>
      */
@@ -1360,6 +1406,7 @@ class DashboardController extends Controller
             ->leftJoin('leads as l', function (JoinClause $join) use ($request): void {
                 $join->on('l.source_branch_id', '=', 'b.id')->whereNull('l.archived_at');
                 $this->applyLeadDatePeriod($join, $request, 'l');
+                $this->applyStatisticsCsFilter($join, $request);
             })
             ->groupBy('b.id', 'b.name')
             ->orderBy('b.name')
@@ -1375,6 +1422,7 @@ class DashboardController extends Controller
                 ->whereNull('l.archived_at')
                 ->whereNull('l.source_branch_id');
             $this->applyLeadDatePeriod($withoutSourceBranchQuery, $request, 'l');
+            $this->applyStatisticsCsFilter($withoutSourceBranchQuery, $request);
             $withoutSourceBranch = $withoutSourceBranchQuery->count();
             if ($withoutSourceBranch > 0) {
                 $workload[] = (object) [
@@ -1402,7 +1450,7 @@ class DashboardController extends Controller
             ->whereRaw('(t.is_entry = ? OR '.self::stageGroupSql('t.from_stage').' <> '.self::stageGroupSql('t.to_stage').')', [true])
             ->selectRaw("CASE WHEN t.is_entry = ? THEN 'entry' ELSE ".self::stageGroupSql('t.from_stage').' END as from_group, '.self::stageGroupSql('t.to_stage').' as to_group, COUNT(DISTINCT t.lead_id) as total', [true])
             ->groupByRaw('1, 2');
-        $this->restrictToVisibleLeads($query, $request, 'l');
+        $this->applyStatisticsScope($query, $request);
         $this->applyTransitionPeriod($query, $request, 'outcome_date_from', 'outcome_date_to');
         $order = array_flip(['entry', ...self::STAGE_GROUPS]);
 
@@ -1425,7 +1473,7 @@ class DashboardController extends Controller
             ->join('leads as l', 'l.id', '=', 't.lead_id')
             ->whereNull('l.archived_at')
             ->selectRaw("COUNT(DISTINCT CASE WHEN t.is_entry = ? THEN NULL WHEN {$to} > {$from} THEN t.lead_id END) as up, COUNT(DISTINCT CASE WHEN t.is_entry = ? THEN NULL WHEN {$to} < {$from} THEN t.lead_id END) as down, COUNT(DISTINCT CASE WHEN t.is_entry = ? THEN t.lead_id END) as entry", [true, true, true]);
-        $this->restrictToVisibleLeads($query, $request, 'l');
+        $this->applyStatisticsScope($query, $request);
         $this->applyTransitionPeriod($query, $request, 'outcome_date_from', 'outcome_date_to');
         $counts = (array) $query->first();
 
@@ -1517,7 +1565,7 @@ class DashboardController extends Controller
     private function visibleLeads(Request $request): Builder
     {
         $query = DB::table('leads as l');
-        $this->restrictToVisibleLeads($query, $request, 'l');
+        $this->applyStatisticsScope($query, $request);
 
         return $query;
     }
@@ -1579,8 +1627,14 @@ class DashboardController extends Controller
 
     private function validateStatisticsFilters(Request $request): void
     {
+        $csAccount = Rule::exists('users', 'id')->where('role', 'cs')->where('active', true);
+        if ($request->user()->role === 'cs') {
+            // CS may compare colleagues in their own branch only, as on the Leads page.
+            $csAccount->where('branch_id', $request->user()->branch_id);
+        }
         $request->validate([
             'branch' => ['nullable', 'integer', 'exists:branches,id'],
+            'cs_user_id' => ['nullable', 'integer', $csAccount],
             'outcome_date_from' => ['nullable', 'date', 'before_or_equal:outcome_date_to'],
             'outcome_date_to' => ['nullable', 'date', 'after_or_equal:outcome_date_from'],
             'panel' => ['nullable', 'string', function (string $attribute, mixed $value, \Closure $fail) use ($request): void {

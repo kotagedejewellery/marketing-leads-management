@@ -7,6 +7,7 @@ import LeadsIndex from '@/pages/Leads/Index.vue';
 import Statistics from '@/pages/Statistics.vue';
 import LeadsShow from '@/pages/Leads/Show.vue';
 import Branches from '@/pages/Branches/Index.vue';
+import Bod from '@/pages/Bod/Index.vue';
 import Accounts from '@/pages/Accounts/Index.vue';
 import Login from '@/pages/auth/Login.vue';
 
@@ -18,6 +19,7 @@ const pages = {
     Statistics,
     'Branches/Index': Branches,
     'Accounts/Index': Accounts,
+    'Bod/Index': Bod,
     'auth/Login': Login,
 };
 
@@ -36,6 +38,8 @@ void createInertiaApp({
             case name === 'Welcome':
                 return null;
             case name === 'auth/Login':
+                return null;
+            case name === 'Bod/Index':
                 return null;
             default:
                 return AppLayout;

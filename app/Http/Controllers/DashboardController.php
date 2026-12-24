@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\GoogleSheetSyncService;
 use App\Support\CsName;
 use App\Support\LeadBudgetRanges;
+use App\Support\LeadCountSql;
 use App\Support\LeadOutcomeFactors;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -506,10 +507,13 @@ class DashboardController extends Controller
 
     public function accounts(): Response
     {
-        $accounts = DB::table('users as u')->leftJoin('branches as b', 'b.id', '=', 'u.branch_id')->orderByDesc('u.active')->orderBy('u.name')->get(['u.id', 'u.name', 'u.email', 'u.role', 'u.branch_id', 'u.active', 'b.name as branch_name']);
+        $accounts = DB::table('users as u')->leftJoin('branches as b', 'b.id', '=', 'u.branch_id')->orderByDesc('u.active')->orderBy('u.name')->get(['u.id', 'u.name', 'u.email', 'u.role', 'u.branch_id', 'u.active', 'u.bod_all_branches', 'b.name as branch_name']);
+        $bodBranches = DB::table('bod_branch_access')->get(['user_id', 'branch_id'])->groupBy('user_id');
         $aliasesByUser = DB::table('cs_source_name_aliases')->orderBy('source_name')->get(['user_id', 'source_name', 'source_name_key'])->groupBy('user_id');
         $sourceNameOwners = [];
         foreach ($accounts as $account) {
+            $account->bod_all_branches = (bool) $account->bod_all_branches;
+            $account->bod_branch_ids = $bodBranches->get($account->id, collect())->pluck('branch_id')->map(fn ($id): int => (int) $id)->values()->all();
             $account->source_name_aliases = $aliasesByUser->get($account->id, collect())->pluck('source_name')->values()->all();
             if ($account->role !== 'cs' || ! $account->active || ! $account->branch_id) {
                 continue;
@@ -581,7 +585,8 @@ class DashboardController extends Controller
             throw ValidationException::withMessages(['password' => 'Kata sandi wajib diisi.']);
         }
         DB::transaction(function () use ($data): void {
-            $accountId = DB::table('users')->insertGetId(['name' => $data['name'], 'email' => $data['email'], 'password_hash' => bcrypt($data['password']), 'role' => $data['role'], 'branch_id' => $data['role'] === 'cs' ? $data['branch_id'] : null, 'created_at' => now()]);
+            $accountId = DB::table('users')->insertGetId(['name' => $data['name'], 'email' => $data['email'], 'password_hash' => bcrypt($data['password']), 'role' => $data['role'], 'branch_id' => $data['role'] === 'cs' ? $data['branch_id'] : null, 'bod_all_branches' => $data['bod_all_branches'], 'created_at' => now()]);
+            $this->syncBodBranches($accountId, $data['bod_branch_ids']);
             if ($data['role'] === 'cs') {
                 $this->assertCsSourceNamesAvailable($data['branch_id'], $accountId, [$data['name'], ...$data['source_name_aliases']]);
                 $this->syncCsSourceNameAliases($accountId, $data['branch_id'], $data['name'], $data['source_name_aliases']);
@@ -983,11 +988,12 @@ class DashboardController extends Controller
                     ])->all());
                 }
             }
-            $updates = ['name' => $data['name'], 'email' => $data['email'], 'role' => $data['role'], 'branch_id' => $data['role'] === 'cs' ? $data['branch_id'] : null, 'active' => $active];
+            $updates = ['name' => $data['name'], 'email' => $data['email'], 'role' => $data['role'], 'branch_id' => $data['role'] === 'cs' ? $data['branch_id'] : null, 'bod_all_branches' => $data['bod_all_branches'], 'active' => $active];
             if ($data['password']) {
                 $updates['password_hash'] = bcrypt($data['password']);
             }
             DB::table('users')->where('id', $record->id)->update($updates);
+            $this->syncBodBranches($record->id, $data['bod_branch_ids']);
             if ((! $active || $data['role'] !== 'cs') && $record->role === 'cs') {
                 $now = now();
                 $primaryLeadIds = DB::table('leads')->where('assigned_user_id', $record->id)->pluck('id')->all();
@@ -1122,7 +1128,7 @@ class DashboardController extends Controller
     }
 
     /**
-     * @return array{name: string, email: string, password: string|null, role: 'admin'|'cs', branch_id: int|null, source_name_aliases: list<string>}
+     * @return array{name: string, email: string, password: string|null, role: 'admin'|'cs'|'bod', branch_id: int|null, source_name_aliases: list<string>, bod_all_branches: bool, bod_branch_ids: list<int>}
      */
     private function accountData(Request $request, ?int $accountId = null, bool $passwordRequired = false): array
     {
@@ -1130,24 +1136,46 @@ class DashboardController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($accountId)],
             'password' => [$passwordRequired ? 'required' : 'nullable', 'string', 'min:12'],
-            'role' => ['required', 'in:admin,cs'],
+            'role' => ['required', 'in:admin,cs,bod'],
             'branch_id' => ['nullable', 'exists:branches,id'],
             'source_name_aliases' => ['nullable', 'string', 'max:1000'],
+            'bod_all_branches' => ['nullable', 'boolean'],
+            'bod_branch_ids' => ['nullable', 'array'],
+            'bod_branch_ids.*' => ['integer', 'distinct', 'exists:branches,id'],
         ]);
         if ($data['role'] === 'cs') {
             if (! ($data['branch_id'] ?? false)) {
                 throw ValidationException::withMessages(['branch_id' => 'Cabang wajib dipilih untuk akun CS.']);
             }
         }
+        $isBod = $data['role'] === 'bod';
+        $bodAllBranches = $isBod && (bool) ($data['bod_all_branches'] ?? false);
+        $bodBranchIds = $isBod && ! $bodAllBranches ? array_values(array_map(intval(...), $data['bod_branch_ids'] ?? [])) : [];
+        if ($isBod && ! $bodAllBranches && $bodBranchIds === []) {
+            throw ValidationException::withMessages(['bod_branch_ids' => 'Pilih semua cabang atau minimal satu cabang untuk akun BOD.']);
+        }
 
         return [
             'name' => (string) $data['name'],
             'email' => (string) $data['email'],
             'password' => isset($data['password']) ? (string) $data['password'] : null,
-            'role' => $data['role'] === 'admin' ? 'admin' : 'cs',
+            'role' => match ($data['role']) {
+                'admin' => 'admin',
+                'bod' => 'bod',
+                default => 'cs',
+            },
             'branch_id' => isset($data['branch_id']) ? (int) $data['branch_id'] : null,
             'source_name_aliases' => $data['role'] === 'cs' ? $this->sourceNameAliases((string) ($data['source_name_aliases'] ?? '')) : [],
+            'bod_all_branches' => $bodAllBranches,
+            'bod_branch_ids' => $bodBranchIds,
         ];
+    }
+
+    /** @param list<int> $branchIds */
+    private function syncBodBranches(int $accountId, array $branchIds): void
+    {
+        DB::table('bod_branch_access')->where('user_id', $accountId)->delete();
+        DB::table('bod_branch_access')->insert(array_map(fn (int $branchId): array => ['user_id' => $accountId, 'branch_id' => $branchId], $branchIds));
     }
 
     /** @return list<string> */
@@ -1302,7 +1330,7 @@ class DashboardController extends Controller
     private function stats(Request $request): array
     {
         $counts = (array) $this->periodLeads($request)
-            ->selectRaw("COUNT(*) as total, COALESCE(SUM(CASE WHEN l.current_stage = 'clicked' THEN 1 ELSE 0 END), 0) as cold, COALESCE(SUM(CASE WHEN l.current_stage IN ('asked', 'price_list') THEN 1 ELSE 0 END), 0) as warm, COALESCE(SUM(CASE WHEN l.current_stage IN ('offline', 'online') THEN 1 ELSE 0 END), 0) as hot, COALESCE(SUM(CASE WHEN l.current_stage = 'closing_repeat' THEN 1 ELSE 0 END), 0) as closing, COALESCE(SUM(CASE WHEN l.current_stage IS NULL THEN 1 ELSE 0 END), 0) as unclassified")
+            ->selectRaw(LeadCountSql::STAGES)
             ->first();
 
         return [
@@ -1347,7 +1375,7 @@ class DashboardController extends Controller
     private function quality(Request $request): array
     {
         $counts = (array) $this->periodLeads($request)
-            ->selectRaw('COUNT(*) as total, COALESCE(SUM(CASE WHEN l.intent_buying IS NOT NULL AND l.usage_date IS NOT NULL AND l.budget IS NOT NULL THEN 1 ELSE 0 END), 0) as complete, COALESCE(SUM(CASE WHEN l.next_follow_up_at IS NOT NULL THEN 1 ELSE 0 END), 0) as follow_up_set, COALESCE(SUM(CASE WHEN l.intent_buying IS NULL OR l.usage_date IS NULL OR l.budget IS NULL THEN 1 ELSE 0 END), 0) as needs_qualification, COALESCE(SUM(CASE WHEN l.next_follow_up_at IS NULL THEN 1 ELSE 0 END), 0) as without_follow_up')
+            ->selectRaw('COUNT(*) as total, '.LeadCountSql::COMPLETE.', '.LeadCountSql::FOLLOW_UP_SET.', COALESCE(SUM(CASE WHEN l.intent_buying IS NULL OR l.usage_date IS NULL OR l.budget IS NULL THEN 1 ELSE 0 END), 0) as needs_qualification, COALESCE(SUM(CASE WHEN l.next_follow_up_at IS NULL THEN 1 ELSE 0 END), 0) as without_follow_up')
             ->first();
 
         return [

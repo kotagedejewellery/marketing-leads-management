@@ -33,6 +33,7 @@ class LeadManagementTest extends TestCase
             $table->unsignedBigInteger('branch_id')->nullable();
             $table->string('password_hash')->nullable();
             $table->string('role')->default('cs');
+            $table->boolean('bod_all_branches')->default(false);
             $table->boolean('active')->default(true);
         });
         Schema::create('branches', function (Blueprint $table) {
@@ -55,6 +56,11 @@ class LeadManagementTest extends TestCase
             $table->json('last_summary')->nullable();
             $table->timestamp('created_at')->nullable();
             $table->unique(['branch_id', 'period']);
+        });
+        Schema::create('bod_branch_access', function (Blueprint $table) {
+            $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('branch_id');
+            $table->primary(['user_id', 'branch_id']);
         });
         Schema::create('cs_source_name_aliases', function (Blueprint $table) {
             $table->id();

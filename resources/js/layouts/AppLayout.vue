@@ -1,29 +1,18 @@
 <script setup lang="ts">
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import {
     BarChart3,
     ClipboardList,
+    Gem,
     LayoutDashboard,
-    LogOut,
     Network,
     UsersRound,
 } from '@lucide/vue';
-import { computed, ref } from 'vue';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+import { computed } from 'vue';
+import LogoutButton from '@/components/LogoutButton.vue';
 import { Toaster } from '@/components/ui/sonner';
 
 const page = usePage();
-const isLoggingOut = ref(false);
-const isLogoutDialogOpen = ref(false);
 const user = computed(
     () =>
         page.props.auth.user as {
@@ -43,21 +32,9 @@ const nav = [
 ];
 if (user.value.role === 'admin')
     nav.push(
+        { href: '/bod', label: 'Dashboard BOD', icon: Gem },
         { href: '/branches', label: 'Cabang', icon: Network },
         { href: '/accounts', label: 'Akun', icon: UsersRound },
-    );
-
-const logout = () =>
-    router.post(
-        '/logout',
-        {},
-        {
-            onStart: () => {
-                isLoggingOut.value = true;
-                isLogoutDialogOpen.value = false;
-            },
-            onFinish: () => (isLoggingOut.value = false),
-        },
     );
 </script>
 
@@ -75,7 +52,7 @@ const logout = () =>
                         alt="Kotagede Jewellery"
                         class="h-12 w-20 shrink-0 rounded-lg object-contain transition group-hover:brightness-105 lg:h-14 lg:w-[72px]"
                     /><span
-                        class="hidden text-sm font-semibold tracking-tight text-white/65 sm:block"
+                        class="hidden text-sm font-semibold tracking-tight text-white/65 sm:block lg:hidden xl:block"
                         >Leads Workspace</span
                     ></Link
                 >
@@ -109,52 +86,9 @@ const logout = () =>
                         >{{ user.branch.name }}</span
                     ><span class="hidden sm:inline"
                         >{{ user.name }} · {{ user.role.toUpperCase() }}</span
-                    ><Dialog v-model:open="isLogoutDialogOpen">
-                        <DialogTrigger as-child>
-                            <button
-                                class="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-white/75 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
-                                type="button"
-                                :disabled="isLoggingOut"
-                            >
-                                <LogOut class="size-3.5" />{{
-                                    isLoggingOut ? 'Keluar…' : 'Keluar'
-                                }}
-                            </button>
-                        </DialogTrigger>
-                        <DialogContent :show-close-button="!isLoggingOut">
-                            <DialogHeader>
-                                <DialogTitle
-                                    >Keluar dari dashboard?</DialogTitle
-                                >
-                                <DialogDescription>
-                                    Sesi Anda akan diakhiri pada perangkat ini.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                                <DialogClose as-child>
-                                    <button
-                                        class="kgj-button-secondary"
-                                        type="button"
-                                        :disabled="isLoggingOut"
-                                    >
-                                        Batalkan
-                                    </button>
-                                </DialogClose>
-                                <button
-                                    class="kgj-button-primary"
-                                    type="button"
-                                    :disabled="isLoggingOut"
-                                    @click="logout"
-                                >
-                                    {{
-                                        isLoggingOut
-                                            ? 'Mengeluarkan…'
-                                            : 'Ya, keluar'
-                                    }}
-                                </button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
+                    ><LogoutButton
+                        class="px-2 text-white/75 hover:bg-white/10 hover:text-white"
+                    />
                 </div>
             </div>
         </header>
@@ -186,7 +120,9 @@ const logout = () =>
                 }"
             >
                 <component :is="item.icon" class="size-4 shrink-0" />
-                <span class="max-w-full truncate">{{ item.label }}</span>
+                <span class="max-w-full truncate">{{
+                    item.href === '/bod' ? 'BOD' : item.label
+                }}</span>
             </Link>
         </nav>
         <Toaster position="top-right" rich-colors />

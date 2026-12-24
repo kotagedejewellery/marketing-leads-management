@@ -17,6 +17,7 @@ Sebelumnya, pemantauan lead tersebar di banyak tab spreadsheet harian dan kolom 
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Customer Service (CS)** | Menindaklanjuti lead aktif dari cabangnya: memperbarui tahap, kebutuhan pelanggan, jadwal follow-up, catatan, dan hasil akhir.                                                                                                 |
 | **Admin**                 | Memantau seluruh cabang, mengelola cabang dan akun CS, mengawasi sinkronisasi spreadsheet, mengelola arsip, serta menangani kasus khusus seperti lead tanpa penanggung jawab atau nomor yang muncul di lebih dari satu cabang. |
+| **BOD**                   | Membaca ringkasan kinerja lead dan cabang di Dashboard BOD, tanpa akses ke data pelanggan.                                                                                                                                     |
 
 ## Alur kerja harian
 
@@ -98,9 +99,21 @@ Ringkasan jumlah lead, kelengkapan data, jadwal follow-up, sebaran tahap, perpin
 - Laporan Closing dan Loss dihitung berdasarkan **tanggal hasil akhir dicatat**.
 - Pilih baris pada **sebaran tahap**, **perpindahan tahap**, atau **beban per cabang** untuk melihat daftar lead di **panel samping** tanpa meninggalkan halaman Statistik. Jumlah lead di panel selalu sama dengan angka di laporan. Dari panel, buka detail lead atau lanjutkan ke halaman Leads untuk mengelolanya.
 
+### Dashboard BOD
+
+Halaman baca-saja untuk direksi, dengan tiga bagian: **Ringkasan**, **Cabang**, dan **Closing & Loss**. Admin juga dapat membukanya.
+
+- Angkanya memakai perhitungan yang sama dengan Statistik untuk cabang dan periode yang sama.
+- Tampilan awal memuat semua cabang yang diizinkan, dari awal bulan sampai hari ini. Filter berlaku di semua bagian dan pada **Ekspor CSV**.
+- Halaman dan CSV hanya berisi jumlah. Nama, nomor kontak, dan catatan pelanggan tidak dikirim.
+- Catatan **Analisa**, **Kesimpulan**, dan **Rekomendasi** disusun dari aturan tetap berdasarkan angka yang tampil.
+
+Lihat [Panduan BOD](docs/PANDUAN-BOD.md).
+
 ### Pengelolaan cabang dan akun (Admin)
 
 - Menambah dan mengubah cabang, serta menentukan CS default untuk lead baru.
+- Membuat akun BOD dan menentukan cabang yang dapat dilihatnya.
 - Membuat akun CS, mencatat variasi nama CS yang dipakai di spreadsheet, dan menonaktifkan akun yang tidak lagi digunakan.
 - Memeriksa **nama CS sumber** di spreadsheet yang belum terhubung ke akun. Daftarnya dikelompokkan per cabang dan diurutkan dari lead terbanyak, dan setiap nama dapat langsung dijadikan alias akun CS yang sesuai atau dibuatkan akun baru.
 - Menghubungkan lead yang menunggu akun CS setelah akunnya tersedia.

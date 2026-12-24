@@ -1,0 +1,40 @@
+# Panduan Dashboard BOD
+
+Dashboard BOD menampilkan ringkasan kinerja lead dan cabang. Halaman ini hanya untuk dibaca dan tidak memuat data pelanggan. Setelah masuk dengan akun BOD, Anda langsung sampai di halaman ini.
+
+## Memilih data
+
+- **Cabang**: pilih semua cabang atau satu cabang. Memilih nama cabang di tabel memberi hasil yang sama; pilih sekali lagi untuk kembali ke semua cabang.
+- **Periode**: hari ini, kemarin, bulan ini, seluruh periode, atau rentang khusus. Awalnya **bulan ini**, dari tanggal 1 sampai hari ini.
+- Pilihan ini berlaku di ketiga bagian dan pada **Ekspor CSV**.
+
+## Membaca angka
+
+| Angka                                | Artinya                                                               | Dasar tanggal         |
+| ------------------------------------ | --------------------------------------------------------------------- | --------------------- |
+| **Lead aktif**                       | Lead yang belum diarsipkan                                            | Tanggal lead masuk    |
+| **Tahap Closing**                    | Lead aktif yang sekarang berada di tahap Closing                      | Tanggal lead masuk    |
+| **Kualifikasi lengkap**              | Kebutuhan, tanggal pakai, dan budget sudah terisi                     | Tanggal lead masuk    |
+| **Follow-up terjadwal**              | Lead yang memiliki jadwal, termasuk jadwal yang sudah lewat           | Tanggal lead masuk    |
+| **Hasil closing** dan **hasil loss** | Hasil akhir yang dicatat CS, termasuk pada lead yang sudah diarsipkan | Tanggal hasil dicatat |
+
+- **Tahap Closing** dan **hasil closing** adalah dua angka berbeda, sehingga jumlahnya bisa tidak sama.
+- Lead tanpa tanggal hanya terhitung pada **Seluruh periode**.
+- Baris **Tanpa cabang sumber** muncul jika ada lead yang cabangnya belum ditentukan. Baris ini hanya tampil untuk akun dengan akses semua cabang.
+- Tanda **—** berarti persentase tidak dapat dihitung karena belum ada data.
+
+## Tiga bagian
+
+- **Ringkasan**: pilih tahap pada cincin atau daftarnya untuk melihat porsinya. Pilih sekali lagi untuk kembali ke tahap terbesar.
+- **Cabang**: pilih judul kolom **Aktif**, **Hot**, atau **Closing** untuk mengurutkan. Bandingkan kepekatan warna di dalam kolom yang sama.
+- **Closing & Loss**: menampilkan lima alasan teratas. Pilih **Lihat semua alasan** untuk daftar lengkap.
+
+## Ekspor CSV
+
+File dapat langsung dibuka di Excel dengan pengaturan Indonesia. Kolom **Jenis baris** membedakan `Cabang` dan `Total`. Pilih salah satunya saat menjumlahkan agar angka tidak terhitung dua kali.
+
+## Jika ada kendala
+
+- **Data belum berhasil dimuat**: pilih **Coba lagi**. Angka yang masih tampil adalah data sebelum filter diganti.
+- **Data sudah lebih dari 15 menit**: pilih **Muat ulang** di bagian bawah halaman.
+- **Belum diberi akses ke cabang mana pun**: hubungi admin Lead Control.

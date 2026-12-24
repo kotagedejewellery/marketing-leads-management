@@ -1,6 +1,6 @@
 # Panduan Admin KGJ Leads
 
-Panduan ini membantu Admin mengelola sumber data, akun, lead, dan pemantauan. Gunakan akun Admin untuk membuka menu **Dashboard**, **Leads**, **Statistik**, **Cabang**, dan **Akun**. Akun CS menggunakan akses sesuai cabang sumbernya.
+Panduan ini membantu Admin mengelola sumber data, akun, lead, dan pemantauan. Gunakan akun Admin untuk membuka menu **Dashboard**, **Leads**, **Statistik**, **Dashboard BOD**, **Cabang**, dan **Akun**. Akun CS menggunakan akses sesuai cabang sumbernya.
 
 ## Memulai pekerjaan harian
 
@@ -20,7 +20,7 @@ Panduan ini membantu Admin mengelola sumber data, akun, lead, dan pemantauan. Gu
 
 ### Akun
 
-1. Buka **Akun**, isi nama, email, kata sandi, dan peran. Untuk peran **CS**, pilih cabangnya. Kata sandi baru minimal 12 karakter.
+1. Buka **Akun**, isi nama, email, kata sandi, dan peran. Untuk peran **CS**, pilih cabangnya. Untuk peran **BOD**, centang **Semua cabang** atau pilih cabang yang boleh dilihat; akun ini hanya membuka Dashboard BOD. Kata sandi baru minimal 12 karakter.
 2. Jika nama CS pada spreadsheet berbeda dari nama akun, isi **Nama CS sumber / alias**, satu nama per baris, lalu pilih **Tambah akun** atau **Simpan perubahan**.
 3. Periksa bagian **Nama CS sumber perlu diperiksa**. Ringkasannya menunjukkan jumlah nama, cabang, dan lead yang belum terhubung; pilih **Tampilkan** untuk melihat daftar per cabang, diurutkan dari lead terbanyak. Pilih tombol **⋯** di samping nama untuk tindakan cepat: **Jadikan alias** akun CS di cabang yang sama, atau **Buat akun CS baru**. Formulir akun terisi otomatis dan baru tersimpan setelah Anda memilih **Simpan perubahan** atau **Tambah akun**. Untuk nama yang **cocok dengan beberapa akun**, menu menampilkan akun-akun tersebut; hapus nama itu dari akun yang tidak sesuai. Setelah akun atau alias sesuai, gunakan **Hubungkan lead sumber** untuk lead yang menunggu akun tersebut. **Rekonsiliasi lead historis** adalah tindakan terpisah untuk penugasan historis; periksa dampaknya sebelum mengonfirmasi.
 4. Untuk menghentikan akses, gunakan **Nonaktifkan** dan baca dampak yang ditampilkan. Jika memindahkan akun antar cabang, periksa penugasan dan konfirmasi pengakhiran akses pendamping historis bila diminta.

@@ -18,6 +18,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $password_hash
  * @property string $role
  * @property int|null $branch_id
+ * @property bool $bod_all_branches
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -47,7 +48,7 @@ class User extends Authenticatable implements PasskeyUser
      */
     protected function casts(): array
     {
-        return ['created_at' => 'datetime', 'password' => 'hashed'];
+        return ['created_at' => 'datetime', 'password' => 'hashed', 'bod_all_branches' => 'boolean'];
     }
 
     public function getAuthPassword(): string

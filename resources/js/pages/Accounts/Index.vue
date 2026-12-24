@@ -29,7 +29,9 @@ type Account = {
     id: number;
     name: string;
     email: string;
-    role: 'admin' | 'cs';
+    role: 'admin' | 'cs' | 'bod';
+    bod_all_branches: boolean;
+    bod_branch_ids: number[];
     branch_id: number | null;
     branch_name: string | null;
     active: boolean;
@@ -54,7 +56,9 @@ const form = useForm({
     name: '',
     email: '',
     password: '',
-    role: 'cs' as 'admin' | 'cs',
+    role: 'cs' as 'admin' | 'cs' | 'bod',
+    bod_all_branches: true,
+    bod_branch_ids: [] as number[],
     branch_id: '',
     source_name_aliases: '',
     active: true,
@@ -92,6 +96,8 @@ const edit = (account: Account) => {
     form.role = account.role;
     form.branch_id = account.branch_id ? String(account.branch_id) : '';
     form.source_name_aliases = account.source_name_aliases.join('\n');
+    form.bod_all_branches = account.role !== 'bod' || account.bod_all_branches;
+    form.bod_branch_ids = [...account.bod_branch_ids];
     form.active = account.active;
     form.release_historical_confirmed = false;
     form.clearErrors();
@@ -177,6 +183,15 @@ const createFromSourceName = (item: UnmatchedSourceName) => {
     prefillNote.value = `Akun CS baru untuk “${item.name}” di ${item.branch_name}. Lengkapi email dan kata sandi, lalu pilih Tambah akun.`;
     focusField('account-email');
 };
+const accountScope = (account: Account) => {
+    if (account.role !== 'bod') return account.branch_name;
+    if (account.bod_all_branches) return 'Semua cabang';
+
+    return props.branches
+        .filter((branch) => account.bod_branch_ids.includes(branch.id))
+        .map((branch) => branch.name)
+        .join(', ');
+};
 const setActive = (account: Account, active: boolean) => {
     accountToToggle.value = null;
     router.patch(`/accounts/${account.id}`, {
@@ -186,6 +201,8 @@ const setActive = (account: Account, active: boolean) => {
         role: account.role,
         branch_id: account.branch_id ? String(account.branch_id) : '',
         source_name_aliases: account.source_name_aliases.join('\n'),
+        bod_all_branches: account.bod_all_branches,
+        bod_branch_ids: account.bod_branch_ids,
         active,
     });
 };
@@ -448,11 +465,56 @@ const reconcileSourceLeads = () => {
                     class="kgj-input"
                 >
                     <option value="cs">CS</option>
-                    <option value="admin">Admin</option></select
+                    <option value="admin">Admin</option>
+                    <option value="bod">BOD (lihat ringkasan)</option></select
                 ><span v-if="form.errors.role" class="text-[#a23e2b]">{{
                     form.errors.role
                 }}</span></label
             >
+            <fieldset
+                v-if="form.role === 'bod'"
+                class="text-sm md:col-span-2"
+                :aria-describedby="
+                    form.errors.bod_branch_ids ? 'bod-scope-error' : undefined
+                "
+            >
+                <legend class="font-medium">Cabang yang dapat dilihat</legend>
+                <label class="mt-1 flex min-h-11 items-center gap-2"
+                    ><input
+                        v-model="form.bod_all_branches"
+                        class="size-4 accent-[#8a6b2d]"
+                        type="checkbox"
+                    />
+                    Semua cabang, termasuk cabang baru</label
+                >
+                <div
+                    v-if="!form.bod_all_branches"
+                    class="flex flex-wrap gap-x-6"
+                >
+                    <label
+                        v-for="branch in props.branches"
+                        :key="branch.id"
+                        class="flex min-h-11 items-center gap-2"
+                        ><input
+                            v-model="form.bod_branch_ids"
+                            class="size-4 accent-[#8a6b2d]"
+                            type="checkbox"
+                            :value="branch.id"
+                        />
+                        {{ branch.name }}</label
+                    >
+                </div>
+                <p class="text-xs text-kgj-muted">
+                    Akun BOD hanya membuka Dashboard BOD dan tidak dapat melihat
+                    data pelanggan.
+                </p>
+                <span
+                    v-if="form.errors.bod_branch_ids"
+                    id="bod-scope-error"
+                    class="text-[#a23e2b]"
+                    >{{ form.errors.bod_branch_ids }}</span
+                >
+            </fieldset>
             <label v-if="needsBranch" class="grid gap-1 text-sm font-medium"
                 >Cabang<select
                     id="account-branch"
@@ -570,7 +632,7 @@ const reconcileSourceLeads = () => {
                 </div>
                 <p class="mt-4 text-sm">
                     {{ account.role.toUpperCase() }} ·
-                    {{ account.branch_name || 'Tanpa cabang' }}
+                    {{ accountScope(account) || 'Tanpa cabang' }}
                 </p>
                 <p
                     v-if="account.awaiting_lead_count"
@@ -668,7 +730,7 @@ const reconcileSourceLeads = () => {
                             >
                         </td>
                         <td class="p-4">{{ account.role.toUpperCase() }}</td>
-                        <td class="p-4">{{ account.branch_name || '—' }}</td>
+                        <td class="p-4">{{ accountScope(account) || '—' }}</td>
                         <td class="p-4">
                             {{ account.active ? 'Aktif' : 'Nonaktif' }}
                         </td>

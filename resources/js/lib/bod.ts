@@ -1,0 +1,94 @@
+export type StageKey = 'cold' | 'warm' | 'hot' | 'closing' | 'unclassified';
+export type Counts = Record<StageKey, number> & {
+    total: number;
+    complete: number;
+    scheduled: number;
+};
+export type BranchCounts = Counts & { id: number | null; name: string };
+export type Outcome = {
+    total: number;
+    factors: { key: string; label: string; count: number }[];
+};
+export type Note = {
+    analisa: string;
+    kesimpulan: string;
+    rekomendasi: string;
+};
+export type Report = {
+    generated_at: string;
+    branches: BranchCounts[];
+    totals: Counts;
+    selected: Counts;
+    outcomes: { closing: Outcome; loss: Outcome };
+    narratives: Record<'ringkasan' | 'cabang' | 'hasil', Note | null>;
+};
+export type Period = 'today' | 'yesterday' | 'month' | 'custom' | 'all';
+export type Filters = {
+    branch: number | null;
+    period: Period;
+    from: string | null;
+    to: string | null;
+};
+
+/** Fixed order; `dark` is the lighter step used on the green stage. */
+export const STAGES: {
+    key: StageKey;
+    label: string;
+    light: string;
+    dark: string;
+}[] = [
+    { key: 'cold', label: 'Cold', light: '#577B94', dark: '#6F9DBD' },
+    { key: 'warm', label: 'Warm', light: '#C99C4E', dark: '#D9A94F' },
+    { key: 'hot', label: 'Hot', light: '#C66048', dark: '#D9694F' },
+    { key: 'closing', label: 'Closing', light: '#187364', dark: '#2F9C86' },
+    {
+        key: 'unclassified',
+        label: 'Belum ditandai',
+        light: '#C3C6BF',
+        dark: '#A9AEA6',
+    },
+];
+
+export const PERIODS: { key: Period; label: string }[] = [
+    { key: 'today', label: 'Hari ini' },
+    { key: 'yesterday', label: 'Kemarin' },
+    { key: 'month', label: 'Bulan ini' },
+    { key: 'all', label: 'Seluruh periode' },
+];
+
+export const formatNumber = (value: number) => value.toLocaleString('id-ID');
+
+/** A ratio without a denominator is unknown, not zero. */
+export const formatPercent = (value: number, total: number) =>
+    total > 0
+        ? `${((value / total) * 100).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+        : '—';
+
+export const share = (value: number, total: number) =>
+    total > 0 ? (value / total) * 100 : 0;
+
+const MONTHS = 'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ');
+
+export function periodLabel(from: string | null, to: string | null): string {
+    if (!from || !to) return 'Seluruh periode';
+    const [fromYear, fromMonth, fromDay] = from.split('-').map(Number);
+    const [toYear, toMonth, toDay] = to.split('-').map(Number);
+    const end = `${toDay} ${MONTHS[toMonth - 1]} ${toYear}`;
+    if (from === to) return end;
+    if (fromYear !== toYear) {
+        return `${fromDay} ${MONTHS[fromMonth - 1]} ${fromYear} – ${end}`;
+    }
+    return fromMonth === toMonth
+        ? `${fromDay}–${end}`
+        : `${fromDay} ${MONTHS[fromMonth - 1]} – ${end}`;
+}
+
+export function filterQuery(filters: Filters): Record<string, string> {
+    return {
+        ...(filters.branch ? { branch: String(filters.branch) } : {}),
+        ...(filters.period === 'month' ? {} : { period: filters.period }),
+        ...(filters.period === 'custom'
+            ? { from: filters.from ?? '', to: filters.to ?? '' }
+            : {}),
+    };
+}

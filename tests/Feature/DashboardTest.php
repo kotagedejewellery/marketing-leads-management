@@ -83,6 +83,7 @@ class DashboardTest extends TestCase
             $table->unsignedBigInteger('branch_id')->nullable();
             $table->string('password_hash')->nullable();
             $table->string('role')->default('cs');
+            $table->boolean('bod_all_branches')->default(false);
             $table->boolean('active')->default(true);
         });
         Schema::create('branches', function (Blueprint $table) {
@@ -106,6 +107,11 @@ class DashboardTest extends TestCase
             $table->json('last_summary')->nullable();
             $table->timestamp('created_at')->nullable();
             $table->unique(['branch_id', 'period']);
+        });
+        Schema::create('bod_branch_access', function (Blueprint $table) {
+            $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('branch_id');
+            $table->primary(['user_id', 'branch_id']);
         });
         Schema::create('cs_source_name_aliases', function (Blueprint $table) {
             $table->id();
@@ -859,5 +865,28 @@ class DashboardTest extends TestCase
         $this->assertDatabaseHas('lead_activity', ['lead_id' => $leadId, 'action' => 'CS utama dilepas']);
         $this->assertDatabaseHas('lead_activity', ['lead_id' => $leadId, 'action' => 'CS pendamping dilepas']);
         $this->assertDatabaseHas('branches', ['id' => $branchId, 'default_import_user_id' => $replacement->id]);
+    }
+
+    public function test_admin_manages_bod_accounts_and_their_branch_scope(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['role' => 'admin'])->save();
+        $palagan = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $solo = \DB::table('branches')->insertGetId(['name' => 'Solo']);
+        $data = ['name' => 'Direksi', 'email' => 'direksi@example.com', 'password' => 'kata-sandi-panjang', 'role' => 'bod'];
+        $this->actingAs($admin);
+
+        $this->post('/accounts', $data)->assertSessionHasErrors('bod_branch_ids');
+        $this->post('/accounts', [...$data, 'bod_branch_ids' => [$palagan, $solo]])->assertSessionHasNoErrors();
+        $account = User::where('email', 'direksi@example.com')->firstOrFail();
+        $this->assertSame(['bod', null, false], [$account->role, $account->branch_id, $account->bod_all_branches]);
+        $this->assertSame(2, \DB::table('bod_branch_access')->where('user_id', $account->id)->count());
+
+        $this->patch("/accounts/{$account->id}", [...$data, 'password' => '', 'bod_all_branches' => true, 'bod_branch_ids' => [$palagan]])->assertSessionHasNoErrors();
+        $this->assertTrue($account->refresh()->bod_all_branches);
+        $this->assertSame(0, \DB::table('bod_branch_access')->where('user_id', $account->id)->count());
+
+        $this->patch("/accounts/{$account->id}", [...$data, 'password' => '', 'role' => 'cs', 'branch_id' => $solo, 'bod_all_branches' => true])->assertSessionHasNoErrors();
+        $this->assertFalse($account->refresh()->bod_all_branches);
     }
 }

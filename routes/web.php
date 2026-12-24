@@ -1,13 +1,21 @@
 <?php
 
+use App\Http\Controllers\BodController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LeadController;
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureBodAccess;
+use App\Http\Middleware\EnsureLeadWorkspace;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', EnsureBodAccess::class])->group(function () {
+    Route::get('bod', [BodController::class, 'show'])->name('bod');
+    Route::get('bod/export', [BodController::class, 'export'])->name('bod.export');
+});
+
+Route::middleware(['auth', EnsureLeadWorkspace::class])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'dashboard'])->name('dashboard');
     Route::get('leads', [DashboardController::class, 'leads'])->name('leads.index');
     Route::post('leads', [LeadController::class, 'retiredLeadCreation'])->name('leads.store');

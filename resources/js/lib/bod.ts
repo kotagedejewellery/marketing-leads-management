@@ -19,6 +19,8 @@ export type Report = {
     branches: BranchCounts[];
     totals: Counts;
     selected: Counts;
+    /** Active leads of the selected branches, whatever their lead date. */
+    active_total: number;
     outcomes: { closing: Outcome; loss: Outcome };
     narratives: Record<'ringkasan' | 'cabang' | 'hasil', Note | null>;
 };

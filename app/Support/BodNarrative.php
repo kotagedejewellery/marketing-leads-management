@@ -42,15 +42,16 @@ final class BodNarrative
      * @param  Counts  $totals
      * @param  Counts  $selected
      * @param  array{closing: Outcome, loss: Outcome}  $outcomes
+     * @param  int|null  $hotOutsidePeriod  null when the report covers every period
      * @return array{ringkasan: Note|null, cabang: Note|null, hasil: Note|null}
      */
-    public static function build(array $branches, array $totals, array $selected, ?string $branchName, array $outcomes): array
+    public static function build(array $branches, array $totals, array $selected, ?string $branchName, array $outcomes, ?int $hotOutsidePeriod): array
     {
         // Notes name real branches only; leads without a source branch stay in the totals.
         $named = array_values(array_filter($branches, fn (array $branch): bool => $branch['id'] !== null && $branch['total'] > 0));
 
         return [
-            'ringkasan' => $selected['total'] > 0 ? self::summary($named, $selected, $branchName) : null,
+            'ringkasan' => $selected['total'] > 0 ? self::summary($named, $selected, $branchName, $hotOutsidePeriod) : null,
             'cabang' => $selected['total'] > 0 ? self::branches($named, $totals, $selected, $branchName) : null,
             'hasil' => $outcomes['closing']['total'] + $outcomes['loss']['total'] > 0 ? self::outcomes($outcomes) : null,
         ];
@@ -61,13 +62,13 @@ final class BodNarrative
      * @param  Counts  $selected
      * @return Note
      */
-    private static function summary(array $branches, array $selected, ?string $branchName): array
+    private static function summary(array $branches, array $selected, ?string $branchName, ?int $hotOutsidePeriod): array
     {
         $stage = array_key_first(self::STAGES);
         foreach (array_keys(self::STAGES) as $key) {
             $stage = $selected[$key] > $selected[$stage] ? $key : $stage;
         }
-        $analysis = sprintf('%s dari %s lead aktif (%s) berada pada tahap %s.', self::number($selected[$stage]), self::number($selected['total']), self::percent($selected[$stage], $selected['total']), self::STAGES[$stage]);
+        $analysis = sprintf('%s dari %s %s (%s) berada pada tahap %s.', self::number($selected[$stage]), self::number($selected['total']), $hotOutsidePeriod === null ? 'lead aktif' : 'lead yang masuk pada periode ini', self::percent($selected[$stage], $selected['total']), self::STAGES[$stage]);
         if ($branchName === null && count($branches) > 1) {
             $ranked = self::rank($branches, $stage);
             if ($ranked[0][$stage] > $ranked[1][$stage]) {
@@ -92,6 +93,9 @@ final class BodNarrative
             $recommendation = sprintf('Tetapkan jadwal tindak lanjut untuk %s lead yang belum terjadwal.', self::number($unscheduled));
         } else {
             $recommendation = 'Tinjau jadwal yang sudah lewat dan perbarui tahap setiap lead setelah dihubungi.';
+        }
+        if ($hotOutsidePeriod > 0) {
+            $recommendation .= sprintf(' Ada juga %s lead Hot di luar periode ini yang masih aktif.', self::number($hotOutsidePeriod));
         }
 
         return ['analisa' => $analysis, 'kesimpulan' => $conclusion, 'rekomendasi' => $recommendation];

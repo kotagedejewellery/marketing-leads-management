@@ -5,6 +5,7 @@ import {
     jakartaMonth,
     previousMonth,
     guardDateFilterChange,
+    isReversedRange,
     periodOption,
     msUntilJakartaMonthChange,
 } from '../resources/js/lib/lead-period.ts';
@@ -63,4 +64,12 @@ void test('an open page updates the month label at the Jakarta boundary', () => 
     );
     current.value = jakartaMonth(new Date('2026-11-30T17:00:00Z'));
     assert.equal(option.value, 'previous');
+});
+
+void test('only a complete range that ends before it starts is reversed', () => {
+    assert.equal(isReversedRange('2026-12-20', '2026-12-10'), true);
+    assert.equal(isReversedRange('2026-12-10', '2026-12-10'), false);
+    assert.equal(isReversedRange('2026-12-10', '2026-12-20'), false);
+    assert.equal(isReversedRange('2026-12-20', ''), false);
+    assert.equal(isReversedRange('', '2026-12-10'), false);
 });

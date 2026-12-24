@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Services\GoogleSheetSyncService;
+use App\Services\LeadComparisonExport;
 use App\Support\CsName;
+use App\Support\CsvDownload;
 use App\Support\LeadBudgetRanges;
 use App\Support\LeadCountSql;
+use App\Support\LeadFollowUp;
 use App\Support\LeadOutcomeFactors;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -18,6 +21,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DashboardController extends Controller
 {
@@ -37,7 +41,16 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function leads(Request $request): Response
+    /** Every lead matching the filters of the Leads page, not only the page on screen. */
+    public function exportLeads(Request $request, LeadComparisonExport $export): StreamedResponse
+    {
+        $ids = array_values(array_map('intval', $this->filteredLeads($request)->pluck('l.id')->all()));
+
+        return CsvDownload::make('leads-perbandingan-'.now()->format('Y-m-d-Hi').'.csv', LeadComparisonExport::HEADER, $export->rows($ids));
+    }
+
+    /** Leads visible to the account that match the validated filters of the Leads page, newest lead date first. */
+    private function filteredLeads(Request $request): Builder
     {
         if ($request->input('handling') === 'collaborator') {
             $request->merge(['handling' => 'team']);
@@ -114,6 +127,10 @@ class DashboardController extends Controller
                 default => null,
             };
         }
+        if ($request->filled('followed_up')) {
+            $followedUp = LeadFollowUp::activities()->whereColumn('fa.lead_id', 'l.id')->selectRaw('1');
+            $request->input('followed_up') === 'yes' ? $query->whereExists($followedUp) : $query->whereNotExists($followedUp);
+        }
         if ($request->user()->role === 'cs' && $request->filled('handling')) {
             $userId = $request->user()->id;
             $branchId = (int) ($request->user()->branch_id ?? 0);
@@ -154,6 +171,15 @@ class DashboardController extends Controller
         }
         $this->restrictToVisibleLeads($query, $request, 'l');
 
+        return $query;
+    }
+
+    public function leads(Request $request): Response
+    {
+        $query = $this->filteredLeads($request);
+        $showArchived = $request->boolean('archived');
+        $filteredCsUserId = $request->filled('cs_user_id') ? $request->integer('cs_user_id') : null;
+
         $csAccounts = DB::table('users as u')
             ->join('branches as b', 'b.id', '=', 'u.branch_id')
             ->where('u.role', 'cs')
@@ -171,7 +197,7 @@ class DashboardController extends Controller
 
         return Inertia::render('Leads/Index', [
             'leads' => $leadList,
-            'filters' => $request->only('q', 'branch', 'source_branch_missing', 'stage', 'transition', 'transition_date_from', 'transition_date_to', 'outcome', 'outcome_factor', 'queue', 'intent', 'budget', 'lead_date_from', 'lead_date_to', 'lead_date_status', 'follow_up', 'handling', 'crm', 'cs_user_id', 'archived'),
+            'filters' => $request->only('q', 'branch', 'source_branch_missing', 'stage', 'transition', 'transition_date_from', 'transition_date_to', 'outcome', 'outcome_factor', 'queue', 'intent', 'budget', 'lead_date_from', 'lead_date_to', 'lead_date_status', 'follow_up', 'followed_up', 'handling', 'crm', 'cs_user_id', 'archived'),
             'archiveMode' => $showArchived,
             'branches' => $request->user()->role === 'admin' ? DB::table('branches')->orderBy('name')->get(['id', 'name']) : [],
             'csAccounts' => $csAccounts,
@@ -1634,17 +1660,18 @@ class DashboardController extends Controller
             'source_branch_missing' => ['nullable', 'boolean'],
             'stage' => ['nullable', Rule::in(['clicked', 'asked', 'price_list', 'offline', 'online', 'closing_repeat', 'warm', 'hot', 'none'])],
             'transition' => ['nullable', Rule::in(self::transitionOptions())],
-            'transition_date_from' => ['nullable', 'date', 'before_or_equal:transition_date_to'],
+            'transition_date_from' => ['nullable', 'date'],
             'transition_date_to' => ['nullable', 'date', 'after_or_equal:transition_date_from'],
             'outcome' => ['nullable', Rule::in(['closing', 'loss', 'pending'])],
             'outcome_factor' => ['nullable', Rule::in(array_keys(LeadOutcomeFactors::CLOSING + LeadOutcomeFactors::LOSS))],
             'queue' => ['nullable', Rule::in(['unassigned', 'awaiting_account', 'needs_qualification', 'follow_up_due', 'crm_taken_over', 'source_conflict'])],
             'intent' => ['nullable', Rule::in(['Tunangan', 'Lamaran', 'Nikahan', 'Anniversary', 'Lainnya'])],
             'budget' => ['nullable', Rule::in(LeadBudgetRanges::OPTIONS)],
-            'lead_date_from' => ['nullable', 'date', 'before_or_equal:lead_date_to'],
+            'lead_date_from' => ['nullable', 'date'],
             'lead_date_to' => ['nullable', 'date', 'after_or_equal:lead_date_from'],
             'lead_date_status' => ['nullable', Rule::in(['known', 'missing'])],
             'follow_up' => ['nullable', Rule::in(['scheduled', 'none', 'today', 'tomorrow', 'overdue'])],
+            'followed_up' => ['nullable', Rule::in(['yes', 'no'])],
             'handling' => ['nullable', Rule::in(['primary', 'collaborator', 'team'])],
             'crm' => ['nullable', Rule::in(['taken_over', 'not_taken_over'])],
             'cs_user_id' => ['nullable', Rule::exists('users', 'id')->where('role', 'cs')->where('active', true)],
@@ -1663,7 +1690,7 @@ class DashboardController extends Controller
         $request->validate([
             'branch' => ['nullable', 'integer', 'exists:branches,id'],
             'cs_user_id' => ['nullable', 'integer', $csAccount],
-            'outcome_date_from' => ['nullable', 'date', 'before_or_equal:outcome_date_to'],
+            'outcome_date_from' => ['nullable', 'date'],
             'outcome_date_to' => ['nullable', 'date', 'after_or_equal:outcome_date_from'],
             'panel' => ['nullable', 'string', function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
                 $known = in_array($value, [

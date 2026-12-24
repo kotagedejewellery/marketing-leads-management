@@ -12,6 +12,14 @@ export function monthBounds(
     };
 }
 
+export const reversedRangeMessage =
+    'Tanggal akhir harus sama dengan atau setelah tanggal mulai.';
+
+/** Whether both dates (YYYY-MM-DD) are set and the start is after the end. */
+export function isReversedRange(from: string, to: string): boolean {
+    return Boolean(from && to && from > to);
+}
+
 export function jakartaMonth(date = new Date()): string {
     const parts = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Jakarta',

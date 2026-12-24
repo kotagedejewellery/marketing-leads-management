@@ -37,6 +37,7 @@ Ringkasan pekerjaan yang perlu segera ditangani, seperti follow-up yang sudah ja
 
 - **Pencarian dan filter.** Cari lead berdasarkan nama atau nomor. Saring berdasarkan cabang, tahap, hasil akhir, kebutuhan, budget, jadwal follow-up, dan CS.
 - **Periode lead.** Tampilkan lead bulan ini, bulan sebelumnya, bulan tertentu, atau lead yang tanggalnya belum tercatat.
+- **Riwayat follow-up dan Ekspor CSV.** Saring lead yang sudah atau belum di-follow up CS. Admin dapat mengunduh seluruh lead hasil filter, satu baris per nomor, dengan kondisi awal di samping kondisi sekarang.
 - **Antrean khusus.** Temukan dengan cepat lead yang menunggu akun CS, perlu dilengkapi, jatuh tempo, diambil alih CRM, atau memiliki nomor di lebih dari satu cabang.
 - **Pembaruan cepat.** Perubahan langsung dari daftar tersimpan otomatis. Jika lead yang sama sedang diubah CS lain, sistem memberi tahu agar data tidak saling menimpa.
 - **Pindah halaman yang aman.** Jika ada perubahan yang belum tersimpan, sistem meminta konfirmasi sebelum berpindah halaman.

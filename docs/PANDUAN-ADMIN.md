@@ -48,6 +48,19 @@ Pada cabang yang terhubung, pilih **Lainnya → Periksa data historis**. Filter 
 
 Jika CS mengisi Nama CS di spreadsheet setelah lead masuk, sinkronisasi berikutnya melengkapinya otomatis dan mencatat **Nama CS sumber diisi dari Google Sheets** di riwayat lead. Muat ulang halaman Leads untuk melihat data terbaru, karena daftar tidak memperbarui dirinya sendiri. Jika Nama CS sumber tetap kosong, buka **Leads → Isi Nama CS sumber**, lalu pilih **Periksa kandidat dari spreadsheet**. Periksa identitas, tanggal, tab, dan baris sebelum memilih nama CS dan mengonfirmasi. Kandidat dengan tanggal atau format kontak berbeda perlu diperiksa; nama yang sama belum tentu orang yang sama. Saat disimpan, kandidat yang dipilih diperiksa kembali ke spreadsheet. CS utama tetap sama; gunakan rekonsiliasi akun jika penugasan perlu diubah.
 
+## Membandingkan lead awal dan setelah follow-up
+
+1. Di **Leads**, atur cabang dan periode bila perlu. Buka **Filter lengkap**, lalu pada **Riwayat follow-up** pilih **Sudah di-follow up CS**.
+2. Klik **Ekspor CSV**. File memuat semua lead yang cocok dengan filter, bukan hanya halaman yang tampil. Tanpa filter, file berisi semua lead aktif; kolom **Sudah di-follow up** membedakan keduanya. Lead arsip hanya ikut jika diekspor dari **Lihat arsip**.
+3. Buka file di Excel. Kolom **Awal** adalah kondisi saat lead masuk, kolom **Sekarang** adalah kondisi terbaru, dan **Perubahan tahap** berisi Naik, Turun, atau Tetap.
+
+- **Sudah di-follow up** berarti ada minimal satu pembaruan lead yang disimpan akun CS. Sinkronisasi, perubahan oleh Admin, dan jadwal tindak lanjut saja tidak dihitung. Follow-up di WhatsApp yang tidak dicatat di sistem tidak terlihat.
+- **Perubahan tahap** membandingkan kelompok Belum ditandai, Cold, Warm, Hot, dan Closing, sama seperti Statistik. Perpindahan di dalam satu kelompok, misalnya Tanya-Tanya ke Sampai Pricelist, ditulis Tetap.
+- **Tidak tercatat** berarti tahap saat lead masuk tidak tersimpan.
+- Definisi Leads, keterangan, dan kebutuhan pada kolom **Awal** berasal dari spreadsheet dan dapat ikut berubah saat sinkronisasi.
+- Kolom **Nomor** memakai format 62 yang seragam agar mudah dicocokkan dengan file lain.
+- File berisi nomor pelanggan. Hanya Admin yang dapat mengekspor; simpan dan bagikan seperlunya.
+
 ## Arsip, hasil akhir, dan laporan
 
 - Pada **Leads**, Admin dapat mengarsipkan lead, membuka **Lihat arsip**, memulihkan lead, atau menghapus permanen dari arsip. Penghapusan permanen juga menghapus riwayat lead dan tidak dapat dipulihkan melalui aplikasi; baca konfirmasi sebelum melanjutkan.

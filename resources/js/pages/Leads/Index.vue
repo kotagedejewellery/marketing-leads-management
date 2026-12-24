@@ -5,6 +5,7 @@ import {
     ChevronLeft,
     ChevronRight,
     ChevronUp,
+    Download,
     Pencil,
     SlidersHorizontal,
     X,
@@ -24,11 +25,13 @@ import LeadQuickUpdate from '@/components/LeadQuickUpdate.vue';
 import { budgetOptions } from '@/lib/lead-options';
 import {
     guardDateFilterChange,
+    isReversedRange,
     jakartaMonth,
     monthBounds,
     msUntilJakartaMonthChange,
     periodOption,
     previousMonth,
+    reversedRangeMessage,
 } from '@/lib/lead-period';
 import { outcomeLabel } from '@/lib/lead-outcomes';
 import {
@@ -146,6 +149,7 @@ const props = defineProps<{
         lead_date_to?: string;
         lead_date_status?: string;
         follow_up?: string;
+        followed_up?: string;
         handling?: string;
         crm?: string;
         cs_user_id?: string;
@@ -209,6 +213,9 @@ const intent = ref(props.filters.intent || '');
 const budget = ref(props.filters.budget || '');
 const leadDateFrom = ref(props.filters.lead_date_from || '');
 const leadDateTo = ref(props.filters.lead_date_to || '');
+const leadDatesReversed = computed(() =>
+    isReversedRange(leadDateFrom.value, leadDateTo.value),
+);
 const leadDateStatus = ref(props.filters.lead_date_status || '');
 const monthPickerOpen = ref(false);
 const monthInput = ref('');
@@ -258,6 +265,7 @@ const selectedMonthLabel = computed(() => {
     }).format(date);
 });
 const followUp = ref(props.filters.follow_up || '');
+const followedUp = ref(props.filters.followed_up || '');
 const handling = ref(props.filters.handling || '');
 const crm = ref(props.filters.crm || '');
 const csUserId = ref(props.filters.cs_user_id || '');
@@ -270,6 +278,7 @@ const showAdvancedFilters = ref(
         leadDateTo.value ||
         leadDateStatus.value ||
         followUp.value ||
+        followedUp.value ||
         handling.value ||
         crm.value ||
         csUserId.value,
@@ -531,6 +540,7 @@ const hasFilters = computed(() =>
         leadDateTo.value ||
         leadDateStatus.value ||
         followUp.value ||
+        followedUp.value ||
         handling.value ||
         crm.value ||
         csUserId.value,
@@ -560,17 +570,27 @@ const activeFilterText = computed(() =>
         queue.value ? 'Queue dipilih' : '',
         intent.value ? `Kebutuhan: ${intent.value}` : '',
         budget.value ? `Budget: ${budget.value}` : '',
-        leadDateFrom.value || leadDateTo.value
-            ? selectedMonth.value
-                ? `Lead baru: ${selectedMonthLabel.value}`
-                : `Tanggal lead: ${leadDateFrom.value || 'awal'} – ${leadDateTo.value || 'akhir'}`
-            : '',
+        // A reversed range is not applied, so it is not listed as an active filter.
+        leadDatesReversed.value
+            ? props.filters.lead_date_from || props.filters.lead_date_to
+                ? `Tanggal lead: ${props.filters.lead_date_from || 'awal'} – ${props.filters.lead_date_to || 'akhir'}`
+                : ''
+            : leadDateFrom.value || leadDateTo.value
+              ? selectedMonth.value
+                  ? `Lead baru: ${selectedMonthLabel.value}`
+                  : `Tanggal lead: ${leadDateFrom.value || 'awal'} – ${leadDateTo.value || 'akhir'}`
+              : '',
         leadDateStatus.value === 'known'
             ? 'Tanggal lead tercatat'
             : leadDateStatus.value === 'missing'
               ? 'Tanggal lead belum tercatat'
               : '',
         followUp.value ? 'Follow-up dipilih' : '',
+        followedUp.value
+            ? followedUp.value === 'yes'
+                ? 'Sudah di-follow up'
+                : 'Belum di-follow up'
+            : '',
         handling.value ? 'Peran penanganan dipilih' : '',
         crm.value ? 'Status CRM dipilih' : '',
         csUserId.value
@@ -672,7 +692,8 @@ const discardChangesAndContinue = () => {
     discardChangesDialogOpen.value = false;
     action?.();
 };
-const applyFiltersNow = () =>
+const applyFiltersNow = () => {
+    if (leadDatesReversed.value) return;
     router.get(
         '/leads',
         {
@@ -693,6 +714,7 @@ const applyFiltersNow = () =>
             lead_date_to: leadDateTo.value || undefined,
             lead_date_status: leadDateStatus.value || undefined,
             follow_up: followUp.value || undefined,
+            followed_up: followedUp.value || undefined,
             handling: handling.value || undefined,
             crm: crm.value || undefined,
             cs_user_id: csUserId.value || undefined,
@@ -709,7 +731,18 @@ const applyFiltersNow = () =>
             },
         },
     );
+};
 const applyFilters = () => guardUnsavedChanges(applyFiltersNow);
+// Built from the filters of the list on screen, so the file holds the same leads.
+const exportUrl = computed(() => {
+    const query = new URLSearchParams(
+        Object.entries(props.filters).filter(
+            (entry): entry is [string, string] => Boolean(entry[1]),
+        ),
+    ).toString();
+
+    return `/leads/export${query ? `?${query}` : ''}`;
+});
 const goToPage = (page: number) =>
     guardUnsavedChanges(() =>
         router.get(
@@ -820,6 +853,7 @@ const clearFilters = () =>
         monthPickerOpen.value = false;
         monthInput.value = '';
         followUp.value = '';
+        followedUp.value = '';
         handling.value = '';
         crm.value = '';
         csUserId.value = '';
@@ -1071,6 +1105,15 @@ onBeforeUnmount(() => {
                     }}</strong>
                     lead {{ archiveMode ? 'arsip' : 'ditemukan' }}
                 </p>
+                <a
+                    v-if="isAdmin && leads.total"
+                    class="kgj-button-secondary inline-flex items-center gap-2"
+                    :href="exportUrl"
+                    download
+                >
+                    <Download class="size-4" aria-hidden="true" />
+                    Ekspor CSV
+                </a>
             </div>
         </div>
 
@@ -1278,6 +1321,8 @@ onBeforeUnmount(() => {
                     class="kgj-input"
                     type="date"
                     :disabled="isFiltering"
+                    :aria-invalid="leadDatesReversed"
+                    aria-describedby="lead-date-error"
                     @change="applyDateRange($event, 'from')"
                 />
             </label>
@@ -1288,6 +1333,8 @@ onBeforeUnmount(() => {
                     class="kgj-input"
                     type="date"
                     :disabled="isFiltering"
+                    :aria-invalid="leadDatesReversed"
+                    aria-describedby="lead-date-error"
                     @change="applyDateRange($event, 'to')"
                 />
             </label>
@@ -1318,6 +1365,19 @@ onBeforeUnmount(() => {
                     <option value="today">Hari ini</option>
                     <option value="tomorrow">Besok</option>
                     <option value="overdue">Jatuh tempo</option>
+                </select>
+            </label>
+            <label class="grid gap-2 text-sm font-semibold"
+                >Riwayat follow-up
+                <select
+                    v-model="followedUp"
+                    class="kgj-input"
+                    :disabled="isFiltering"
+                    @change="applyFilters"
+                >
+                    <option value="">Semua riwayat</option>
+                    <option value="yes">Sudah di-follow up CS</option>
+                    <option value="no">Belum di-follow up CS</option>
                 </select>
             </label>
             <label v-if="!isAdmin" class="grid gap-2 text-sm font-semibold"
@@ -1367,6 +1427,14 @@ onBeforeUnmount(() => {
                 </select>
             </label>
         </section>
+        <p
+            v-if="leadDatesReversed"
+            id="lead-date-error"
+            class="mt-3 text-sm text-kgj-rose"
+            role="alert"
+        >
+            {{ reversedRangeMessage }}
+        </p>
         <div
             class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#62665b]"
             aria-live="polite"

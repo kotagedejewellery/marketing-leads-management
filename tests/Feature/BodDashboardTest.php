@@ -237,6 +237,42 @@ class BodDashboardTest extends TestCase
         }
     }
 
+    public function test_active_total_ignores_the_period_but_keeps_the_branch_scope(): void
+    {
+        $this->seedLeads();
+        $all = $this->bod();
+        $active = fn (User $user, string $query = ''): int => $this->report($user, $query)['active_total'];
+
+        // The November and the undated lead count; the archived one does not.
+        $this->assertSame(8, $active($all));
+        $this->assertSame(8, $active($all, '?period=today'));
+        $this->assertSame(8, $active($all, '?period=all'));
+        $this->assertSame(3, $active($all, "?branch={$this->palagan}"));
+        $this->assertSame(4, $active($all, "?branch={$this->solo}"));
+        $this->assertSame(4, $active($this->bod(false, [$this->solo])));
+        $this->assertSame(0, $active($this->bod(false)));
+    }
+
+    public function test_recommendation_mentions_hot_leads_outside_the_period(): void
+    {
+        $this->seedLeads();
+        $user = $this->bod();
+        $advice = fn (User $user, string $query = ''): string => $this->report($user, $query)['narratives']['ringkasan']['rekomendasi'];
+        $this->assertStringNotContainsString('di luar periode', $advice($user));
+
+        $this->lead($this->palagan, 'offline', ['lead_created_on' => '2026-11-05']);
+        $this->lead($this->solo, 'online', ['lead_created_on' => null]);
+        $this->lead($this->solo, 'online', ['lead_created_on' => '2026-11-05', 'archived_at' => '2026-12-01 10:00:00']);
+
+        $this->assertStringEndsWith('Ada juga 2 lead Hot di luar periode ini yang masih aktif.', $advice($user));
+        // Palagan has no Hot lead in December, so the older one is the only mention.
+        $this->assertStringEndsWith('Ada juga 1 lead Hot di luar periode ini yang masih aktif.', $advice($user, "?branch={$this->palagan}"));
+        $this->assertStringEndsWith('Ada juga 1 lead Hot di luar periode ini yang masih aktif.', $advice($this->bod(false, [$this->solo])));
+        $all = $this->report($user, '?period=all')['narratives']['ringkasan'];
+        $this->assertStringNotContainsString('di luar periode', $all['rekomendasi']);
+        $this->assertStringContainsString('dari 10 lead aktif (', $all['analisa']);
+    }
+
     public function test_responses_hold_no_lead_details(): void
     {
         $this->seedLeads();
@@ -253,7 +289,7 @@ class BodDashboardTest extends TestCase
 
         $this->seedLeads();
         $notes = $this->report($user)['narratives'];
-        $this->assertStringContainsString('2 dari 6 lead aktif (33,3%) berada pada tahap Warm.', $notes['ringkasan']['analisa']);
+        $this->assertStringContainsString('2 dari 6 lead yang masuk pada periode ini (33,3%) berada pada tahap Warm.', $notes['ringkasan']['analisa']);
         $this->assertStringContainsString('Kualifikasi 5 lead (83,3%) belum lengkap.', $notes['ringkasan']['kesimpulan']);
         $this->assertStringContainsString('Hubungi 1 lead Hot lebih dulu.', $notes['ringkasan']['rekomendasi']);
         $this->assertStringContainsString('Palagan mencatat 1 dari 1 lead terjadwal (100,0%). Solo memiliki 2 lead aktif tanpa jadwal', $notes['cabang']['analisa']);
@@ -265,8 +301,8 @@ class BodDashboardTest extends TestCase
         $this->seedLeads();
         DB::table('branches')->where('id', $this->solo)->update(['name' => '=Solo']);
         $response = $this->actingAs($this->bod())->get('/bod/export')->assertOk();
-        $lines = explode("\n", trim($response->streamedContent()));
-        $rows = array_map(fn (string $line): array => str_getcsv($line, ';', '"', ''), array_slice($lines, 1));
+        $lines = explode("\r\n", trim(mb_convert_encoding(substr($response->streamedContent(), 2), 'UTF-8', 'UTF-16LE')));
+        $rows = array_map(fn (string $line): array => str_getcsv($line, "\t", '"', ''), array_slice($lines, 1));
 
         // 3 indicators, 5 stages, 2 results and 30 factors for 3 branch rows and the total.
         $this->assertCount(40 * 4, $rows);

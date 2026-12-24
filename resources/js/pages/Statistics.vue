@@ -14,6 +14,7 @@ import {
 } from '@lucide/vue';
 import { useMediaQuery } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
+import { isReversedRange, reversedRangeMessage } from '@/lib/lead-period';
 import {
     Sheet,
     SheetContent,
@@ -98,6 +99,9 @@ const props = defineProps<{
 const isAdmin = usePage().props.auth.user?.role === 'admin';
 const outcomeDateFrom = ref(props.outcomePeriod.from || '');
 const outcomeDateTo = ref(props.outcomePeriod.to || '');
+const outcomeDatesReversed = computed(() =>
+    isReversedRange(outcomeDateFrom.value, outcomeDateTo.value),
+);
 const branch = ref(props.filters.branch ? String(props.filters.branch) : '');
 const csUserId = ref(
     props.filters.cs_user_id ? String(props.filters.cs_user_id) : '',
@@ -218,7 +222,8 @@ const outcomePeriodText = computed(() => {
           ? `sampai ${outcomeDateTo.value}`
           : 'seluruh periode';
 });
-const applyOutcomePeriod = () =>
+const applyOutcomePeriod = () => {
+    if (outcomeDatesReversed.value) return;
     router.get(
         '/statistics',
         {
@@ -229,6 +234,7 @@ const applyOutcomePeriod = () =>
         },
         { preserveScroll: true, preserveState: true, replace: true },
     );
+};
 const outcomeLeadsHref = (outcome: string, factor: string) => {
     const params = new URLSearchParams({ outcome, outcome_factor: factor });
     if (isAdmin && branch.value) {
@@ -539,12 +545,16 @@ const stageLeadsHref = (stage: string) =>
             <label class="grid flex-1 gap-2 text-sm font-semibold"
                 >Periode dari<input
                     v-model="outcomeDateFrom"
+                    :aria-invalid="outcomeDatesReversed"
+                    aria-describedby="outcome-date-error"
                     class="kgj-input"
                     type="date"
             /></label>
             <label class="grid flex-1 gap-2 text-sm font-semibold"
                 >Periode sampai<input
                     v-model="outcomeDateTo"
+                    :aria-invalid="outcomeDatesReversed"
+                    aria-describedby="outcome-date-error"
                     class="kgj-input"
                     type="date"
             /></label>
@@ -559,6 +569,14 @@ const stageLeadsHref = (stage: string) =>
                 Reset
             </Link>
         </form>
+        <p
+            v-if="outcomeDatesReversed"
+            id="outcome-date-error"
+            class="mt-2 text-sm text-kgj-rose"
+            role="alert"
+        >
+            {{ reversedRangeMessage }}
+        </p>
         <p class="mt-2 text-xs leading-5 text-kgj-muted">
             Ringkasan, tahap, dan beban cabang memakai tanggal lead; lead tanpa
             tanggal tidak ikut saat periode dipilih. Laporan Closing dan Loss

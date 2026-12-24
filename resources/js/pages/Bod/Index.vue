@@ -98,6 +98,9 @@ const onTabKey = (event: KeyboardEvent, index: number) => {
     );
 };
 
+const scope = computed(
+    () => branchName.value ?? `${props.branchOptions.length} cabang`,
+);
 const loading = ref(false);
 const failed = ref(false);
 const wanted = ref<Filters>(props.filters);
@@ -335,12 +338,17 @@ const dataTime = computed(() =>
                                 <strong>{{
                                     formatNumber(report.selected.total)
                                 }}</strong>
-                                <span
-                                    >lead aktif di
+                                <span v-if="filters.from"
+                                    >lead masuk
                                     {{
-                                        branchName ??
-                                        `${branchOptions.length} cabang`
+                                        periodLabel(filters.from, filters.to)
                                     }}</span
+                                >
+                                <span v-else>lead aktif di {{ scope }}</span>
+                                <small v-if="filters.from"
+                                    >dari
+                                    {{ formatNumber(report.active_total) }}
+                                    total lead aktif di {{ scope }}</small
                                 >
                             </p>
                             <dl>

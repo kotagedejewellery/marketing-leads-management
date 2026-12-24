@@ -16,7 +16,7 @@ _Lihat SS 2._
 ## 2. Cari dan filter lead
 
 1. Di halaman **Leads**, ketik nama atau nomor pada kolom pencarian, lalu pilih **Cari**.
-2. Gunakan filter tahap atau **Filter lengkap** untuk mempersempit daftar, misalnya berdasarkan hasil akhir atau follow-up. Filter tahap dapat memilih satu tahap, **Semua Warm**, **Semua Hot**, atau **Belum ditandai**.
+2. Gunakan filter tahap atau **Filter lengkap** untuk mempersempit daftar, misalnya berdasarkan hasil akhir, jadwal follow-up, atau **Riwayat follow-up** (sudah atau belum di-follow up CS). Filter tahap dapat memilih satu tahap, **Semua Warm**, **Semua Hot**, atau **Belum ditandai**.
 3. Pada **Periode lead**, pilih **Bulan ini**, **Bulan sebelumnya**, **Pilih bulan**, **Tanggal belum tercatat**, atau **Semua lead aktif**.
 
 Periode menggunakan **tanggal pertama lead tercatat**, bukan tanggal follow-up. Jika pelanggan lama kembali pada bulan ini, cari juga di **Semua lead aktif** atau bulan asalnya.

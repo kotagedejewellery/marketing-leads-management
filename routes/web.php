@@ -30,6 +30,7 @@ Route::middleware(['auth', EnsureLeadWorkspace::class])->group(function () {
     Route::post('leads/archive', [LeadController::class, 'archiveSelected'])->middleware(EnsureAdmin::class)->name('leads.archive-selected');
     Route::post('leads/restore', [LeadController::class, 'restoreSelected'])->middleware(EnsureAdmin::class)->name('leads.restore-selected');
     Route::delete('leads', [LeadController::class, 'destroySelected'])->middleware(EnsureAdmin::class)->name('leads.destroy-selected');
+    Route::get('leads/export', [DashboardController::class, 'exportLeads'])->middleware(EnsureAdmin::class)->name('leads.export');
     Route::get('leads/{lead}/history-preview', [LeadController::class, 'historyPreview'])->name('leads.history-preview');
     Route::get('leads/{lead}', [LeadController::class, 'show'])->name('leads.show');
     Route::patch('leads/{lead}', [LeadController::class, 'update'])->name('leads.update');

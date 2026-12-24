@@ -325,6 +325,11 @@
     color: var(--gold-light);
     font-size: 18px;
 }
+.bod-lead-count small {
+    display: block;
+    color: var(--stage-soft);
+    font-size: 16px;
+}
 .bod-lead dl {
     margin-top: 20px;
 }
@@ -1266,6 +1271,9 @@
     }
     .bod-lead-count span {
         font-size: 16px;
+    }
+    .bod-lead-count small {
+        font-size: 14px;
     }
     .bod-lead dd strong {
         font-size: 34px;

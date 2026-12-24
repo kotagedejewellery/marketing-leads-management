@@ -18,8 +18,10 @@ Dashboard BOD menampilkan ringkasan kinerja lead dan cabang. Halaman ini hanya u
 | **Follow-up terjadwal**              | Lead yang memiliki jadwal, termasuk jadwal yang sudah lewat           | Tanggal lead masuk    |
 | **Hasil closing** dan **hasil loss** | Hasil akhir yang dicatat CS, termasuk pada lead yang sudah diarsipkan | Tanggal hasil dicatat |
 
+- Angka besar di **Ringkasan** adalah lead yang masuk pada periode terpilih dan masih aktif. Baris di bawahnya, **total lead aktif**, menghitung semua lead aktif di cabang yang sama tanpa melihat tanggal, termasuk lead bulan sebelumnya dan lead tanpa tanggal. Untuk semua cabang, totalnya sama dengan halaman Leads tanpa filter.
+- **Rekomendasi** di Ringkasan juga menyebut jumlah lead Hot di luar periode terpilih, jika ada. Pilih **Seluruh periode** untuk melihat semuanya.
 - **Tahap Closing** dan **hasil closing** adalah dua angka berbeda, sehingga jumlahnya bisa tidak sama.
-- Lead tanpa tanggal hanya terhitung pada **Seluruh periode**.
+- Lead tanpa tanggal hanya terhitung pada **Seluruh periode** dan **total lead aktif**.
 - Baris **Tanpa cabang sumber** muncul jika ada lead yang cabangnya belum ditentukan. Baris ini hanya tampil untuk akun dengan akses semua cabang.
 - Tanda **—** berarti persentase tidak dapat dihitung karena belum ada data.
 
@@ -31,7 +33,7 @@ Dashboard BOD menampilkan ringkasan kinerja lead dan cabang. Halaman ini hanya u
 
 ## Ekspor CSV
 
-File dapat langsung dibuka di Excel dengan pengaturan Indonesia. Kolom **Jenis baris** membedakan `Cabang` dan `Total`. Pilih salah satunya saat menjumlahkan agar angka tidak terhitung dua kali.
+File dapat langsung dibuka di Excel. Kolom **Jenis baris** membedakan `Cabang` dan `Total`. Pilih salah satunya saat menjumlahkan agar angka tidak terhitung dua kali.
 
 ## Jika ada kendala
 

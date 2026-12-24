@@ -3744,6 +3744,157 @@ class LeadManagementTest extends TestCase
         $this->assertDatabaseMissing('lead_collaborators', ['lead_id' => $leadId, 'user_id' => $bandungCs->id]);
     }
 
+    /** @return array{admin: User, cs: User, palagan: int, solo: int, leads: array<string, int>} */
+    private function seedFollowUpLeads(): array
+    {
+        $palagan = \DB::table('branches')->insertGetId(['name' => 'Palagan']);
+        $solo = \DB::table('branches')->insertGetId(['name' => 'Solo']);
+        $admin = $this->user('admin', ['name' => 'Admin']);
+        $cs = $this->user('cs', ['name' => 'Mega', 'branch_id' => $palagan]);
+        $lead = fn (array $attributes): int => \DB::table('leads')->insertGetId($attributes + ['source_branch_id' => $palagan, 'imported_cs_name' => 'Mega', 'lead_created_on' => '2026-12-01', 'created_at' => now(), 'updated_at' => now()]);
+        $activity = fn (int $leadId, ?int $actorId, string $action, string $at) => \DB::table('lead_activity')->insert(['lead_id' => $leadId, 'actor_id' => $actorId, 'action' => $action, 'created_at' => $at]);
+        $entry = fn (int $leadId, ?string $stage) => \DB::table('lead_stage_transitions')->insert(['lead_id' => $leadId, 'is_entry' => true, 'to_stage' => $stage, 'changed_at' => '2026-12-01 08:00:00']);
+
+        $up = $lead(['name' => 'Naik', 'contact_raw' => '0851-0000-0001 Naik', 'contact_key' => 'phone:6285100000001', 'current_stage' => 'offline', 'imported_definition' => 'Cold', 'imported_keterangan' => '=1+1', 'raw_kebutuhan' => 'Cincin nikah', 'keterangan' => "Sudah datang; minta desain\nbaris dua", 'intent_buying' => 'Nikahan', 'usage_date' => '2027-02-14', 'budget' => 'Rp5,1–10 juta', 'outcome' => 'closing', 'outcome_factor' => 'trusted_quality', 'outcome_note' => 'DP masuk']);
+        $entry($up, 'clicked');
+        $activity($up, $admin->id, 'Diimpor dari tab harian', '2026-12-01 08:00:00');
+        $activity($up, $cs->id, 'Lead diperbarui', '2026-12-02 09:15:00');
+        $activity($up, $admin->id, 'Lead diperbarui', '2026-12-05 10:00:00');
+        $activity($up, $cs->id, 'Hasil akhir lead diperbarui', '2026-12-04 16:30:00');
+
+        $down = $lead(['contact_raw' => '085100000002', 'contact_key' => 'phone:085100000002', 'current_stage' => 'clicked', 'source_branch_id' => $solo]);
+        $entry($down, 'price_list');
+        $activity($down, $cs->id, 'Lead diperbarui', '2026-12-03 09:00:00');
+
+        // Moves inside one group (Warm) count as unchanged, as in Statistik.
+        $same = $lead(['contact_raw' => '085100000003', 'contact_key' => 'phone:6285100000003', 'current_stage' => 'price_list']);
+        $entry($same, 'asked');
+        $activity($same, $cs->id, 'Lead diperbarui', '2026-12-03 09:00:00');
+
+        $unknown = $lead(['contact_raw' => 'Bu Rina', 'contact_key' => 'contact:bu rina', 'current_stage' => 'asked']);
+        $activity($unknown, $cs->id, 'Lead diperbarui', '2026-12-03 09:00:00');
+
+        // A schedule, an admin edit, a sync, or a CS action other than an update is not a follow-up.
+        $untouched = $lead(['contact_raw' => '085100000005', 'contact_key' => 'phone:6285100000005', 'next_follow_up_at' => '2026-12-30 09:00:00']);
+        $entry($untouched, null);
+        $activity($untouched, $admin->id, 'Lead diperbarui', '2026-12-03 09:00:00');
+        $activity($untouched, null, 'Data sumber diperbarui dari Google Sheets', '2026-12-03 09:00:00');
+        $activity($untouched, $cs->id, 'CS mulai membantu', '2026-12-03 09:00:00');
+
+        $archived = $lead(['contact_raw' => '085100000006', 'contact_key' => 'phone:6285100000006', 'archived_at' => now()]);
+        $activity($archived, $cs->id, 'Lead diperbarui', '2026-12-03 09:00:00');
+
+        return ['admin' => $admin, 'cs' => $cs, 'palagan' => $palagan, 'solo' => $solo, 'leads' => compact('up', 'down', 'same', 'unknown', 'untouched', 'archived')];
+    }
+
+    /** @return list<array<string, string>> */
+    private function exportedLeads(User $user, string $query = ''): array
+    {
+        $content = $this->actingAs($user)->get('/leads/export'.$query)->assertOk()->streamedContent();
+        // UTF-16LE with tabs: the one form Excel splits into columns under any regional separator.
+        $this->assertStringStartsWith("\xFF\xFE", $content);
+        $file = fopen('php://memory', 'r+');
+        fwrite($file, mb_convert_encoding(substr($content, 2), 'UTF-8', 'UTF-16LE'));
+        rewind($file);
+        $header = fgetcsv($file, null, "\t", '"', '');
+        $rows = [];
+        while (($row = fgetcsv($file, null, "\t", '"', '')) !== false) {
+            $rows[] = array_combine($header, $row);
+        }
+
+        return $rows;
+    }
+
+    public function test_leads_can_be_filtered_by_recorded_cs_follow_up(): void
+    {
+        $data = $this->seedFollowUpLeads();
+        $ids = fn (string $value, User $user): array => $this->actingAs($user)->get("/leads?followed_up={$value}")->assertOk()->viewData('page')['props']['leads']['data'];
+
+        $this->assertEqualsCanonicalizing(
+            [$data['leads']['up'], $data['leads']['down'], $data['leads']['same'], $data['leads']['unknown']],
+            collect($ids('yes', $data['admin']))->pluck('id')->all(),
+        );
+        $this->assertSame([$data['leads']['untouched']], collect($ids('no', $data['admin']))->pluck('id')->all());
+        $this->assertSame([$data['leads']['untouched']], collect($ids('no', $data['cs']))->pluck('id')->all());
+        $this->actingAs($data['admin'])->get('/leads?followed_up=maybe')->assertSessionHasErrors('followed_up');
+    }
+
+    public function test_lead_export_compares_the_arrival_with_the_current_state_per_number(): void
+    {
+        $data = $this->seedFollowUpLeads();
+        $rows = collect($this->exportedLeads($data['admin'], '?followed_up=yes'));
+
+        $this->assertCount(4, $rows);
+        $this->assertSame([
+            'Nomor' => '="6285100000001"',
+            'Kontak di spreadsheet' => '0851-0000-0001 Naik',
+            'Nama' => 'Naik',
+            'Cabang' => 'Palagan',
+            'CS' => 'Mega',
+            'Tanggal lead' => '2026-12-01',
+            'Awal: tahap' => 'Cold - Klik saja',
+            'Awal: Definisi Leads' => 'Cold',
+            'Awal: keterangan' => "'=1+1",
+            'Awal: kebutuhan' => 'Cincin nikah',
+            'Sekarang: tahap' => 'Hot - Datang Offline',
+            'Sekarang: keterangan CS' => "Sudah datang; minta desain\nbaris dua",
+            'Sekarang: kebutuhan' => 'Nikahan',
+            'Sekarang: waktu pemakaian' => '2027-02-14',
+            'Sekarang: budget' => 'Rp5,1–10 juta',
+            'Sekarang: tindak lanjut berikutnya' => '',
+            'Sekarang: hasil akhir' => 'Closing',
+            'Sekarang: alasan hasil' => 'Kualitas & Kadar Terpercaya',
+            'Sekarang: catatan hasil' => 'DP masuk',
+            'Perubahan tahap' => 'Naik',
+            'Sudah di-follow up' => 'Ya',
+            'Follow-up pertama' => '2026-12-02 09:15',
+            'Follow-up terakhir' => '2026-12-04 16:30',
+            'Jumlah pembaruan CS' => '2',
+        ], $rows->firstWhere('Nama', 'Naik'));
+        // Old records may still hold the 0-prefixed key; every number is written in the same 62 form.
+        $byContact = $rows->keyBy('Kontak di spreadsheet');
+        $this->assertSame(['="6285100000002"', 'Turun'], [$byContact['="085100000002"']['Nomor'], $byContact['="085100000002"']['Perubahan tahap']]);
+        $this->assertSame('Tetap', $byContact['="085100000003"']['Perubahan tahap']);
+        $this->assertSame(['', 'Tidak tercatat', 'Tidak tercatat'], [$byContact['Bu Rina']['Nomor'], $byContact['Bu Rina']['Awal: tahap'], $byContact['Bu Rina']['Perubahan tahap']]);
+    }
+
+    public function test_lead_export_follows_filters_and_archive_mode_beyond_one_page(): void
+    {
+        $data = $this->seedFollowUpLeads();
+        $this->assertCount(1, $this->exportedLeads($data['admin'], '?followed_up=yes&branch='.$data['solo']));
+        $untouched = $this->exportedLeads($data['admin'], '?followed_up=no');
+        $this->assertSame(['Belum ditandai', 'Tetap', 'Belum', '', '0', '2026-12-30 09:00'], [$untouched[0]['Awal: tahap'], $untouched[0]['Perubahan tahap'], $untouched[0]['Sudah di-follow up'], $untouched[0]['Follow-up pertama'], $untouched[0]['Jumlah pembaruan CS'], $untouched[0]['Sekarang: tindak lanjut berikutnya']]);
+        $this->assertSame(['="6285100000006"'], array_column($this->exportedLeads($data['admin'], '?archived=1'), 'Nomor'));
+        $this->assertSame([], $this->exportedLeads($data['admin'], '?lead_date_from=2030-01-01&lead_date_to=2030-01-31'));
+
+        \DB::table('leads')->insert(array_map(fn (int $number): array => ['contact_raw' => "Massal {$number}", 'contact_key' => "contact:massal {$number}", 'lead_created_on' => '2025-01-01', 'created_at' => now(), 'updated_at' => now()], range(1, 620)));
+        $this->assertCount(620, array_unique(array_column($this->exportedLeads($data['admin'], '?lead_date_from=2025-01-01&lead_date_to=2025-12-31'), 'Kontak di spreadsheet')));
+    }
+
+    public function test_only_admin_can_export_leads(): void
+    {
+        $data = $this->seedFollowUpLeads();
+        $this->get('/leads/export')->assertRedirect('/login');
+        $this->actingAs($data['cs'])->get('/leads/export')->assertForbidden();
+        $this->actingAs($this->user('bod', ['bod_all_branches' => true]))->get('/leads/export')->assertForbidden();
+    }
+
+    public function test_date_filters_accept_an_open_ended_range_but_reject_a_reversed_one(): void
+    {
+        $admin = $this->user('admin');
+        foreach (['2026-11-30', '2026-12-01', '2026-12-02'] as $index => $date) {
+            $leadId = \DB::table('leads')->insertGetId(['contact_raw' => "Lead {$index}", 'contact_key' => "contact:lead {$index}", 'current_stage' => 'clicked', 'lead_created_on' => $date, 'created_at' => now(), 'updated_at' => now()]);
+            \DB::table('lead_stage_transitions')->insert(['lead_id' => $leadId, 'is_entry' => true, 'to_stage' => 'clicked', 'changed_at' => "{$date} 09:00:00"]);
+        }
+
+        $this->actingAs($admin);
+        foreach (['/leads?' => ['lead_date', 'leads.total'], '/leads?transition=entry:cold&' => ['transition_date', 'leads.total'], '/statistics?' => ['outcome_date', 'stats.total']] as $url => [$field, $total]) {
+            $this->assertSame(2, $this->get("{$url}{$field}_from=2026-12-01")->assertOk()->inertiaProps($total), "{$field}_from");
+            $this->assertSame(2, $this->get("{$url}{$field}_to=2026-12-01")->assertOk()->inertiaProps($total), "{$field}_to");
+            $this->get("{$url}{$field}_from=2026-12-02&{$field}_to=2026-12-01")->assertSessionHasErrors("{$field}_to");
+        }
+    }
+
     public function test_stale_inline_lead_update_is_rejected_instead_of_overwriting(): void
     {
         $cs = $this->user('cs');

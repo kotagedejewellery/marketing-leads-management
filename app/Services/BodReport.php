@@ -31,7 +31,7 @@ class BodReport
     }
 
     /**
-     * @return array{generated_at: string, branches: list<BranchCounts>, totals: Counts, selected: Counts, outcomes: array{closing: Outcome, loss: Outcome}, outcomes_by_branch: array<int, array{closing: Outcome, loss: Outcome}>, narratives: array<string, array{analisa: string, kesimpulan: string, rekomendasi: string}|null>}
+     * @return array{generated_at: string, branches: list<BranchCounts>, totals: Counts, selected: Counts, active_total: int, outcomes: array{closing: Outcome, loss: Outcome}, outcomes_by_branch: array<int, array{closing: Outcome, loss: Outcome}>, narratives: array<string, array{analisa: string, kesimpulan: string, rekomendasi: string}|null>}
      */
     public function build(User $user, ?int $branchId, ?string $from, ?string $to): array
     {
@@ -70,6 +70,8 @@ class BodReport
             $selected = $totals;
         }
 
+        $active = $from || $to ? $this->activeCounts($names, $includesUnassigned, $branchId) : $selected;
+
         // Key 0 holds results without a source branch.
         $outcomeCounts = [];
         $outcomeRows = DB::table('leads as l')
@@ -96,10 +98,27 @@ class BodReport
             'branches' => $branches,
             'totals' => $totals,
             'selected' => $selected,
+            'active_total' => $active['total'],
             'outcomes' => $outcomes,
             'outcomes_by_branch' => $outcomesByBranch,
-            'narratives' => BodNarrative::build($branches, $totals, $selected, $selectedName, $outcomes),
+            'narratives' => BodNarrative::build($branches, $totals, $selected, $selectedName, $outcomes, $from || $to ? $active['hot'] - $selected['hot'] : null),
         ];
+    }
+
+    /**
+     * Active leads of the same branches whatever their lead date, including leads without one.
+     *
+     * @param  array<int, string>  $names
+     * @return Counts
+     */
+    private function activeCounts(array $names, bool $includesUnassigned, ?int $branchId): array
+    {
+        return $this->counts(DB::table('leads as l')
+            ->whereNull('l.archived_at')
+            ->when($branchId !== null, fn ($query) => $query->where('l.source_branch_id', $branchId))
+            ->when(! $includesUnassigned, fn ($query) => $query->whereIn('l.source_branch_id', array_keys($names)))
+            ->selectRaw(LeadCountSql::STAGES)
+            ->first());
     }
 
     private function seesAllBranches(User $user): bool

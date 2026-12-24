@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\BodReport;
+use App\Support\CsvDownload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -50,7 +51,7 @@ class BodController extends Controller
         $rows = [];
         foreach ($scopes as [$type, $name, $counts, $outcomes]) {
             $add = function (string $group, string $label, int $count, ?int $base, string $baseLabel, string $dateBasis) use (&$rows, $period, $type, $name): void {
-                $rows[] = [...$period, $type, $this->cell($name), $group, $label, $count, $base ? number_format($count / $base * 100, 1, ',', '') : '', $baseLabel, $dateBasis];
+                $rows[] = [...$period, $type, CsvDownload::text($name), $group, $label, $count, $base ? number_format($count / $base * 100, 1, ',', '') : '', $baseLabel, $dateBasis];
             };
             $add('Indikator', 'Lead aktif', $counts['total'], null, '', 'Tanggal lead');
             $add('Indikator', 'Kualifikasi lengkap', $counts['complete'], $counts['total'], 'Lead aktif', 'Tanggal lead');
@@ -66,18 +67,11 @@ class BodController extends Controller
             }
         }
 
-        return response()->streamDownload(function () use ($rows): void {
-            $file = fopen('php://output', 'w');
-            if ($file === false) {
-                return;
-            }
-            // BOM and semicolons: Excel with Indonesian regional settings then opens the file in columns.
-            fwrite($file, "\u{FEFF}");
-            foreach ([['Periode dari', 'Periode sampai', 'Data per', 'Jenis baris', 'Cabang', 'Kelompok', 'Nama', 'Jumlah', 'Persentase', 'Dasar persentase', 'Dasar tanggal'], ...$rows] as $row) {
-                fputcsv($file, $row, ';', '"', '');
-            }
-            fclose($file);
-        }, 'dashboard-bod-'.($filters['from'] ? "{$filters['from']}-sd-{$filters['to']}" : 'seluruh-periode').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return CsvDownload::make(
+            'dashboard-bod-'.($filters['from'] ? "{$filters['from']}-sd-{$filters['to']}" : 'seluruh-periode').'.csv',
+            ['Periode dari', 'Periode sampai', 'Data per', 'Jenis baris', 'Cabang', 'Kelompok', 'Nama', 'Jumlah', 'Persentase', 'Dasar persentase', 'Dasar tanggal'],
+            $rows,
+        );
     }
 
     /** @return array{branch: int|null, period: string, from: string|null, to: string|null} */
@@ -107,11 +101,5 @@ class BodController extends Controller
         };
 
         return ['branch' => $branch, 'period' => $period, 'from' => $from, 'to' => $to];
-    }
-
-    /** Keeps a branch name from being read as a spreadsheet formula. */
-    private function cell(string $value): string
-    {
-        return preg_match('/^[=+\-@\t\r]/', $value) === 1 ? "'{$value}" : $value;
     }
 }

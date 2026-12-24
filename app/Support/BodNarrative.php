@@ -8,6 +8,7 @@ namespace App\Support;
  *
  * @phpstan-type Counts array{total: int, cold: int, warm: int, hot: int, closing: int, unclassified: int, complete: int, scheduled: int}
  * @phpstan-type BranchCounts array{id: int|null, name: string, total: int, cold: int, warm: int, hot: int, closing: int, unclassified: int, complete: int, scheduled: int}
+ * @phpstan-type BranchMoves array{id: int|null, name: string, up: int, advanced: int, marked: int, hot: int, closing: int, down: int}
  * @phpstan-type Outcome array{total: int, factors: list<array{key: string, label: string, count: int}>}
  * @phpstan-type Note array{analisa: string, kesimpulan: string, rekomendasi: string}
  */
@@ -42,17 +43,18 @@ final class BodNarrative
      * @param  Counts  $totals
      * @param  Counts  $selected
      * @param  array{closing: Outcome, loss: Outcome}  $outcomes
+     * @param  array{since: string|null, branches: list<BranchMoves>, totals: array{up: int, advanced: int, marked: int, hot: int, closing: int, down: int}, directions: array<string, array<string, int>>}  $moves
      * @param  int|null  $hotOutsidePeriod  null when the report covers every period
      * @return array{ringkasan: Note|null, cabang: Note|null, hasil: Note|null}
      */
-    public static function build(array $branches, array $totals, array $selected, ?string $branchName, array $outcomes, ?int $hotOutsidePeriod): array
+    public static function build(array $branches, array $totals, array $selected, ?string $branchName, array $outcomes, array $moves, ?int $hotOutsidePeriod): array
     {
         // Notes name real branches only; leads without a source branch stay in the totals.
         $named = array_values(array_filter($branches, fn (array $branch): bool => $branch['id'] !== null && $branch['total'] > 0));
 
         return [
             'ringkasan' => $selected['total'] > 0 ? self::summary($named, $selected, $branchName, $hotOutsidePeriod) : null,
-            'cabang' => $selected['total'] > 0 ? self::branches($named, $totals, $selected, $branchName) : null,
+            'cabang' => $selected['total'] > 0 ? self::withMoves(self::branches($named, $totals, $selected, $branchName), $moves, $branchName) : null,
             'hasil' => $outcomes['closing']['total'] + $outcomes['loss']['total'] > 0 ? self::outcomes($outcomes) : null,
         ];
     }
@@ -148,6 +150,28 @@ final class BodNarrative
         }
 
         return ['analisa' => $analysis, 'kesimpulan' => $conclusion, 'rekomendasi' => $recommendation];
+    }
+
+    /**
+     * Adds the leads that moved up from a marked stage; a first marking is not progress.
+     *
+     * @param  Note  $note
+     * @param  array{since: string|null, branches: list<BranchMoves>, totals: array{up: int, advanced: int, marked: int, hot: int, closing: int, down: int}, directions: array<string, array<string, int>>}  $moves
+     * @return Note
+     */
+    private static function withMoves(array $note, array $moves, ?string $branchName): array
+    {
+        $named = array_values(array_filter($moves['branches'], fn (array $branch): bool => $branch['id'] !== null && ($branchName === null || $branch['name'] === $branchName)));
+        usort($named, fn (array $a, array $b): int => $b['advanced'] <=> $a['advanced']);
+        $advanced = $branchName === null ? $moves['totals']['advanced'] : ($named[0]['advanced'] ?? 0);
+        if ($advanced > 0) {
+            $leads = count($named) > 1 && $named[0]['advanced'] > $named[1]['advanced']
+                ? sprintf(', terbanyak di %s (%s)', $named[0]['name'], self::number($named[0]['advanced']))
+                : '';
+            $note['analisa'] .= sprintf(' %s lead naik antar tahap di luar yang baru ditandai%s.', self::number($advanced), $leads);
+        }
+
+        return $note;
     }
 
     /**

@@ -28,8 +28,19 @@ Dashboard BOD menampilkan ringkasan kinerja lead dan cabang. Halaman ini hanya u
 ## Tiga bagian
 
 - **Ringkasan**: pilih tahap pada cincin atau daftarnya untuk melihat porsinya. Pilih sekali lagi untuk kembali ke tahap terbesar.
-- **Cabang**: pilih judul kolom **Aktif**, **Hot**, atau **Closing** untuk mengurutkan. Bandingkan kepekatan warna di dalam kolom yang sama.
+- **Cabang**: pilih judul kolom **Aktif**, **Hot**, atau **Closing** untuk mengurutkan. Bandingkan kepekatan warna di dalam kolom yang sama. Bagian **Perpindahan tahap** dijelaskan di bawah.
 - **Closing & Loss**: menampilkan lima alasan teratas. Pilih **Lihat semua alasan** untuk daftar lengkap.
+
+## Perpindahan tahap
+
+Bagian ini ada di menu **Cabang** dan mengikuti pilihan cabang serta periode. Angkanya sama dengan laporan perpindahan tahap di Statistik.
+
+- Perhitungan memakai **tanggal lead berpindah**, bukan tanggal lead masuk. Lead lama yang naik tahap pada periode ini ikut terhitung.
+- **Naik tahap** adalah jumlah lead yang pindah ke tahap lebih tinggi, dengan urutan Belum ditandai, Cold, Warm, Hot, lalu Closing. **Turun tahap** adalah kebalikannya.
+- **Baru ditandai** adalah bagian dari Naik tahap: lead yang sebelumnya belum memiliki tahap. Angka ini menunjukkan pencatatan CS, belum tentu kemajuan lead.
+- **Masuk ke Hot** dan **Masuk ke Closing** menghitung lead yang naik ke tahap itu, termasuk yang baru ditandai.
+- **Rincian arah** dibaca dari baris (tahap asal) ke kolom (tahap tujuan). Satu lead bisa pindah lebih dari sekali, sehingga jumlahnya bisa lebih besar daripada Naik tahap.
+- Lead yang baru masuk tidak dihitung sebagai perpindahan.
 
 ## Ekspor CSV
 

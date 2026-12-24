@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Support\BodNarrative;
 use App\Support\LeadCountSql;
 use App\Support\LeadOutcomeFactors;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -13,11 +15,16 @@ use Illuminate\Support\Facades\DB;
  *
  * @phpstan-type Counts array{total: int, cold: int, warm: int, hot: int, closing: int, unclassified: int, complete: int, scheduled: int}
  * @phpstan-type BranchCounts array{id: int|null, name: string, total: int, cold: int, warm: int, hot: int, closing: int, unclassified: int, complete: int, scheduled: int}
+ * @phpstan-type MoveCounts array{up: int, advanced: int, marked: int, hot: int, closing: int, down: int}
+ * @phpstan-type BranchMoves array{id: int|null, name: string, up: int, advanced: int, marked: int, hot: int, closing: int, down: int}
+ * @phpstan-type Directions array<string, array<string, int>>
  * @phpstan-type Outcome array{total: int, factors: list<array{key: string, label: string, count: int}>}
  */
 class BodReport
 {
     private const COUNTS = ['total' => 0, 'cold' => 0, 'warm' => 0, 'hot' => 0, 'closing' => 0, 'unclassified' => 0, 'complete' => 0, 'scheduled' => 0];
+
+    private const MOVES = ['up' => 0, 'advanced' => 0, 'marked' => 0, 'hot' => 0, 'closing' => 0, 'down' => 0];
 
     /** @return array<int, string> branch names by id, limited to what this account may see */
     public function permittedBranches(User $user): array
@@ -31,7 +38,7 @@ class BodReport
     }
 
     /**
-     * @return array{generated_at: string, branches: list<BranchCounts>, totals: Counts, selected: Counts, active_total: int, outcomes: array{closing: Outcome, loss: Outcome}, outcomes_by_branch: array<int, array{closing: Outcome, loss: Outcome}>, narratives: array<string, array{analisa: string, kesimpulan: string, rekomendasi: string}|null>}
+     * @return array{generated_at: string, branches: list<BranchCounts>, totals: Counts, selected: Counts, active_total: int, moves: array{since: string|null, branches: list<BranchMoves>, totals: MoveCounts, directions: Directions}, directions_by_branch: array<int, Directions>, outcomes: array{closing: Outcome, loss: Outcome}, outcomes_by_branch: array<int, array{closing: Outcome, loss: Outcome}>, narratives: array<string, array{analisa: string, kesimpulan: string, rekomendasi: string}|null>}
      */
     public function build(User $user, ?int $branchId, ?string $from, ?string $to): array
     {
@@ -91,6 +98,7 @@ class BodReport
         $outcomesByBranch = array_map(fn (array $counts): array => $this->outcomes([$counts]), $outcomeCounts);
         $outcomes = $this->outcomes($branchId === null ? array_values($outcomeCounts) : [$outcomeCounts[$branchId] ?? []]);
 
+        [$moves, $directionsByBranch] = $this->moves($names, $includesUnassigned, $branchId, $from, $to);
         $selectedName = $branchId === null ? null : ($names[$branchId] ?? null);
 
         return [
@@ -99,9 +107,11 @@ class BodReport
             'totals' => $totals,
             'selected' => $selected,
             'active_total' => $active['total'],
+            'moves' => $moves,
+            'directions_by_branch' => $directionsByBranch,
             'outcomes' => $outcomes,
             'outcomes_by_branch' => $outcomesByBranch,
-            'narratives' => BodNarrative::build($branches, $totals, $selected, $selectedName, $outcomes, $from || $to ? $active['hot'] - $selected['hot'] : null),
+            'narratives' => BodNarrative::build($branches, $totals, $selected, $selectedName, $outcomes, $moves, $from || $to ? $active['hot'] - $selected['hot'] : null),
         ];
     }
 
@@ -119,6 +129,64 @@ class BodReport
             ->when(! $includesUnassigned, fn ($query) => $query->whereIn('l.source_branch_id', array_keys($names)))
             ->selectRaw(LeadCountSql::STAGES)
             ->first());
+    }
+
+    /**
+     * Leads that changed stage group in the period, by the date of the move and whatever their lead date.
+     * Counts are distinct leads, with the definitions of the stage-move report in Statistik. Arrivals are left out.
+     *
+     * @param  array<int, string>  $names
+     * @return array{array{since: string|null, branches: list<BranchMoves>, totals: MoveCounts, directions: Directions}, array<int, Directions>} the second holds directions by branch, key 0 for leads without one
+     */
+    private function moves(array $names, bool $includesUnassigned, ?int $branchId, ?string $from, ?string $to): array
+    {
+        $fromRank = LeadCountSql::stageRank('t.from_stage');
+        $toRank = LeadCountSql::stageRank('t.to_stage');
+        $query = fn (): Builder => DB::table('lead_stage_transitions as t')
+            ->join('leads as l', 'l.id', '=', 't.lead_id')
+            ->whereNull('l.archived_at')
+            ->where('t.is_entry', false)
+            ->whereRaw("{$fromRank} <> {$toRank}")
+            ->when($from, fn (Builder $moved) => $moved->whereDate('t.changed_at', '>=', $from))
+            ->when($to, fn (Builder $moved) => $moved->whereDate('t.changed_at', '<=', $to))
+            ->when(! $includesUnassigned, fn (Builder $moved) => $moved->whereIn('l.source_branch_id', array_keys($names)));
+
+        $up = "{$toRank} > {$fromRank}";
+        $rows = $query()->groupBy('l.source_branch_id')
+            ->selectRaw("l.source_branch_id as branch_id, COUNT(DISTINCT CASE WHEN {$up} THEN t.lead_id END) as up, COUNT(DISTINCT CASE WHEN {$up} AND {$fromRank} > 0 THEN t.lead_id END) as advanced, COUNT(DISTINCT CASE WHEN {$fromRank} = 0 THEN t.lead_id END) as marked, COUNT(DISTINCT CASE WHEN {$up} AND {$toRank} = 3 THEN t.lead_id END) as hot, COUNT(DISTINCT CASE WHEN {$toRank} = 4 THEN t.lead_id END) as closing, COUNT(DISTINCT CASE WHEN {$toRank} < {$fromRank} THEN t.lead_id END) as down")
+            ->get()
+            ->keyBy(fn (object $row): string => (string) $row->branch_id);
+
+        $branches = [];
+        $totals = self::MOVES;
+        foreach ($names + ($rows->has('') ? ['' => 'Tanpa cabang sumber'] : []) as $id => $name) {
+            $counts = array_map('intval', array_intersect_key((array) $rows->get((string) $id), self::MOVES)) + self::MOVES;
+            $counts = ['up' => $counts['up'], 'advanced' => $counts['advanced'], 'marked' => $counts['marked'], 'hot' => $counts['hot'], 'closing' => $counts['closing'], 'down' => $counts['down']];
+            $branches[] = ['id' => $id === '' ? null : $id, 'name' => $name, ...$counts];
+            foreach ($counts as $key => $count) {
+                $totals[$key] += $count;
+            }
+        }
+        usort($branches, fn (array $a, array $b): int => (int) ($a['id'] === null) <=> (int) ($b['id'] === null) ?: $b['up'] <=> $a['up'] ?: strcasecmp($a['name'], $b['name']));
+
+        $directions = [];
+        $byBranch = [];
+        $stage = fn (string $group): string => $group === 'none' ? 'unclassified' : $group;
+        foreach ($query()->selectRaw('l.source_branch_id as branch_id, '.LeadCountSql::stageGroup('t.from_stage').' as from_group, '.LeadCountSql::stageGroup('t.to_stage').' as to_group, COUNT(DISTINCT t.lead_id) as total')->groupByRaw('1, 2, 3')->get() as $row) {
+            [$start, $end, $id] = [$stage((string) $row->from_group), $stage((string) $row->to_group), (int) $row->branch_id];
+            $byBranch[$id][$start][$end] = (int) $row->total;
+            if ($branchId === null || $branchId === $id) {
+                $directions[$start][$end] = ($directions[$start][$end] ?? 0) + (int) $row->total;
+            }
+        }
+        $since = DB::table('lead_stage_transitions')->min('changed_at');
+
+        return [[
+            'since' => $since === null ? null : Carbon::parse((string) $since)->timezone((string) config('app.timezone'))->toDateString(),
+            'branches' => $branches,
+            'totals' => $totals,
+            'directions' => $directions,
+        ], $byBranch];
     }
 
     private function seesAllBranches(User $user): bool

@@ -421,8 +421,8 @@ class DashboardController extends Controller
         [$from, $to] = explode(':', $transition);
         $from === 'entry'
             ? $moves->where('t.is_entry', true)
-            : $moves->where('t.is_entry', false)->whereRaw(self::stageGroupSql('t.from_stage').' = ?', [$from]);
-        $moves->whereRaw(self::stageGroupSql('t.to_stage').' = ?', [$to]);
+            : $moves->where('t.is_entry', false)->whereRaw(LeadCountSql::stageGroup('t.from_stage').' = ?', [$from]);
+        $moves->whereRaw(LeadCountSql::stageGroup('t.to_stage').' = ?', [$to]);
         $this->applyTransitionPeriod($moves, $request, $fromKey, $toKey);
     }
 
@@ -1501,8 +1501,8 @@ class DashboardController extends Controller
         $query = DB::table('lead_stage_transitions as t')
             ->join('leads as l', 'l.id', '=', 't.lead_id')
             ->whereNull('l.archived_at')
-            ->whereRaw('(t.is_entry = ? OR '.self::stageGroupSql('t.from_stage').' <> '.self::stageGroupSql('t.to_stage').')', [true])
-            ->selectRaw("CASE WHEN t.is_entry = ? THEN 'entry' ELSE ".self::stageGroupSql('t.from_stage').' END as from_group, '.self::stageGroupSql('t.to_stage').' as to_group, COUNT(DISTINCT t.lead_id) as total', [true])
+            ->whereRaw('(t.is_entry = ? OR '.LeadCountSql::stageGroup('t.from_stage').' <> '.LeadCountSql::stageGroup('t.to_stage').')', [true])
+            ->selectRaw("CASE WHEN t.is_entry = ? THEN 'entry' ELSE ".LeadCountSql::stageGroup('t.from_stage').' END as from_group, '.LeadCountSql::stageGroup('t.to_stage').' as to_group, COUNT(DISTINCT t.lead_id) as total', [true])
             ->groupByRaw('1, 2');
         $this->applyStatisticsScope($query, $request);
         $this->applyTransitionPeriod($query, $request, 'outcome_date_from', 'outcome_date_to');
@@ -1521,8 +1521,8 @@ class DashboardController extends Controller
      */
     private function transitionSummary(Request $request): array
     {
-        $from = self::stageRankSql('t.from_stage');
-        $to = self::stageRankSql('t.to_stage');
+        $from = LeadCountSql::stageRank('t.from_stage');
+        $to = LeadCountSql::stageRank('t.to_stage');
         $query = DB::table('lead_stage_transitions as t')
             ->join('leads as l', 'l.id', '=', 't.lead_id')
             ->whereNull('l.archived_at')
@@ -1534,17 +1534,6 @@ class DashboardController extends Controller
         return ['up' => (int) ($counts['up'] ?? 0), 'down' => (int) ($counts['down'] ?? 0), 'entry' => (int) ($counts['entry'] ?? 0)];
     }
 
-    /**
-     * Stage group order, from "Belum ditandai" (0) to Closing (4).
-     *
-     * @param  literal-string  $column
-     * @return literal-string
-     */
-    private static function stageRankSql(string $column): string
-    {
-        return "CASE WHEN {$column} = 'clicked' THEN 1 WHEN {$column} IN ('asked', 'price_list') THEN 2 WHEN {$column} IN ('offline', 'online') THEN 3 WHEN {$column} = 'closing_repeat' THEN 4 ELSE 0 END";
-    }
-
     private function applyTransitionPeriod(Builder $query, Request $request, string $fromKey, string $toKey): void
     {
         if ($request->filled($fromKey)) {
@@ -1553,15 +1542,6 @@ class DashboardController extends Controller
         if ($request->filled($toKey)) {
             $query->whereDate('t.changed_at', '<=', $request->string($toKey)->toString());
         }
-    }
-
-    /**
-     * @param  literal-string  $column
-     * @return literal-string
-     */
-    private static function stageGroupSql(string $column): string
-    {
-        return "CASE WHEN {$column} = 'clicked' THEN 'cold' WHEN {$column} IN ('asked', 'price_list') THEN 'warm' WHEN {$column} IN ('offline', 'online') THEN 'hot' WHEN {$column} = 'closing_repeat' THEN 'closing' ELSE 'none' END";
     }
 
     /** @return list<string> */

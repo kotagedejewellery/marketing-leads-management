@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/DashboardController.php": {
-    "mtime": 1798101245.2010603,
-    "seen": 1798101326.5577476,
-    "ast_hash": "525b8efb923dcf21600b7b1db5cdd1f2",
+    "mtime": 1798105702.1756587,
+    "seen": 1798106128.5576236,
+    "ast_hash": "3b4641f3a44c1502d098f8480a66a007",
     "semantic_hash": ""
   },
   "app/Http/Controllers/LeadController.php": {
@@ -1716,9 +1716,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798099630.2570472,
-    "seen": 1798099843.897877,
-    "ast_hash": "9ea4db9ddb5fc17fa0f2468c43345d92",
+    "mtime": 1798105786.1490543,
+    "seen": 1798106128.5585327,
+    "ast_hash": "a08538dc0e0184d876ee7eb926601876",
     "semantic_hash": ""
   },
   "docker-compose.yml": {
@@ -2166,9 +2166,9 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/BodController.php": {
-    "mtime": 1798099510.284983,
-    "seen": 1798099843.897327,
-    "ast_hash": "5f82115f2c1a3b1c51ee02a448a4991c",
+    "mtime": 1798105702.1848793,
+    "seen": 1798106128.5576184,
+    "ast_hash": "d4bf11d895596920edacc91d1e6b074c",
     "semantic_hash": ""
   },
   "app/Http/Middleware/EnsureBodAccess.php": {
@@ -2184,21 +2184,21 @@
     "semantic_hash": ""
   },
   "app/Services/BodReport.php": {
-    "mtime": 1798103160.0307865,
-    "seen": 1798103320.247825,
-    "ast_hash": "25846a4e68afcfdb156e740e194dd111",
+    "mtime": 1798105702.1761715,
+    "seen": 1798106128.557665,
+    "ast_hash": "35771ce8c26d8130059f51dab30db1ac",
     "semantic_hash": ""
   },
   "app/Support/BodNarrative.php": {
-    "mtime": 1798103160.0307865,
-    "seen": 1798103320.2478385,
-    "ast_hash": "6b39a84859cb18806f6220c462593ae4",
+    "mtime": 1798105702.1803484,
+    "seen": 1798106128.5576777,
+    "ast_hash": "fbbcaf26485d620e5c7eae6d6ba9d964",
     "semantic_hash": ""
   },
   "app/Support/LeadCountSql.php": {
-    "mtime": 1798095310.9945743,
-    "seen": 1798096762.770043,
-    "ast_hash": "92e01f8c769013e9e7e3c0fe9288b8f8",
+    "mtime": 1798105702.1761715,
+    "seen": 1798106128.5576892,
+    "ast_hash": "6652e26f4ad225ca64a39d58b73ba4ce",
     "semantic_hash": ""
   },
   "database/postgres/030_bod_role.sql": {
@@ -2262,21 +2262,21 @@
     "semantic_hash": ""
   },
   "resources/js/lib/bod.ts": {
-    "mtime": 1798103160.0307865,
-    "seen": 1798103320.2483637,
-    "ast_hash": "31fcd07acd63032840712a2198affbc8",
+    "mtime": 1798105786.1460552,
+    "seen": 1798106128.5582733,
+    "ast_hash": "4b42127d33658a36d4f9c61830130645",
     "semantic_hash": ""
   },
   "resources/js/pages/Bod/Index.vue": {
-    "mtime": 1798103160.0335622,
-    "seen": 1798103320.2483795,
-    "ast_hash": "98f618e12e9ebffcf44a22d9ac526750",
+    "mtime": 1798105841.4001794,
+    "seen": 1798106128.5583007,
+    "ast_hash": "78ede41bc7e8d851dc0fa084c5876946",
     "semantic_hash": ""
   },
   "tests/Feature/BodDashboardTest.php": {
-    "mtime": 1798103157.2229552,
-    "seen": 1798103320.2484512,
-    "ast_hash": "2390876d95d39d797d032494f41e40cd",
+    "mtime": 1798105701.7400024,
+    "seen": 1798106128.5584438,
+    "ast_hash": "713b457ba60c99b05693d8abc24c8af2",
     "semantic_hash": ""
   },
   "tests/bod-format.test.mjs": {
@@ -2286,9 +2286,9 @@
     "semantic_hash": ""
   },
   "docs/PANDUAN-BOD.md": {
-    "mtime": 1798103160.0335622,
-    "seen": 1798103320.2485113,
-    "ast_hash": "6b574f5153b95e411bedc224a7b2fb01",
+    "mtime": 1798105786.148056,
+    "seen": 1798106128.5585504,
+    "ast_hash": "504872cf443f3de6cc756e55f7380369",
     "semantic_hash": ""
   },
   "resources/fonts/bod/OFL-Inter.txt": {
@@ -2319,6 +2319,12 @@
     "mtime": 1798099510.1623344,
     "seen": 1798099843.8973825,
     "ast_hash": "cda0e5ba6912149f6afe0e0108e20859",
+    "semantic_hash": ""
+  },
+  "resources/js/components/bod/BodMoves.vue": {
+    "mtime": 1798106008.4421308,
+    "seen": 1798106128.5578868,
+    "ast_hash": "44387e5f11ef44e264437a3740ec5709",
     "semantic_hash": ""
   }
 }

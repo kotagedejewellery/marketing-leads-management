@@ -273,6 +273,100 @@ class BodDashboardTest extends TestCase
         $this->assertStringContainsString('dari 10 lead aktif (', $all['analisa']);
     }
 
+    /** Moves in December: Palagan 3 leads up (1 newly marked) and 1 down, Solo 1 up, without branch 1 up. */
+    private function seedMoves(): void
+    {
+        $lead = fn (?int $branch, array $attributes = []): int => DB::table('leads')->insertGetId(['source_branch_id' => $branch, 'current_stage' => 'asked', 'lead_created_on' => '2026-11-20', ...$attributes]);
+        $move = fn (int $lead, ?string $from, ?string $to, string $at = '2026-12-10 09:00:00', bool $entry = false) => DB::table('lead_stage_transitions')->insert(['lead_id' => $lead, 'is_entry' => $entry, 'from_stage' => $from, 'to_stage' => $to, 'changed_at' => $at]);
+
+        $twice = $lead($this->palagan);
+        $move($twice, null, 'clicked', '2026-11-27 09:00:00', true);
+        $move($twice, 'clicked', 'asked');
+        $move($twice, 'price_list', 'online', '2026-12-11 09:00:00');
+        $move($lead($this->palagan), null, 'closing_repeat');
+        $move($lead($this->palagan), 'offline', 'closing_repeat');
+        $move($lead($this->palagan), 'asked', null);
+        $move($lead($this->solo), 'asked', 'closing_repeat', '2026-12-24 23:30:00');
+        $move($lead(null), 'clicked', 'asked');
+        // Not a move between groups, an arrival, outside the period, and an archived lead.
+        $move($lead($this->solo), 'asked', 'price_list');
+        $move($lead($this->solo), null, 'online', '2026-12-10 09:00:00', true);
+        $move($lead($this->solo), 'clicked', 'asked', '2026-11-28 09:00:00');
+        $move($lead($this->solo, ['archived_at' => '2026-12-12 09:00:00']), 'clicked', 'asked');
+    }
+
+    public function test_stage_moves_are_counted_per_branch_by_the_date_of_the_move(): void
+    {
+        $this->seedMoves();
+        $moves = $this->report($this->bod())['moves'];
+
+        $this->assertSame([
+            ['id' => $this->palagan, 'name' => 'Palagan', 'up' => 3, 'advanced' => 2, 'marked' => 1, 'hot' => 1, 'closing' => 2, 'down' => 1],
+            ['id' => $this->solo, 'name' => 'Solo', 'up' => 1, 'advanced' => 1, 'marked' => 0, 'hot' => 0, 'closing' => 1, 'down' => 0],
+            ['id' => null, 'name' => 'Tanpa cabang sumber', 'up' => 1, 'advanced' => 1, 'marked' => 0, 'hot' => 0, 'closing' => 0, 'down' => 0],
+        ], $moves['branches']);
+        $this->assertSame(['up' => 5, 'advanced' => 4, 'marked' => 1, 'hot' => 1, 'closing' => 3, 'down' => 1], $moves['totals']);
+        $this->assertEquals(['unclassified' => ['closing' => 1], 'cold' => ['warm' => 2], 'warm' => ['hot' => 1, 'closing' => 1, 'unclassified' => 1], 'hot' => ['closing' => 1]], $moves['directions']);
+        $this->assertSame('2026-11-27', $moves['since']);
+
+        $solo = $this->report($this->bod(), "?branch={$this->solo}")['moves'];
+        $this->assertSame(5, $solo['totals']['up']);
+        $this->assertSame(['warm' => ['closing' => 1]], $solo['directions']);
+        $this->assertSame(2, $this->report($this->bod(), '?period=all')['moves']['branches'][1]['up']);
+    }
+
+    public function test_restricted_account_only_receives_moves_of_its_branches(): void
+    {
+        $this->seedMoves();
+        $moves = $this->report($this->bod(false, [$this->solo]))['moves'];
+        $this->assertSame(['Solo'], array_column($moves['branches'], 'name'));
+        $this->assertSame(1, $moves['totals']['up']);
+        $this->assertSame(['warm' => ['closing' => 1]], $moves['directions']);
+
+        $none = $this->report($this->bod(false))['moves'];
+        $this->assertSame([[], 0, []], [$none['branches'], $none['totals']['up'], $none['directions']]);
+    }
+
+    public function test_stage_moves_match_statistik(): void
+    {
+        $this->seedMoves();
+        $admin = User::factory()->create();
+        $admin->forceFill(['role' => 'admin'])->save();
+
+        foreach (['', "&branch={$this->palagan}", "&branch={$this->solo}"] as $branch) {
+            $report = $this->report($admin, "?period=custom&from=2026-12-01&to=2026-12-24{$branch}")['moves'];
+            $statistics = $this->actingAs($admin)->get("/statistics?outcome_date_from=2026-12-01&outcome_date_to=2026-12-24{$branch}");
+            $row = $branch === '' ? $report['totals'] : collect($report['branches'])->firstWhere('id', (int) substr($branch, 8));
+            $this->assertSame($statistics->inertiaProps('transitionSummary.up'), $row['up'], $branch);
+            $this->assertSame($statistics->inertiaProps('transitionSummary.down'), $row['down'], $branch);
+            foreach ($statistics->inertiaProps('transitions') as $direction) {
+                if ($direction['from'] !== 'entry') {
+                    $key = fn (string $stage): string => $stage === 'none' ? 'unclassified' : $stage;
+                    $this->assertSame($direction['count'], $report['directions'][$key($direction['from'])][$key($direction['to'])]);
+                }
+            }
+        }
+    }
+
+    public function test_moves_reach_the_branch_note_and_the_csv(): void
+    {
+        $this->seedLeads();
+        $this->assertStringNotContainsString('naik antar tahap', $this->report($this->bod())['narratives']['cabang']['analisa']);
+
+        $this->seedMoves();
+        // Palagan 2 and Solo 1 without the newly marked lead; the one without a branch is in the total.
+        $this->assertStringEndsWith('4 lead naik antar tahap di luar yang baru ditandai, terbanyak di Palagan (2).', $this->report($this->bod())['narratives']['cabang']['analisa']);
+        $this->assertStringEndsWith('1 lead naik antar tahap di luar yang baru ditandai.', $this->report($this->bod(), "?branch={$this->solo}")['narratives']['cabang']['analisa']);
+
+        $csv = mb_convert_encoding(substr($this->actingAs($this->bod())->get('/bod/export')->streamedContent(), 2), 'UTF-8', 'UTF-16LE');
+        $rows = collect(explode("\r\n", trim($csv)))->map(fn (string $line): array => str_getcsv($line, "\t", '"', ''));
+        $value = fn (string $branch, string $group, string $label): array => array_slice($rows->first(fn (array $row): bool => [$row[4], $row[5], $row[6]] === [$branch, $group, $label]), 7);
+        $this->assertSame(['3', '', '', 'Tanggal perpindahan'], $value('Palagan', 'Perpindahan tahap', 'Naik tahap'));
+        $this->assertSame(['1', '20,0', 'Naik tahap', 'Tanggal perpindahan'], $value('Semua cabang', 'Perpindahan tahap', 'Baru ditandai'));
+        $this->assertSame('2', $value('Semua cabang', 'Arah perpindahan', 'Cold ke Warm')[0]);
+        $this->assertSame('0', $value('Solo', 'Arah perpindahan', 'Cold ke Warm')[0]);
+    }
+
     public function test_responses_hold_no_lead_details(): void
     {
         $this->seedLeads();
@@ -304,8 +398,8 @@ class BodDashboardTest extends TestCase
         $lines = explode("\r\n", trim(mb_convert_encoding(substr($response->streamedContent(), 2), 'UTF-8', 'UTF-16LE')));
         $rows = array_map(fn (string $line): array => str_getcsv($line, "\t", '"', ''), array_slice($lines, 1));
 
-        // 3 indicators, 5 stages, 2 results and 30 factors for 3 branch rows and the total.
-        $this->assertCount(40 * 4, $rows);
+        // 3 indicators, 5 stages, 5 move counts, 20 move directions, 2 results and 30 factors for 3 branch rows and the total.
+        $this->assertCount(65 * 4, $rows);
         $active = array_filter($rows, fn (array $row): bool => $row[6] === 'Lead aktif');
         $branchRows = array_filter($active, fn (array $row): bool => $row[3] === 'Cabang');
         $totalRows = array_values(array_filter($active, fn (array $row): bool => $row[3] === 'Total'));

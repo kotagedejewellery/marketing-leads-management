@@ -848,6 +848,66 @@
     color: var(--gold-light);
 }
 
+.bod-moves-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 36px;
+    margin-top: 16px;
+}
+.bod-moves h3 {
+    font-size: 17px;
+    font-weight: 650;
+}
+/* Keeps the visually hidden labels inside the scrolling area. */
+.bod-moves .bod-scroll {
+    position: relative;
+    margin-top: 4px;
+}
+.bod-moves .bod-table {
+    min-width: 540px;
+}
+.bod-moves .bod-table thead th {
+    height: 52px;
+    line-height: 1.2;
+    white-space: normal;
+}
+.bod-moves .bod-table :is(thead, tbody, tfoot) th:first-child {
+    width: 24%;
+}
+.bod-moves-since {
+    margin-top: 8px;
+    color: var(--gold-ink);
+    font-size: 15px;
+}
+.bod-moves-none {
+    margin-top: 16px;
+    color: var(--soft);
+}
+.bod-move {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+}
+.bod-move > b {
+    font-weight: 600;
+}
+.bod-moves .bod-move svg.lucide {
+    width: 15px;
+    height: 15px;
+}
+.bod-move.is-up svg.lucide {
+    color: var(--green);
+}
+.bod-move.is-down svg.lucide {
+    color: var(--red);
+}
+.bod-heat.is-none,
+.bod-heat.is-none b {
+    color: var(--soft);
+    font-weight: 400;
+}
+
 .bod-factors {
     --tone: var(--green);
 }
@@ -1146,6 +1206,9 @@
     }
 }
 @media (max-width: 1199px) {
+    .bod-moves-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
     .bod-top {
         grid-template-columns: 1fr auto;
         gap: 0 16px;

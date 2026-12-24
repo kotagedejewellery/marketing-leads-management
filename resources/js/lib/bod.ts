@@ -14,6 +14,24 @@ export type Note = {
     kesimpulan: string;
     rekomendasi: string;
 };
+export type MoveCounts = {
+    up: number;
+    /** Leads that moved up from a marked stage. */
+    advanced: number;
+    /** Leads marked for the first time; part of `up`. */
+    marked: number;
+    hot: number;
+    closing: number;
+    down: number;
+};
+export type Moves = {
+    /** First day with recorded moves. */
+    since: string | null;
+    branches: (MoveCounts & { id: number | null; name: string })[];
+    totals: MoveCounts;
+    /** Leads per start and end stage, for the selected branches. */
+    directions: Partial<Record<StageKey, Partial<Record<StageKey, number>>>>;
+};
 export type Report = {
     generated_at: string;
     branches: BranchCounts[];
@@ -21,6 +39,7 @@ export type Report = {
     selected: Counts;
     /** Active leads of the selected branches, whatever their lead date. */
     active_total: number;
+    moves: Moves;
     outcomes: { closing: Outcome; loss: Outcome };
     narratives: Record<'ringkasan' | 'cabang' | 'hasil', Note | null>;
 };
@@ -50,6 +69,9 @@ export const STAGES: {
         dark: '#A9AEA6',
     },
 ];
+
+/** From unmarked to Closing, so a move to the right is a move up. */
+export const MOVE_STAGES = [STAGES[4], ...STAGES.slice(0, 4)];
 
 export const PERIODS: { key: Period; label: string }[] = [
     { key: 'today', label: 'Hari ini' },

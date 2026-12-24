@@ -17,6 +17,7 @@ import BodBranchMix from '@/components/bod/BodBranchMix.vue';
 import BodBranchTable from '@/components/bod/BodBranchTable.vue';
 import BodBrilliant from '@/components/bod/BodBrilliant.vue';
 import BodFactors from '@/components/bod/BodFactors.vue';
+import BodMoves from '@/components/bod/BodMoves.vue';
 import BodNotes from '@/components/bod/BodNotes.vue';
 import BodPeriodPicker from '@/components/bod/BodPeriodPicker.vue';
 import BodRing from '@/components/bod/BodRing.vue';
@@ -507,16 +508,25 @@ const dataTime = computed(() =>
                     />
                     <BodNotes v-if="note" :note="note" stacked />
                 </div>
-                <template v-else-if="tab === 'cabang' && report.totals.total">
+                <template v-if="tab === 'cabang'">
                     <BodBranchTable
+                        v-if="report.totals.total"
                         :branches="report.branches"
                         :totals="report.totals"
                         :selected-id="filters.branch"
                         @select="toggleBranch"
                     />
+                    <BodMoves
+                        v-if="branchOptions.length"
+                        :moves="report.moves"
+                        :from="filters.from"
+                        :selected-id="filters.branch"
+                        :scope="branchName ?? 'semua cabang'"
+                        @select="toggleBranch"
+                    />
                     <BodNotes v-if="note" :note="note" />
                 </template>
-                <template v-else-if="tab === 'hasil' && !isEmpty">
+                <template v-if="tab === 'hasil' && !isEmpty">
                     <div class="bod-pair">
                         <BodFactors
                             kind="closing"

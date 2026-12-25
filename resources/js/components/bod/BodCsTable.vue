@@ -36,21 +36,27 @@ const HEADINGS: { key: SortKey; label: string }[] = [
     ...COLUMNS,
 ];
 
+const GROUPS: CsRow['kind'][] = ['pair', 'unlinked'];
+const isGroup = (row: CsRow) => GROUPS.includes(row.kind);
+
 const sortKey = ref<SortKey>('total');
 const sorted = computed(() =>
     [...props.report.rows].sort((a, b) =>
-        // Leads without a linked CS always close the list.
-        a.id === null || b.id === null
-            ? Number(a.id === null) - Number(b.id === null)
+        // Rows that do not stand for one CS always close the list.
+        isGroup(a) || isGroup(b)
+            ? GROUPS.indexOf(a.kind) - GROUPS.indexOf(b.kind)
             : (b[sortKey.value] ?? 0) - (a[sortKey.value] ?? 0),
     ),
 );
-const rowKey = (row: CsRow) => row.id ?? 'unlinked';
-const nameOf = (row: CsRow) => row.name ?? 'Belum terhubung ke CS';
+const nameOf = (row: CsRow) =>
+    row.name ??
+    (row.kind === 'pair' ? 'Ditangani dua CS' : 'Belum terhubung ke CS');
+const placeOf = (row: CsRow) =>
+    row.kind === 'name' ? `${row.branch} · tanpa akun` : row.branch;
 const isSmall = (row: CsRow) => row.total > 0 && row.total < SMALL;
 const hasSmall = computed(() => props.report.rows.some(isSmall));
 
-// Leads without a linked CS can outnumber every CS, so they do not set the shading.
+// Rows that hold leads of several people can outnumber every CS, so they do not set the shading.
 const highest = computed(
     () =>
         Object.fromEntries(
@@ -59,7 +65,7 @@ const highest = computed(
                 Math.max(
                     0,
                     ...props.report.rows.map((row) =>
-                        row.id === null ? 0 : row[key],
+                        isGroup(row) ? 0 : row[key],
                     ),
                 ),
             ]),
@@ -69,7 +75,7 @@ const highest = computed(
 const CAUSES_SHOWN = 10;
 const allCauses = ref(false);
 const causes = computed(() =>
-    props.report.unlinked
+    (chosen.value?.kind === 'pair' ? props.report.pairs : props.report.unlinked)
         .flatMap(({ branch, causes: list }) =>
             list.map((cause) => ({ ...cause, branch })),
         )
@@ -79,18 +85,19 @@ const visibleCauses = computed(() =>
     allCauses.value ? causes.value : causes.value.slice(0, CAUSES_SHOWN),
 );
 
-const chosenKey = ref<string | number | null>(null);
+const chosenKey = ref<string | null>(null);
 const chosen = computed(() =>
-    props.report.rows.find((row) => rowKey(row) === chosenKey.value),
+    props.report.rows.find((row) => row.key === chosenKey.value),
 );
 const detail = ref<HTMLElement>();
 const choose = async (row: CsRow) => {
-    if (chosenKey.value === rowKey(row)) {
+    if (chosenKey.value === row.key) {
         chosenKey.value = null;
 
         return;
     }
-    chosenKey.value = rowKey(row);
+    chosenKey.value = row.key;
+    allCauses.value = false;
     await nextTick();
     // The list can be long, so the detail below it is brought into view.
     detail.value?.focus({ preventScroll: true });
@@ -171,20 +178,20 @@ const OUTCOMES = [
                 <tbody>
                     <tr
                         v-for="row in sorted"
-                        :key="rowKey(row)"
+                        :key="row.key"
                         class="is-pickable"
-                        :class="{ 'is-selected': rowKey(row) === chosenKey }"
+                        :class="{ 'is-selected': row.key === chosenKey }"
                         @click="choose(row)"
                     >
                         <th scope="row">
                             <button
-                                :id="`bod-cs-${rowKey(row)}`"
+                                :id="`bod-cs-${row.key}`"
                                 type="button"
-                                :aria-pressed="rowKey(row) === chosenKey"
+                                :aria-pressed="row.key === chosenKey"
                             >
                                 {{ nameOf(row)
                                 }}<span class="bod-cs-branch">{{
-                                    row.branch
+                                    placeOf(row)
                                 }}</span>
                             </button>
                         </th>
@@ -194,12 +201,12 @@ const OUTCOMES = [
                                 class="bod-heat"
                                 :class="{
                                     'is-strong':
-                                        row.id !== null &&
+                                        !isGroup(row) &&
                                         row[stage.key] > 0 &&
                                         row[stage.key] === highest[stage.key],
                                 }"
                                 :style="
-                                    row.id === null
+                                    isGroup(row)
                                         ? undefined
                                         : heat(
                                               stage.light,
@@ -304,25 +311,40 @@ const OUTCOMES = [
             <header>
                 <h3 id="bod-cs-detail-title">
                     {{ nameOf(chosen) }}
-                    <small>{{ chosen.branch }}</small>
+                    <small>{{ placeOf(chosen) }}</small>
                 </h3>
                 <button type="button" @click="close">
                     <X aria-hidden="true" />Tutup
                 </button>
             </header>
-            <div v-if="chosen.id === null && causes.length" class="bod-causes">
+            <div v-if="isGroup(chosen) && causes.length" class="bod-causes">
                 <div
                     class="bod-scroll"
                     tabindex="0"
                     role="region"
-                    aria-label="Penyebab lead belum terhubung ke CS"
+                    :aria-label="
+                        chosen.kind === 'pair'
+                            ? 'Lead dan closing per pasangan CS'
+                            : 'Penyebab lead belum terhubung ke CS'
+                    "
                 >
                     <table class="bod-bars">
                         <thead>
                             <tr>
-                                <th scope="col">Nama di spreadsheet</th>
+                                <th scope="col">
+                                    {{
+                                        chosen.kind === 'pair'
+                                            ? 'Pasangan CS'
+                                            : 'Nama di spreadsheet'
+                                    }}
+                                </th>
                                 <th scope="col">Cabang</th>
-                                <th scope="col">Penyebab</th>
+                                <th
+                                    v-if="chosen.kind === 'unlinked'"
+                                    scope="col"
+                                >
+                                    Penyebab
+                                </th>
                                 <th scope="col">Lead</th>
                                 <th scope="col">Closing</th>
                             </tr>
@@ -334,7 +356,9 @@ const OUTCOMES = [
                             >
                                 <th scope="row">{{ cause.name ?? '—' }}</th>
                                 <td>{{ cause.branch }}</td>
-                                <td>{{ cause.label }}</td>
+                                <td v-if="chosen.kind === 'unlinked'">
+                                    {{ cause.label }}
+                                </td>
                                 <td class="is-strong">
                                     {{ formatNumber(cause.total) }}
                                 </td>
@@ -355,7 +379,12 @@ const OUTCOMES = [
                             : `Lihat semua (${formatNumber(causes.length)})`
                     }}
                 </button>
-                <p>
+                <p v-if="chosen.kind === 'pair'">
+                    Kolom Nama CS di spreadsheet berisi dua nama CS. Setiap lead
+                    dihitung sekali di baris ini dan tidak ditambahkan ke angka
+                    masing-masing CS.
+                </p>
+                <p v-else>
                     Admin menghubungkan nama atau akun di menu Akun. Nama CS
                     yang kosong diisi di spreadsheet, atau lewat Isi Nama CS
                     sumber di menu Leads.

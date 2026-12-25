@@ -62,6 +62,15 @@ class LeadManagementTest extends TestCase
             $table->unsignedBigInteger('branch_id');
             $table->primary(['user_id', 'branch_id']);
         });
+        Schema::create('cs_names_without_account', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('branch_id');
+            $table->string('name');
+            $table->string('name_key');
+            $table->unsignedBigInteger('created_by')->nullable();
+            $table->timestamp('created_at')->nullable();
+            $table->unique(['branch_id', 'name_key']);
+        });
         Schema::create('cs_source_name_aliases', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('branch_id');
@@ -2100,6 +2109,45 @@ class LeadManagementTest extends TestCase
             ->where('unmatched_source_names.0.name', 'Nanda')
             ->where('unmatched_source_names.0.count', 1)
             ->where('unmatched_source_names.0.branch_name', 'Palagan'));
+    }
+
+    public function test_admin_records_a_cs_name_without_account_and_can_undo_it(): void
+    {
+        $admin = $this->user('admin');
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Surabaya']);
+        $this->user('cs', ['branch_id' => $branch, 'name' => 'Liya']);
+        foreach (['nobita', 'NOBITA', 'Liya, Nobita', 'h'] as $name) {
+            \DB::table('leads')->insert(['source_branch_id' => $branch, 'imported_cs_name' => $name, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $unmatched = fn (): array => collect($this->actingAs($admin)->get('/accounts')->assertOk()->inertiaProps('unmatched_source_names'))->mapWithKeys(fn (array $item): array => [$item['name'] => $item['count']])->all();
+        $this->assertSame(['nobita' => 2, 'Liya, Nobita' => 1, 'h' => 1], $unmatched());
+
+        $data = ['branch_id' => $branch, 'name' => ' nobita '];
+        $this->post('/accounts/names-without-account', $data)->assertSessionHasNoErrors();
+        $this->post('/accounts/names-without-account', $data)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('cs_names_without_account', 1);
+        $this->assertDatabaseHas('cs_names_without_account', ['branch_id' => $branch, 'name' => 'Nobita', 'name_key' => 'nobita', 'created_by' => $admin->id]);
+        // The pair needs no follow-up either, because both of its names are known now.
+        $this->assertSame(['h' => 1], $unmatched());
+        $this->assertSame('Nobita', $this->get('/accounts')->inertiaProps('names_without_account.0.name'));
+
+        // A name that already belongs to an active account cannot be recorded.
+        $this->post('/accounts/names-without-account', ['branch_id' => $branch, 'name' => 'liya'])->assertSessionHasErrors('name');
+        $this->actingAs($this->user('cs', ['branch_id' => $branch, 'name' => 'Alif']))->post('/accounts/names-without-account', $data)->assertForbidden();
+
+        $id = (int) \DB::table('cs_names_without_account')->value('id');
+        $this->actingAs($admin)->delete("/accounts/names-without-account/{$id}")->assertSessionHasNoErrors();
+        $this->assertSame(['nobita' => 2, 'Liya, Nobita' => 1, 'h' => 1], $unmatched());
+        $this->assertDatabaseCount('leads', 4);
+    }
+
+    public function test_an_alias_keeps_its_comma_instead_of_claiming_both_names(): void
+    {
+        $admin = $this->user('admin');
+        $branch = \DB::table('branches')->insertGetId(['name' => 'Surabaya']);
+        $cs = $this->user('cs', ['branch_id' => $branch, 'name' => 'Yulinda']);
+        $this->actingAs($admin)->patch("/accounts/{$cs->id}", ['name' => 'Yulinda', 'email' => $cs->email, 'password' => '', 'role' => 'cs', 'branch_id' => $branch, 'source_name_aliases' => "linda, Nobita\nlinda", 'active' => true])->assertSessionHasNoErrors();
+        $this->assertSame(['linda', 'linda, nobita'], \DB::table('cs_source_name_aliases')->orderBy('source_name_key')->pluck('source_name_key')->all());
     }
 
     public function test_reconciliation_rejects_a_stale_preview_without_overwriting_changes(): void

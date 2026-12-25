@@ -113,6 +113,15 @@ class DashboardTest extends TestCase
             $table->unsignedBigInteger('branch_id');
             $table->primary(['user_id', 'branch_id']);
         });
+        Schema::create('cs_names_without_account', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('branch_id');
+            $table->string('name');
+            $table->string('name_key');
+            $table->unsignedBigInteger('created_by')->nullable();
+            $table->timestamp('created_at')->nullable();
+            $table->unique(['branch_id', 'name_key']);
+        });
         Schema::create('cs_source_name_aliases', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('branch_id');

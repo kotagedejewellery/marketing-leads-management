@@ -1003,7 +1003,9 @@ tfoot .bod-cs-overdue {
 .bod-causes .bod-bars {
     min-width: 720px;
 }
-.bod-causes .bod-bars :is(th, td):nth-child(-n + 3) {
+.bod-causes
+    .bod-bars
+    :is(th, td):is(:nth-child(-n + 2), :nth-child(3):nth-last-child(3)) {
     text-align: left;
 }
 .bod-causes .bod-bars tbody :is(th, td) {

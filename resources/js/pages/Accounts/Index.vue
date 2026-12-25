@@ -47,10 +47,12 @@ type UnmatchedSourceName = {
     count: number;
     ambiguous: boolean;
 };
+type NameWithoutAccount = { id: number; name: string; branch_name: string };
 const props = defineProps<{
     accounts: Account[];
     branches: { id: number; name: string }[];
     unmatched_source_names: UnmatchedSourceName[];
+    names_without_account: NameWithoutAccount[];
 }>();
 const form = useForm({
     name: '',
@@ -183,6 +185,17 @@ const createFromSourceName = (item: UnmatchedSourceName) => {
     prefillNote.value = `Akun CS baru untuk “${item.name}” di ${item.branch_name}. Lengkapi email dan kata sandi, lalu pilih Tambah akun.`;
     focusField('account-email');
 };
+const recordWithoutAccount = (item: UnmatchedSourceName) =>
+    router.post(
+        '/accounts/names-without-account',
+        { branch_id: item.branch_id, name: item.name },
+        { preserveScroll: true, preserveState: true },
+    );
+const undoWithoutAccount = (item: NameWithoutAccount) =>
+    router.delete(`/accounts/names-without-account/${item.id}`, {
+        preserveScroll: true,
+        preserveState: true,
+    });
 const accountScope = (account: Account) => {
     if (account.role !== 'bod') return account.branch_name;
     if (account.bod_all_branches) return 'Semua cabang';
@@ -241,7 +254,7 @@ const reconcileSourceLeads = () => {
             Satu cabang dapat memiliki beberapa akun CS aktif.
         </p>
         <Collapsible
-            v-if="unmatched_source_names.length"
+            v-if="unmatched_source_names.length || names_without_account.length"
             v-model:open="reviewOpen"
             as="section"
             class="kgj-surface mt-6 overflow-hidden"
@@ -283,9 +296,11 @@ const reconcileSourceLeads = () => {
             <CollapsibleContent>
                 <div class="border-t border-kgj-line p-4 sm:p-5">
                     <p class="text-sm text-kgj-muted">
-                        Jadikan nama sebagai alias akun CS yang sesuai, atau
-                        buat akun baru. Penugasan yang sudah ada tetap
-                        dipertahankan sampai admin merekonsiliasinya.
+                        Jadikan nama sebagai alias akun CS yang sesuai, buat
+                        akun baru, atau catat sebagai CS tanpa akun bila
+                        orangnya sudah keluar atau pindah cabang. Penugasan yang
+                        sudah ada tetap dipertahankan sampai admin
+                        merekonsiliasinya.
                     </p>
                     <div
                         class="mt-4 grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3"
@@ -402,6 +417,14 @@ const reconcileSourceLeads = () => {
                                             </template>
                                             <DropdownMenuSeparator />
                                             <DropdownMenuItem
+                                                v-if="!item.ambiguous"
+                                                @select="
+                                                    recordWithoutAccount(item)
+                                                "
+                                                >Catat sebagai CS tanpa
+                                                akun</DropdownMenuItem
+                                            >
+                                            <DropdownMenuItem
                                                 @select="
                                                     createFromSourceName(item)
                                                 "
@@ -414,6 +437,48 @@ const reconcileSourceLeads = () => {
                             </ul>
                         </section>
                     </div>
+                    <section
+                        v-if="names_without_account.length"
+                        class="mt-6 border-t border-kgj-line pt-4"
+                        aria-labelledby="names-without-account-heading"
+                    >
+                        <h3
+                            id="names-without-account-heading"
+                            class="font-semibold"
+                        >
+                            CS tanpa akun
+                        </h3>
+                        <p class="mt-1 text-sm text-kgj-muted">
+                            Nama ini tampil di barisnya sendiri pada Dashboard
+                            BOD. Tidak ada akun login yang dibuat.
+                        </p>
+                        <ul
+                            class="mt-2 grid gap-x-8 md:grid-cols-2 xl:grid-cols-3"
+                        >
+                            <li
+                                v-for="item in names_without_account"
+                                :key="item.id"
+                                class="flex min-h-11 items-center gap-3 border-b border-kgj-line text-sm"
+                            >
+                                <span class="min-w-0 flex-1 truncate"
+                                    ><strong class="font-medium">{{
+                                        item.name
+                                    }}</strong>
+                                    <span class="text-kgj-muted">
+                                        · {{ item.branch_name }}</span
+                                    ></span
+                                >
+                                <button
+                                    type="button"
+                                    class="min-h-11 shrink-0 cursor-pointer rounded-lg px-2 font-medium text-kgj-muted transition hover:text-kgj-ink focus-visible:outline-2 focus-visible:outline-kgj-gold"
+                                    :aria-label="`Batalkan catatan ${item.name} di ${item.branch_name}`"
+                                    @click="undoWithoutAccount(item)"
+                                >
+                                    Batalkan
+                                </button>
+                            </li>
+                        </ul>
+                    </section>
                 </div>
             </CollapsibleContent>
         </Collapsible>

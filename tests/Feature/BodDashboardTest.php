@@ -66,6 +66,15 @@ class BodDashboardTest extends TestCase
             $table->string('action');
             $table->timestamp('created_at')->nullable();
         });
+        Schema::create('cs_names_without_account', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('branch_id');
+            $table->string('name');
+            $table->string('name_key');
+            $table->unsignedBigInteger('created_by')->nullable();
+            $table->timestamp('created_at')->nullable();
+            $table->unique(['branch_id', 'name_key']);
+        });
         Schema::create('cs_source_name_aliases', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('branch_id');
@@ -468,9 +477,49 @@ class BodDashboardTest extends TestCase
         $this->assertSame(collect($cs['rows'])->last()['total'], collect($cs['unlinked'])->flatMap(fn (array $row): array => $row['causes'])->sum('total'));
     }
 
+    /** Adds recorded names, two-name leads and one lead whose second name stays unknown. */
+    private function seedSharedLeads(): void
+    {
+        DB::table('cs_names_without_account')->insert([
+            ['branch_id' => $this->palagan, 'name' => 'Ira', 'name_key' => 'ira'],
+            ['branch_id' => $this->solo, 'name' => 'Putri', 'name_key' => 'putri'],
+            ['branch_id' => $this->solo, 'name' => 'Dewi', 'name_key' => 'dewi'],
+        ]);
+        foreach ([[$this->palagan, 'ira'], [$this->palagan, 'nanda ira'], [$this->palagan, 'Ira & NANDA'], [$this->palagan, 'Putri KGJ, Nanda'], [$this->solo, 'rina / nanda'], [$this->solo, 'Rina Joko'], [$this->solo, 'rina crm']] as [$branch, $name]) {
+            $this->lead($branch, 'closing_repeat', ['imported_cs_name' => $name]);
+        }
+    }
+
+    public function test_recorded_names_and_pairs_get_their_own_rows(): void
+    {
+        $accounts = $this->seedCs();
+        $this->seedSharedLeads();
+        $cs = $this->report($this->bod())['cs'];
+        $rows = collect($cs['rows']);
+
+        // The inactive account "Dewi" and "Putri" of Solo are recorded, so they leave the unlinked row.
+        $this->assertEqualsCanonicalizing([['Ira', 'Palagan', 1, null], ['Putri', 'Solo', 1, null], ['Dewi', 'Solo', 1, null]], $rows->where('kind', 'name')->map(fn (array $row): array => [$row['name'], $row['branch'], $row['total'], $row['worked']])->values()->all());
+        $this->assertSame(['pair', 'unlinked'], $rows->slice(-2)->pluck('kind')->all());
+        $this->assertSame([4, 4, '2 cabang'], [$rows->firstWhere('kind', 'pair')['total'], $rows->firstWhere('kind', 'pair')['closing'], $rows->firstWhere('kind', 'pair')['branch']]);
+        $pairs = collect($cs['pairs'])->flatMap(fn (array $group): array => array_map(fn (array $pair): array => [$group['branch'], $pair['name'], $pair['total'], $pair['closing']], $group['causes']))->all();
+        // Order and spelling do not matter, and an alias shows the account it belongs to.
+        $this->assertSame([['Palagan', 'Ira dan Nanda', 2, 2], ['Palagan', 'Nanda dan Putri', 1, 1], ['Solo', 'Nanda dan Rina', 1, 1]], $pairs);
+        // One unknown name or a remark is not a second CS.
+        $this->assertEqualsCanonicalizing(['Tidak Dikenal', 'Rina Joko', 'rina crm'], collect($cs['unlinked'])->flatMap(fn (array $group): array => array_column($group['causes'], 'name'))->all());
+        // Accounts keep only their own leads.
+        $this->assertSame([4, 1], [$rows->firstWhere('id', $accounts['putri'])['total'], $rows->firstWhere('id', $accounts['rina'])['total']]);
+        $this->assertCount($rows->count(), $rows->pluck('key')->unique());
+
+        $csv = collect($this->csv($this->actingAs($this->bod())->get('/bod/export?view=cs')->assertOk()->streamedContent()));
+        $this->assertSame(['CS' => 3, 'CS tanpa akun' => 3, 'Ditangani dua CS' => 2, 'Belum terhubung' => 2, 'Total' => 1], $csv->countBy('Jenis baris')->all());
+        $this->assertSame('Ira dan Nanda (2); Nanda dan Putri (1)', $csv->firstWhere('Jenis baris', 'Ditangani dua CS')['Pasangan CS']);
+        $this->assertSame((int) $csv->last()['Lead'], $csv->slice(0, -1)->sum('Lead'));
+    }
+
     public function test_cs_totals_equal_the_branch_totals_and_statistik(): void
     {
         $accounts = $this->seedCs();
+        $this->seedSharedLeads();
         $this->lead(null, 'asked');
         $admin = User::factory()->create();
         $admin->forceFill(['role' => 'admin'])->save();

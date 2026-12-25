@@ -54,18 +54,20 @@ Menu ini membantu melihat CS mana yang perlu dibantu. Urutan awalnya menurut jum
 | **Terjadwal**          | Lead yang memiliki jadwal follow-up; **terlewat** di bawahnya berarti jadwalnya sudah lewat | Tanggal lead masuk |
 | **Lead dikerjakan**    | Lead yang diperbarui akun CS itu, termasuk lead milik CS lain dan yang diarsipkan           | Tanggal pembaruan  |
 
-- Kolom **Cold** sampai **Belum ditandai** memakai warna seperti tabel Cabang. Warna lebih pekat berarti jumlah lebih banyak dibanding CS lain, bukan kinerja lebih baik. Baris **Belum terhubung ke CS** tidak diberi warna.
+- Kolom **Cold** sampai **Belum ditandai** memakai warna seperti tabel Cabang. Warna lebih pekat berarti jumlah lebih banyak dibanding CS lain, bukan kinerja lebih baik. Baris **Ditangani dua CS** dan **Belum terhubung ke CS** tidak diberi warna.
 - Follow-up lewat WhatsApp atau telepon hanya terlihat jika CS mencatatnya di Lead Control.
 - Tanda **\*** berarti CS itu memiliki kurang dari 20 lead, sehingga persentasenya mudah berubah.
+- Baris bertanda **tanpa akun** adalah nama CS yang dicatat admin karena orangnya sudah keluar atau pindah cabang.
+- Baris **Ditangani dua CS** berisi lead yang Nama CS-nya memuat dua nama. Setiap lead dihitung sekali dan tidak ditambahkan ke angka masing-masing CS. Pilih baris itu untuk melihat lead dan closing per pasangan.
 - Baris **Belum terhubung ke CS** berisi lead yang belum bisa dihitung ke satu akun CS aktif. Pilih baris itu untuk melihat cabang, penyebab, dan nama yang tertulis di spreadsheet. Admin memperbaikinya di menu **Akun**; Nama CS yang kosong diisi di spreadsheet atau lewat **Leads → Isi Nama CS sumber**.
 - Jika satu lead dikerjakan beberapa CS, lead itu dihitung sekali pada total **Lead dikerjakan**.
 - Rincian CS memuat persentase tiap tahap, perpindahan tahap (menurut tanggal pindah), serta hasil closing dan loss (menurut tanggal hasil dicatat).
 
 ## Ekspor CSV
 
-Di menu **CS**, file berisi satu baris per CS. Lead yang belum terhubung ditulis per cabang beserta penyebabnya. Di menu lain, file berisi satu baris per cabang.
+Di menu **CS**, file berisi satu baris per CS. Lead yang ditangani dua CS ditulis per cabang beserta pasangannya, dan lead yang belum terhubung beserta penyebabnya. Di menu lain, file berisi satu baris per cabang.
 
-File dapat langsung dibuka di Excel. Kolom **Jenis baris** membedakan `Cabang` dan `Total`, atau `CS`, `Belum terhubung`, dan `Total` di menu CS. Jangan sertakan baris `Total` saat menjumlahkan agar angka tidak terhitung dua kali.
+File dapat langsung dibuka di Excel. Kolom **Jenis baris** membedakan `Cabang` dan `Total`, atau `CS`, `CS tanpa akun`, `Ditangani dua CS`, `Belum terhubung`, dan `Total` di menu CS. Jangan sertakan baris `Total` saat menjumlahkan agar angka tidak terhitung dua kali.
 
 ## Jika ada kendala
 

@@ -58,6 +58,8 @@ Route::middleware(['auth', EnsureLeadWorkspace::class])->group(function () {
         Route::patch('branches/{branch}/monthly-sheets/{source}', [DashboardController::class, 'replaceMonthlySheet'])->name('branches.monthly-sheets.replace');
         Route::get('accounts', [DashboardController::class, 'accounts'])->name('accounts.index');
         Route::post('accounts', [DashboardController::class, 'storeAccount'])->name('accounts.store');
+        Route::post('accounts/names-without-account', [DashboardController::class, 'storeNameWithoutAccount'])->name('accounts.names-without-account.store');
+        Route::delete('accounts/names-without-account/{name}', [DashboardController::class, 'destroyNameWithoutAccount'])->name('accounts.names-without-account.destroy');
         Route::patch('accounts/{account}', [DashboardController::class, 'updateAccount'])->name('accounts.update');
         Route::post('accounts/{account}/link-awaiting-leads', [DashboardController::class, 'linkAwaitingLeadsToAccount'])->name('accounts.link-awaiting-leads');
         Route::post('accounts/{account}/reconcile-source-leads', [DashboardController::class, 'reconcileSourceLeadsToAccount'])->name('accounts.reconcile-source-leads');

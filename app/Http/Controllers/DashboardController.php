@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\GoogleSheetSyncService;
 use App\Services\LeadComparisonExport;
 use App\Support\CsName;
+use App\Support\CsNameDirectory;
 use App\Support\CsvDownload;
 use App\Support\LeadBudgetRanges;
 use App\Support\LeadCountSql;
@@ -17,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -555,11 +557,13 @@ class DashboardController extends Controller
         $reconcilableByAccount = [];
         $legacyCounts = DB::table('lead_collaborators')->whereNull('removed_at')->select('user_id')->selectRaw('COUNT(*) as total')->groupBy('user_id')->pluck('total', 'user_id');
         $unmatchedSourceNames = [];
+        $directory = CsNameDirectory::load();
         foreach (DB::table('leads')->whereNotNull('source_branch_id')->whereNotNull('imported_cs_name')->whereNull('archived_at')->get(['assigned_user_id', 'owner_resolution', 'source_branch_id', 'imported_cs_name']) as $lead) {
             $sourceKey = (int) $lead->source_branch_id.'|'.CsName::key((string) $lead->imported_cs_name);
             $owners = array_keys($sourceNameOwners[$sourceKey] ?? []);
             if (count($owners) !== 1) {
-                if (trim((string) $lead->imported_cs_name) !== '') {
+                $isUnderstood = $owners === [] && ($directory->withoutAccount((int) $lead->source_branch_id, $lead->imported_cs_name) ?? $directory->pair((int) $lead->source_branch_id, $lead->imported_cs_name)) !== null;
+                if (! $isUnderstood && trim((string) $lead->imported_cs_name) !== '') {
                     $unmatchedSourceNames[$sourceKey] ??= ['name' => $lead->imported_cs_name, 'branch_id' => (int) $lead->source_branch_id, 'count' => 0, 'ambiguous' => count($owners) > 1];
                     $unmatchedSourceNames[$sourceKey]['count']++;
                 }
@@ -587,7 +591,36 @@ class DashboardController extends Controller
         $branchNames = $branches->pluck('name', 'id');
         $unmatchedSourceNames = array_values(array_map(static fn (array $entry): array => [...$entry, 'branch_name' => $branchNames->get($entry['branch_id'], 'Cabang tidak diketahui')], $unmatchedSourceNames));
 
-        return Inertia::render('Accounts/Index', ['accounts' => $accounts, 'branches' => $branches, 'unmatched_source_names' => $unmatchedSourceNames]);
+        $namesWithoutAccount = DB::table('cs_names_without_account as n')->join('branches as b', 'b.id', '=', 'n.branch_id')->orderBy('b.name')->orderBy('n.name')->get(['n.id', 'n.name', 'b.name as branch_name']);
+
+        return Inertia::render('Accounts/Index', ['accounts' => $accounts, 'branches' => $branches, 'unmatched_source_names' => $unmatchedSourceNames, 'names_without_account' => $namesWithoutAccount]);
+    }
+
+    /** Records a sheet name as a CS without an active account. It creates no login and changes no lead. */
+    public function storeNameWithoutAccount(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['branch_id' => ['required', 'integer', 'exists:branches,id'], 'name' => ['required', 'string', 'max:120']]);
+        $key = CsName::key($data['name']);
+        $isTaken = DB::table('users')->where('role', 'cs')->where('active', true)->where('branch_id', $data['branch_id'])->pluck('name')
+            ->concat(DB::table('cs_source_name_aliases as a')->join('users as u', 'u.id', '=', 'a.user_id')->where('u.role', 'cs')->where('u.active', true)->where('a.branch_id', $data['branch_id'])->pluck('a.source_name_key'))
+            ->contains(fn (string $name): bool => CsName::key($name) === $key);
+        if ($isTaken) {
+            throw ValidationException::withMessages(['name' => 'Nama ini sudah dipakai akun CS aktif di cabang yang sama.']);
+        }
+        DB::table('cs_names_without_account')->insertOrIgnore(['branch_id' => $data['branch_id'], 'name' => Str::title(trim($data['name'])), 'name_key' => $key, 'created_by' => $request->user()->id, 'created_at' => now()]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Nama dicatat sebagai CS tanpa akun.']);
+
+        return back();
+    }
+
+    public function destroyNameWithoutAccount(int $name): RedirectResponse
+    {
+        DB::table('cs_names_without_account')->where('id', $name)->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Catatan dibatalkan. Nama kembali ke daftar pemeriksaan bila masih dipakai lead.']);
+
+        return back();
     }
 
     public function storeBranch(Request $request): RedirectResponse
@@ -1208,7 +1241,7 @@ class DashboardController extends Controller
     private function sourceNameAliases(string $value): array
     {
         $aliases = [];
-        foreach (preg_split('/[\r\n,]+/', $value) ?: [] as $alias) {
+        foreach (preg_split('/[\r\n]+/', $value) ?: [] as $alias) {
             $alias = trim($alias);
             if ($alias !== '') {
                 $aliases[CsName::key($alias)] = $alias;

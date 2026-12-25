@@ -44,7 +44,7 @@ type CsCounts = Record<StageKey, number> & {
     marked: number;
     down: number;
 };
-/** One active CS account, or (id null) the leads of a branch without a linked CS name. */
+/** One active CS account, or (id null) all leads without a linked CS. */
 export type CsRow = CsCounts & {
     id: number | null;
     name: string | null;
@@ -55,6 +55,19 @@ export type CsRow = CsCounts & {
 };
 export type CsReport = {
     rows: CsRow[];
+    /** Why leads have no linked CS, per branch. */
+    unlinked: {
+        branch: string;
+        total: number;
+        causes: {
+            reason: string;
+            label: string;
+            /** As written in the sheet. */
+            name: string | null;
+            total: number;
+            closing: number;
+        }[];
+    }[];
     totals: CsCounts & { worked: number };
     accounts: number;
     active_accounts: number;

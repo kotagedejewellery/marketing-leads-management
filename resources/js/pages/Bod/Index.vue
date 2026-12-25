@@ -569,6 +569,7 @@ const dataTime = computed(() =>
                         :report="report.cs"
                         :from="filters.from"
                         :moves-since="report.moves.since"
+                        :is-admin="user.role === 'admin'"
                     />
                     <BodNotes v-if="note" :note="note" />
                 </template>

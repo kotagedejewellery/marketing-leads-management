@@ -953,8 +953,10 @@ tfoot .bod-cs-overdue {
     font-size: 15px;
     font-weight: 400;
 }
+/* Fits "1.415" beside "100,0%*". */
 .bod-cs .bod-rate {
-    grid-template-columns: 48px 66px;
+    grid-template-columns: 46px 62px;
+    column-gap: 8px;
 }
 .bod-cs .bod-table small.is-small {
     color: var(--soft);
@@ -994,6 +996,35 @@ tfoot .bod-cs-overdue {
 }
 .bod-cs-detail header button:hover {
     background: #e8eee9;
+}
+.bod-causes {
+    margin-bottom: 24px;
+}
+.bod-causes .bod-bars {
+    min-width: 720px;
+}
+.bod-causes .bod-bars :is(th, td):nth-child(-n + 3) {
+    text-align: left;
+}
+.bod-causes .bod-bars tbody :is(th, td) {
+    height: 44px;
+    font-size: 16px;
+}
+.bod-causes p {
+    margin-top: 8px;
+    color: var(--soft);
+    font-size: 15px;
+}
+.bod-causes :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--green);
+    font-weight: 600;
+}
+.bod-causes :is(button, a):hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
 }
 .bod-cs-grid {
     display: grid;

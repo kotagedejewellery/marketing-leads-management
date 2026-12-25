@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Services\BodCsReport;
+
 /**
  * Rule-based reading notes for the BOD dashboard. Every sentence restates a count from the filtered
  * report; none claims a cause the data does not hold. A tab without data gets no note.
@@ -207,7 +209,7 @@ final class BodNarrative
     /**
      * Notes on recorded work per CS. They name a CS only to say where help is needed, never as a ranking.
      *
-     * @param  array{rows: list<array{id: int|null, name: string|null, branch: string, total: int, overdue: int}>, totals: array{total: int, followed: int, overdue: int}, accounts: int, active_accounts: int}  $report
+     * @param  array{rows: list<array{id: int|null, name: string|null, branch: string, total: int, overdue: int}>, unlinked: list<array{branch: string, total: int}>, totals: array{total: int, followed: int, overdue: int}, accounts: int, active_accounts: int}  $report
      * @return Note|null
      */
     public static function cs(array $report): ?array
@@ -218,7 +220,9 @@ final class BodNarrative
         }
         $named = array_values(array_filter($report['rows'], fn (array $row): bool => $row['id'] !== null));
         usort($named, fn (array $a, array $b): int => $b['overdue'] <=> $a['overdue']);
-        $unlinked = $totals['total'] - array_sum(array_column($named, 'total'));
+        $branches = array_values(array_filter($report['unlinked'], fn (array $branch): bool => $branch['total'] > 0));
+        usort($branches, fn (array $a, array $b): int => $b['total'] <=> $a['total']);
+        $unlinked = array_sum(array_column($branches, 'total'));
         $waiting = $totals['total'] - $totals['followed'];
 
         $recommendation = match (true) {
@@ -227,7 +231,8 @@ final class BodNarrative
             default => 'Tinjau tahap dan kualifikasi lead setelah setiap follow-up.',
         };
         if ($unlinked > 0) {
-            $recommendation .= sprintf(' Hubungkan Nama CS pada %s lead agar terhitung pada CS yang tepat.', self::number($unlinked));
+            $recommendation .= sprintf(' Minta admin menghubungkan %s lead ke CS yang tepat', self::number($unlinked))
+                .(count($branches) > 1 && $branches[0]['branch'] !== BodCsReport::NO_BRANCH ? sprintf(', terbanyak di %s (%s).', $branches[0]['branch'], self::number($branches[0]['total'])) : '.');
         }
 
         return [

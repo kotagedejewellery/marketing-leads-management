@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { ArrowDown, X } from '@lucide/vue';
 import { computed, nextTick, ref } from 'vue';
 import {
@@ -17,6 +18,7 @@ const props = defineProps<{
     report: CsReport;
     from: string | null;
     movesSince: string | null;
+    isAdmin: boolean;
 }>();
 
 /** Below this many leads one lead moves the percentage by more than five points. */
@@ -43,8 +45,8 @@ const sorted = computed(() =>
             : (b[sortKey.value] ?? 0) - (a[sortKey.value] ?? 0),
     ),
 );
-const rowKey = (row: CsRow) => row.id ?? `tanpa-${row.branch}`;
-const nameOf = (row: CsRow) => row.name ?? 'Nama CS belum terhubung';
+const rowKey = (row: CsRow) => row.id ?? 'unlinked';
+const nameOf = (row: CsRow) => row.name ?? 'Belum terhubung ke CS';
 const isSmall = (row: CsRow) => row.total > 0 && row.total < SMALL;
 const hasSmall = computed(() => props.report.rows.some(isSmall));
 
@@ -62,6 +64,19 @@ const highest = computed(
                 ),
             ]),
         ) as Record<StageKey, number>,
+);
+
+const CAUSES_SHOWN = 10;
+const allCauses = ref(false);
+const causes = computed(() =>
+    props.report.unlinked
+        .flatMap(({ branch, causes: list }) =>
+            list.map((cause) => ({ ...cause, branch })),
+        )
+        .sort((a, b) => b.total - a.total),
+);
+const visibleCauses = computed(() =>
+    allCauses.value ? causes.value : causes.value.slice(0, CAUSES_SHOWN),
 );
 
 const chosenKey = ref<string | number | null>(null);
@@ -295,6 +310,58 @@ const OUTCOMES = [
                     <X aria-hidden="true" />Tutup
                 </button>
             </header>
+            <div v-if="chosen.id === null && causes.length" class="bod-causes">
+                <div
+                    class="bod-scroll"
+                    tabindex="0"
+                    role="region"
+                    aria-label="Penyebab lead belum terhubung ke CS"
+                >
+                    <table class="bod-bars">
+                        <thead>
+                            <tr>
+                                <th scope="col">Nama di spreadsheet</th>
+                                <th scope="col">Cabang</th>
+                                <th scope="col">Penyebab</th>
+                                <th scope="col">Lead</th>
+                                <th scope="col">Closing</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr
+                                v-for="cause in visibleCauses"
+                                :key="`${cause.branch}-${cause.reason}-${cause.name}`"
+                            >
+                                <th scope="row">{{ cause.name ?? '—' }}</th>
+                                <td>{{ cause.branch }}</td>
+                                <td>{{ cause.label }}</td>
+                                <td class="is-strong">
+                                    {{ formatNumber(cause.total) }}
+                                </td>
+                                <td>{{ formatNumber(cause.closing) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <button
+                    v-if="causes.length > CAUSES_SHOWN"
+                    type="button"
+                    :aria-expanded="allCauses"
+                    @click="allCauses = !allCauses"
+                >
+                    {{
+                        allCauses
+                            ? `Tampilkan ${CAUSES_SHOWN} teratas`
+                            : `Lihat semua (${formatNumber(causes.length)})`
+                    }}
+                </button>
+                <p>
+                    Admin menghubungkan nama atau akun di menu Akun. Nama CS
+                    yang kosong diisi di spreadsheet, atau lewat Isi Nama CS
+                    sumber di menu Leads.
+                    <Link v-if="isAdmin" href="/accounts">Buka menu Akun</Link>
+                </p>
+            </div>
             <div class="bod-cs-grid">
                 <div>
                     <h4>Komposisi tahap</h4>

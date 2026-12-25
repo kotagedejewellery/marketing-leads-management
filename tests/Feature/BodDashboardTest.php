@@ -442,10 +442,30 @@ class BodDashboardTest extends TestCase
         $this->assertSame([1, 1, 2], $only($rows->firstWhere('id', $accounts['nanda']), ['total', 'followed', 'worked']));
         $this->assertSame([1, 0, 0], $only($rows->firstWhere('id', $accounts['rina']), ['total', 'followed', 'worked']));
 
-        $this->assertSame([['Palagan', 1], ['Solo', 2]], $rows->whereNull('id')->map(fn (array $row): array => [$row['branch'], $row['total']])->sort()->values()->all());
-        $this->assertNull($rows->firstWhere('id', null)['worked']);
+        // One closing row for every lead without a CS, explained per branch and cause.
+        $this->assertSame([null, '2 cabang', 3, null], $only($rows->last(), ['id', 'branch', 'total', 'worked']));
+        $this->assertCount(1, $rows->whereNull('id'));
+        $this->assertSame([['Palagan', 1], ['Solo', 2]], array_map(fn (array $row): array => [$row['branch'], $row['total']], $cs['unlinked']));
+        $this->assertSame([['unknown', 'Tidak Dikenal', 1]], array_map(fn (array $cause): array => $only($cause, ['reason', 'name', 'total']), $cs['unlinked'][0]['causes']));
+        $this->assertEqualsCanonicalizing([['inactive', 'Dewi', 1], ['unknown', 'Putri', 1]], array_map(fn (array $cause): array => $only($cause, ['reason', 'name', 'total']), $cs['unlinked'][1]['causes']));
         $this->assertSame([3, 2], [$cs['accounts'], $cs['active_accounts']]);
         $this->assertSame([9, 3, 3, 2, 3], $only($cs['totals'], ['total', 'followed', 'scheduled', 'overdue', 'worked']));
+    }
+
+    public function test_unlinked_leads_state_every_cause(): void
+    {
+        $accounts = $this->seedCs();
+        DB::table('cs_source_name_aliases')->insert(['branch_id' => $this->palagan, 'user_id' => $accounts['nanda'], 'source_name_key' => 'putri']);
+        foreach ([null, '  '] as $name) {
+            DB::table('leads')->insert(['source_branch_id' => $this->solo, 'imported_cs_name' => $name, 'lead_created_on' => '2026-12-10', 'current_stage' => 'closing_repeat']);
+        }
+        $cs = $this->report($this->bod())['cs'];
+        $causes = collect($cs['unlinked'])->mapWithKeys(fn (array $row): array => [$row['branch'] => collect($row['causes'])->mapWithKeys(fn (array $cause): array => [$cause['reason'].':'.$cause['name'] => [$cause['total'], $cause['closing']]])->all()]);
+
+        // "Putri" now belongs to two accounts of Palagan; blank names count once, whatever their spacing.
+        $this->assertSame([3, 0], $causes['Palagan']['ambiguous:Putri']);
+        $this->assertSame([2, 2], $causes['Solo']['empty:']);
+        $this->assertSame(collect($cs['rows'])->last()['total'], collect($cs['unlinked'])->flatMap(fn (array $row): array => $row['causes'])->sum('total'));
     }
 
     public function test_cs_totals_equal_the_branch_totals_and_statistik(): void
@@ -500,13 +520,14 @@ class BodDashboardTest extends TestCase
         $this->assertSame('3 dari 9 lead (33,3%) sudah di-follow up dan dicatat CS. 2 dari 3 CS mencatat pekerjaan pada periode ini.', $note['analisa']);
         $this->assertStringStartsWith('2 jadwal tindak lanjut sudah terlewat.', $note['kesimpulan']);
         $this->assertStringContainsString('membantu Putri (Palagan) meninjau 1 jadwal yang terlewat', $note['rekomendasi']);
-        $this->assertStringEndsWith('Hubungkan Nama CS pada 3 lead agar terhitung pada CS yang tepat.', $note['rekomendasi']);
+        $this->assertStringEndsWith('Minta admin menghubungkan 3 lead ke CS yang tepat, terbanyak di Solo (2).', $note['rekomendasi']);
 
         $rows = $this->csv($this->actingAs($this->bod())->get('/bod/export?view=cs')->assertOk()->streamedContent());
         // 3 accounts, 2 branches with unlinked names, and the total.
         $this->assertCount(6, $rows);
         $putri = collect($rows)->firstWhere('CS', 'Putri');
         $this->assertSame(['CS', 'Palagan', '4', '2', '50,0', '2', '1', '1', 'Bisa Custom Sesuai Keinginan', 'Tidak Ada Kabar Lagi (Ghosting)'], array_map(fn (string $key): string => $putri[$key], ['Jenis baris', 'Cabang', 'Lead', 'Sudah di-follow up', 'Sudah di-follow up (%)', 'Terjadwal', 'Jadwal terlewat', 'Lead dikerjakan', 'Alasan closing terbanyak', 'Alasan loss terbanyak']));
+        $this->assertSame(['Nama belum dikenal: Tidak Dikenal (1)', ''], [collect($rows)->firstWhere('Jenis baris', 'Belum terhubung')['Penyebab belum terhubung'], $putri['Penyebab belum terhubung']]);
         $this->assertSame(['Total', '9', '3'], [end($rows)['Jenis baris'], end($rows)['Lead'], end($rows)['Lead dikerjakan']]);
     }
 

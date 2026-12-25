@@ -16,6 +16,8 @@ import BodBranchBars from '@/components/bod/BodBranchBars.vue';
 import BodBranchMix from '@/components/bod/BodBranchMix.vue';
 import BodBranchTable from '@/components/bod/BodBranchTable.vue';
 import BodBrilliant from '@/components/bod/BodBrilliant.vue';
+import BodCsStage from '@/components/bod/BodCsStage.vue';
+import BodCsTable from '@/components/bod/BodCsTable.vue';
 import BodFactors from '@/components/bod/BodFactors.vue';
 import BodMoves from '@/components/bod/BodMoves.vue';
 import BodNotes from '@/components/bod/BodNotes.vue';
@@ -54,6 +56,12 @@ const TABS = [
         label: 'Cabang',
         title: 'Kinerja Cabang',
         note: 'Bandingkan tahap lead, kelengkapan kualifikasi, dan jadwal.',
+    },
+    {
+        key: 'cs',
+        label: 'CS',
+        title: 'Kinerja CS',
+        note: 'Lead, follow-up, dan jadwal per CS, untuk melihat di mana bantuan diperlukan.',
     },
     {
         key: 'hasil',
@@ -152,7 +160,10 @@ const branchName = computed(
             ?.name,
 );
 const exportUrl = computed(() => {
-    const query = new URLSearchParams(filterQuery(props.filters)).toString();
+    const query = new URLSearchParams({
+        ...filterQuery(props.filters),
+        ...(tab.value === 'cs' ? { view: 'cs' } : {}),
+    }).toString();
 
     return query ? `/bod/export?${query}` : '/bod/export';
 });
@@ -186,11 +197,24 @@ const outcomeTotal = computed(() =>
         ? props.report.outcomes.closing.total + props.report.outcomes.loss.total
         : 0,
 );
-const isEmpty = computed(() =>
-    tab.value === 'hasil'
-        ? outcomeTotal.value === 0
-        : counts.value?.total === 0,
+// Work, moves and outcomes follow their own dates, so they can exist without new leads.
+const hasCsData = computed(
+    () =>
+        props.report?.cs.rows.some(
+            (row) =>
+                row.total ||
+                row.worked ||
+                row.up ||
+                row.down ||
+                row.outcomes.closing.total ||
+                row.outcomes.loss.total,
+        ) ?? false,
 );
+const isEmpty = computed(() => {
+    if (tab.value === 'hasil') return outcomeTotal.value === 0;
+
+    return tab.value === 'cs' ? !hasCsData.value : counts.value?.total === 0;
+});
 
 // The page can stay open during a meeting, so it says when its numbers get old.
 const STALE_MINUTES = 15;
@@ -391,6 +415,15 @@ const dataTime = computed(() =>
                         :branches="report.branches"
                         :selected-id="filters.branch"
                     />
+                    <BodCsStage
+                        v-else-if="tab === 'cs'"
+                        :report="report.cs"
+                        :base="
+                            filters.from
+                                ? `lead masuk ${periodLabel(filters.from, filters.to)}`
+                                : `lead aktif di ${scope}`
+                        "
+                    />
                     <section v-else class="bod-balance">
                         <h2 class="sr-only">Perbandingan hasil akhir</h2>
                         <p>
@@ -486,7 +519,12 @@ const dataTime = computed(() =>
                     </button>
                 </div>
 
-                <p v-if="branchName && tab !== 'hasil'" class="bod-chosen">
+                <p
+                    v-if="
+                        branchName && (tab === 'ringkasan' || tab === 'cabang')
+                    "
+                    class="bod-chosen"
+                >
                     <span
                         >Menampilkan <strong>{{ branchName }}</strong
                         >. Cabang lain tetap tampil sebagai pembanding.</span
@@ -523,6 +561,14 @@ const dataTime = computed(() =>
                         :selected-id="filters.branch"
                         :scope="branchName ?? 'semua cabang'"
                         @select="toggleBranch"
+                    />
+                    <BodNotes v-if="note" :note="note" />
+                </template>
+                <template v-if="tab === 'cs' && !isEmpty">
+                    <BodCsTable
+                        :report="report.cs"
+                        :from="filters.from"
+                        :moves-since="report.moves.since"
                     />
                     <BodNotes v-if="note" :note="note" />
                 </template>

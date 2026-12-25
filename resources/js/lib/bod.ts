@@ -32,6 +32,31 @@ export type Moves = {
     /** Leads per start and end stage, for the selected branches. */
     directions: Partial<Record<StageKey, Partial<Record<StageKey, number>>>>;
 };
+type CsCounts = Record<StageKey, number> & {
+    total: number;
+    complete: number;
+    followed: number;
+    overdue: number;
+    up: number;
+    advanced: number;
+    marked: number;
+    down: number;
+};
+/** One active CS account, or (id null) the leads of a branch without a linked CS name. */
+export type CsRow = CsCounts & {
+    id: number | null;
+    name: string | null;
+    branch: string;
+    /** Leads this account updated in the period, whoever they belong to. */
+    worked: number | null;
+    outcomes: { closing: Outcome; loss: Outcome };
+};
+export type CsReport = {
+    rows: CsRow[];
+    totals: CsCounts & { worked: number };
+    accounts: number;
+    active_accounts: number;
+};
 export type Report = {
     generated_at: string;
     branches: BranchCounts[];
@@ -40,8 +65,9 @@ export type Report = {
     /** Active leads of the selected branches, whatever their lead date. */
     active_total: number;
     moves: Moves;
+    cs: CsReport;
     outcomes: { closing: Outcome; loss: Outcome };
-    narratives: Record<'ringkasan' | 'cabang' | 'hasil', Note | null>;
+    narratives: Record<'ringkasan' | 'cabang' | 'cs' | 'hasil', Note | null>;
 };
 export type Period = 'today' | 'yesterday' | 'month' | 'custom' | 'all';
 export type Filters = {

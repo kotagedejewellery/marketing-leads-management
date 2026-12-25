@@ -102,11 +102,12 @@ Ringkasan jumlah lead, kelengkapan data, jadwal follow-up, sebaran tahap, perpin
 
 ### Dashboard BOD
 
-Halaman baca-saja untuk direksi, dengan tiga bagian: **Ringkasan**, **Cabang**, dan **Closing & Loss**. Admin juga dapat membukanya.
+Halaman baca-saja untuk direksi, dengan empat bagian: **Ringkasan**, **Cabang**, **CS**, dan **Closing & Loss**. Admin juga dapat membukanya.
 
 - Angkanya memakai perhitungan yang sama dengan Statistik untuk cabang dan periode yang sama.
 - Tampilan awal memuat semua cabang yang diizinkan, dari awal bulan sampai hari ini. Filter berlaku di semua bagian dan pada **Ekspor CSV**.
 - Menu **Cabang** juga menampilkan **perpindahan tahap** per cabang dan rincian arahnya, dihitung menurut tanggal pindah seperti di Statistik.
+- Menu **CS** menampilkan lead, follow-up, jadwal terlewat, dan lead yang dikerjakan per CS. Kepemilikan lead mengikuti Nama CS di spreadsheet, sama seperti filter CS di Leads dan Statistik.
 - Halaman dan CSV hanya berisi jumlah. Nama, nomor kontak, dan catatan pelanggan tidak dikirim.
 - Catatan **Analisa**, **Kesimpulan**, dan **Rekomendasi** disusun dari aturan tetap berdasarkan angka yang tampil.
 

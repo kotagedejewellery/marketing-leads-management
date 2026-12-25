@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\BodNarrative;
 use App\Support\LeadCountSql;
 use App\Support\LeadOutcomeFactors;
+use App\Support\StageMoves;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -140,20 +141,10 @@ class BodReport
      */
     private function moves(array $names, bool $includesUnassigned, ?int $branchId, ?string $from, ?string $to): array
     {
-        $fromRank = LeadCountSql::stageRank('t.from_stage');
-        $toRank = LeadCountSql::stageRank('t.to_stage');
-        $query = fn (): Builder => DB::table('lead_stage_transitions as t')
-            ->join('leads as l', 'l.id', '=', 't.lead_id')
-            ->whereNull('l.archived_at')
-            ->where('t.is_entry', false)
-            ->whereRaw("{$fromRank} <> {$toRank}")
-            ->when($from, fn (Builder $moved) => $moved->whereDate('t.changed_at', '>=', $from))
-            ->when($to, fn (Builder $moved) => $moved->whereDate('t.changed_at', '<=', $to))
+        $query = fn (): Builder => StageMoves::query($from, $to)
             ->when(! $includesUnassigned, fn (Builder $moved) => $moved->whereIn('l.source_branch_id', array_keys($names)));
-
-        $up = "{$toRank} > {$fromRank}";
         $rows = $query()->groupBy('l.source_branch_id')
-            ->selectRaw("l.source_branch_id as branch_id, COUNT(DISTINCT CASE WHEN {$up} THEN t.lead_id END) as up, COUNT(DISTINCT CASE WHEN {$up} AND {$fromRank} > 0 THEN t.lead_id END) as advanced, COUNT(DISTINCT CASE WHEN {$fromRank} = 0 THEN t.lead_id END) as marked, COUNT(DISTINCT CASE WHEN {$up} AND {$toRank} = 3 THEN t.lead_id END) as hot, COUNT(DISTINCT CASE WHEN {$toRank} = 4 THEN t.lead_id END) as closing, COUNT(DISTINCT CASE WHEN {$toRank} < {$fromRank} THEN t.lead_id END) as down")
+            ->selectRaw('l.source_branch_id as branch_id, '.StageMoves::counts())
             ->get()
             ->keyBy(fn (object $row): string => (string) $row->branch_id);
 
@@ -189,7 +180,7 @@ class BodReport
         ], $byBranch];
     }
 
-    private function seesAllBranches(User $user): bool
+    public function seesAllBranches(User $user): bool
     {
         return $user->role === 'admin' || ($user->role === 'bod' && $user->bod_all_branches);
     }

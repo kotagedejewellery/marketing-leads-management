@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\BodCsReport;
 use App\Services\BodReport;
+use App\Support\BodNarrative;
 use App\Support\CsvDownload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -18,7 +20,7 @@ class BodController extends Controller
     /** Count key => label and the label of the count its percentage is based on. */
     private const MOVES = ['up' => ['Naik tahap', ''], 'marked' => ['Baru ditandai', 'Naik tahap'], 'hot' => ['Masuk ke Hot', 'Naik tahap'], 'closing' => ['Masuk ke Closing', 'Naik tahap'], 'down' => ['Turun tahap', '']];
 
-    public function __construct(private readonly BodReport $report) {}
+    public function __construct(private readonly BodReport $report, private readonly BodCsReport $csReport) {}
 
     public function show(Request $request): Response
     {
@@ -29,8 +31,13 @@ class BodController extends Controller
             'branchOptions' => collect($this->report->permittedBranches($request->user()))
                 ->map(fn (string $name, int $id): array => ['id' => $id, 'name' => $name])->values(),
             // Requested by the page after it opens, so it can show a skeleton and offer a retry.
-            'report' => Inertia::optional(fn (): array => collect($this->report->build($request->user(), $filters['branch'], $filters['from'], $filters['to']))
-                ->except(['outcomes_by_branch', 'directions_by_branch'])->all()),
+            'report' => Inertia::optional(function () use ($request, $filters): array {
+                $report = $this->report->build($request->user(), $filters['branch'], $filters['from'], $filters['to']);
+                $cs = $this->csReport->build($request->user(), $filters['branch'], $filters['from'], $filters['to']);
+                unset($report['outcomes_by_branch'], $report['directions_by_branch']);
+
+                return [...$report, 'cs' => $cs, 'narratives' => [...$report['narratives'], 'cs' => BodNarrative::cs($cs)]];
+            }),
         ]);
     }
 
@@ -38,6 +45,9 @@ class BodController extends Controller
     public function export(Request $request): StreamedResponse
     {
         $filters = $this->filters($request);
+        if ($request->input('view') === 'cs') {
+            return $this->exportCs($request, $filters);
+        }
         $report = $this->report->build($request->user(), $filters['branch'], $filters['from'], $filters['to']);
         $branches = array_values(array_filter($report['branches'], fn (array $branch): bool => $filters['branch'] === null || $branch['id'] === $filters['branch']));
         $emptyOutcomes = fn (string $outcome): array => ['total' => 0, 'factors' => array_map(fn (array $factor): array => [...$factor, 'count' => 0], $report['outcomes'][$outcome]['factors'])];
@@ -86,6 +96,34 @@ class BodController extends Controller
         return CsvDownload::make(
             'dashboard-bod-'.($filters['from'] ? "{$filters['from']}-sd-{$filters['to']}" : 'seluruh-periode').'.csv',
             ['Periode dari', 'Periode sampai', 'Data per', 'Jenis baris', 'Cabang', 'Kelompok', 'Nama', 'Jumlah', 'Persentase', 'Dasar persentase', 'Dasar tanggal'],
+            $rows,
+        );
+    }
+
+    /**
+     * One row per CS. Leads without a linked CS name and the total are flagged in "Jenis baris".
+     *
+     * @param  array{branch: int|null, period: string, from: string|null, to: string|null}  $filters
+     */
+    private function exportCs(Request $request, array $filters): StreamedResponse
+    {
+        $report = $this->csReport->build($request->user(), $filters['branch'], $filters['from'], $filters['to']);
+        $percent = fn (int $count, int $base): string => $base ? number_format($count / $base * 100, 1, ',', '') : '';
+        $period = [$filters['from'] ?? 'Seluruh periode', $filters['to'] ?? 'Seluruh periode', now('Asia/Jakarta')->format('Y-m-d H:i').' WIB'];
+        $line = fn (string $type, string $name, string $branch, array $row): array => [
+            ...$period, $type, CsvDownload::text($name), CsvDownload::text($branch), $row['total'],
+            $row['followed'], $percent($row['followed'], $row['total']), $row['complete'], $percent($row['complete'], $row['total']),
+            ...array_map(fn (string $stage): int => $row[$stage], array_keys(self::STAGES)),
+            $percent($row['closing'], $row['total']), $row['overdue'], $row['worked'] ?? '', $row['up'], $row['marked'], $row['down'],
+            $row['outcomes']['closing']['total'] ?? '', $row['outcomes']['closing']['factors'][0]['label'] ?? '',
+            $row['outcomes']['loss']['total'] ?? '', $row['outcomes']['loss']['factors'][0]['label'] ?? '',
+        ];
+        $rows = array_map(fn (array $row): array => $line($row['id'] === null ? 'Belum terhubung' : 'CS', $row['name'] ?? 'Nama CS kosong atau belum terhubung', $row['branch'], $row), $report['rows']);
+        $rows[] = $line('Total', 'Semua CS', $filters['branch'] === null ? 'Semua cabang' : $this->report->permittedBranches($request->user())[$filters['branch']], $report['totals']);
+
+        return CsvDownload::make(
+            'dashboard-bod-cs-'.($filters['from'] ? "{$filters['from']}-sd-{$filters['to']}" : 'seluruh-periode').'.csv',
+            ['Periode dari', 'Periode sampai', 'Data per', 'Jenis baris', 'CS', 'Cabang', 'Lead', 'Sudah di-follow up', 'Sudah di-follow up (%)', 'Kualifikasi lengkap', 'Kualifikasi lengkap (%)', ...array_values(self::STAGES), 'Closing (%)', 'Jadwal terlewat', 'Lead dikerjakan', 'Naik tahap', 'Baru ditandai', 'Turun tahap', 'Hasil closing', 'Alasan closing terbanyak', 'Hasil loss', 'Alasan loss terbanyak'],
             $rows,
         );
     }

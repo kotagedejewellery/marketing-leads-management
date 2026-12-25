@@ -205,6 +205,41 @@ final class BodNarrative
     }
 
     /**
+     * Notes on recorded work per CS. They name a CS only to say where help is needed, never as a ranking.
+     *
+     * @param  array{rows: list<array{id: int|null, name: string|null, branch: string, total: int, overdue: int}>, totals: array{total: int, followed: int, overdue: int}, accounts: int, active_accounts: int}  $report
+     * @return Note|null
+     */
+    public static function cs(array $report): ?array
+    {
+        $totals = $report['totals'];
+        if ($totals['total'] === 0) {
+            return null;
+        }
+        $named = array_values(array_filter($report['rows'], fn (array $row): bool => $row['id'] !== null));
+        usort($named, fn (array $a, array $b): int => $b['overdue'] <=> $a['overdue']);
+        $unlinked = $totals['total'] - array_sum(array_column($named, 'total'));
+        $waiting = $totals['total'] - $totals['followed'];
+
+        $recommendation = match (true) {
+            ($named[0]['overdue'] ?? 0) > 0 => sprintf('Minta supervisor membantu %s (%s) meninjau %s jadwal yang terlewat.', $named[0]['name'], $named[0]['branch'], self::number($named[0]['overdue'])),
+            $waiting > 0 => sprintf('Minta CS menghubungi dan mencatat %s lead yang belum pernah di-follow up.', self::number($waiting)),
+            default => 'Tinjau tahap dan kualifikasi lead setelah setiap follow-up.',
+        };
+        if ($unlinked > 0) {
+            $recommendation .= sprintf(' Hubungkan Nama CS pada %s lead agar terhitung pada CS yang tepat.', self::number($unlinked));
+        }
+
+        return [
+            'analisa' => sprintf('%s dari %s lead (%s) sudah di-follow up dan dicatat CS.', self::number($totals['followed']), self::number($totals['total']), self::percent($totals['followed'], $totals['total']))
+                .($report['accounts'] > 0 ? sprintf(' %d dari %d CS mencatat pekerjaan pada periode ini.', $report['active_accounts'], $report['accounts']) : ''),
+            'kesimpulan' => ($totals['overdue'] > 0 ? sprintf('%s jadwal tindak lanjut sudah terlewat.', self::number($totals['overdue'])) : 'Tidak ada jadwal tindak lanjut yang terlewat.')
+                .' Follow-up yang tidak dicatat di Lead Control tidak terlihat di sini.',
+            'rekomendasi' => $recommendation,
+        ];
+    }
+
+    /**
      * @param  list<BranchCounts>  $branches
      * @return list<BranchCounts>
      */

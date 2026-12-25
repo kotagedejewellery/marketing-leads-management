@@ -59,6 +59,19 @@ class BodDashboardTest extends TestCase
             $table->id();
             $table->string('name');
         });
+        Schema::create('lead_activity', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('lead_id');
+            $table->unsignedBigInteger('actor_id')->nullable();
+            $table->string('action');
+            $table->timestamp('created_at')->nullable();
+        });
+        Schema::create('cs_source_name_aliases', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('branch_id');
+            $table->unsignedBigInteger('user_id');
+            $table->string('source_name_key');
+        });
         Schema::create('bod_branch_access', function (Blueprint $table) {
             $table->unsignedBigInteger('user_id');
             $table->unsignedBigInteger('branch_id');
@@ -367,6 +380,145 @@ class BodDashboardTest extends TestCase
         $this->assertSame('0', $value('Solo', 'Arah perpindahan', 'Cold ke Warm')[0]);
     }
 
+    /**
+     * Putri (Palagan, alias "putri kgj") has 4 leads, Nanda (Palagan) 1 through an empty name, Rina (Solo) 1.
+     * One Palagan lead has an unknown name, one Solo lead belongs to an inactive account.
+     *
+     * @return array{putri: int, nanda: int, rina: int}
+     */
+    private function seedCs(): array
+    {
+        $account = function (string $name, int $branch, bool $active = true): int {
+            $user = User::factory()->create(['name' => $name]);
+            $user->forceFill(['role' => 'cs', 'branch_id' => $branch, 'active' => $active])->save();
+
+            return $user->id;
+        };
+        [$putri, $nanda, $rina, $gone] = [$account('Putri', $this->palagan), $account('Nanda', $this->palagan), $account('Rina', $this->solo), $account('Dewi', $this->solo, false)];
+        DB::table('cs_source_name_aliases')->insert(['branch_id' => $this->palagan, 'user_id' => $putri, 'source_name_key' => 'putri kgj']);
+        $lead = fn (int $branch, ?string $cs, array $attributes = []): int => DB::table('leads')->insertGetId(['source_branch_id' => $branch, 'imported_cs_name' => $cs, 'lead_created_on' => '2026-12-10', 'current_stage' => 'asked', ...$attributes]);
+        $update = fn (int $lead, int $actor, string $at = '2026-12-12 09:00:00', string $action = 'Lead diperbarui') => DB::table('lead_activity')->insert(['lead_id' => $lead, 'actor_id' => $actor, 'action' => $action, 'created_at' => $at]);
+
+        // The sheet name decides whose lead it is, even when another CS is the assigned owner.
+        $first = $lead($this->palagan, 'Putri', ['assigned_user_id' => $nanda, 'current_stage' => 'online', 'next_follow_up_at' => '2026-12-20 09:00:00', 'intent_buying' => 'Nikahan', 'usage_date' => '2027-01-01', 'budget' => 'x']);
+        $second = $lead($this->palagan, ' PUTRI KGJ', ['current_stage' => 'closing_repeat', 'outcome' => 'closing', 'outcome_factor' => 'custom_design', 'outcome_recorded_at' => '2026-12-12 10:00:00']);
+        $lead($this->palagan, 'putri', ['next_follow_up_at' => '2026-12-26 09:00:00']);
+        $lead($this->palagan, 'Putri', ['current_stage' => null]);
+        $lead($this->palagan, 'Putri', ['archived_at' => '2026-12-20 10:00:00', 'outcome' => 'loss', 'outcome_factor' => 'ghosting', 'outcome_recorded_at' => '2026-12-14 10:00:00']);
+        $blank = $lead($this->palagan, null, ['assigned_user_id' => $nanda]);
+        $lead($this->palagan, 'Tidak Dikenal', ['next_follow_up_at' => '2026-12-01 09:00:00']);
+        $lead($this->solo, 'Rina');
+        $lead($this->solo, 'Dewi', ['assigned_user_id' => $gone]);
+        // Same name in another branch is another person.
+        $lead($this->solo, 'Putri');
+        $old = $lead($this->palagan, 'Nanda', ['lead_created_on' => '2026-11-10']);
+
+        $update($first, $nanda);
+        $update($first, $nanda, '2026-12-13 09:00:00');
+        $update($second, $putri, '2026-12-12 09:00:00', 'Hasil akhir lead diperbarui');
+        $update($blank, $putri, '2026-11-30 09:00:00');
+        $update($old, $nanda);
+        $update($old, $putri, '2026-12-12 09:00:00', 'Lead diarsipkan');
+        DB::table('lead_stage_transitions')->insert(['lead_id' => $first, 'is_entry' => false, 'from_stage' => 'asked', 'to_stage' => 'online', 'changed_at' => '2026-12-12 09:00:00']);
+        DB::table('lead_stage_transitions')->insert(['lead_id' => $second, 'is_entry' => false, 'from_stage' => null, 'to_stage' => 'closing_repeat', 'changed_at' => '2026-12-12 09:00:00']);
+
+        return ['putri' => $putri, 'nanda' => $nanda, 'rina' => $rina];
+    }
+
+    public function test_cs_report_attributes_leads_by_sheet_name_and_work_by_account(): void
+    {
+        $accounts = $this->seedCs();
+        $cs = $this->report($this->bod())['cs'];
+        $rows = collect($cs['rows']);
+        $only = fn (array $row, array $keys): array => array_map(fn (string $key): mixed => $row[$key], $keys);
+
+        $putri = $rows->firstWhere('id', $accounts['putri']);
+        $this->assertSame(['Putri', 'Palagan', 4, 2, 1, 1, 1, 1, 1], $only($putri, ['name', 'branch', 'total', 'followed', 'complete', 'hot', 'closing', 'overdue', 'worked']));
+        $this->assertSame([2, 1, 1, 0], $only($putri, ['up', 'advanced', 'marked', 'down']));
+        // Results include archived leads and only list recorded reasons.
+        $this->assertSame(['total' => 1, 'factors' => [['key' => 'custom_design', 'label' => 'Bisa Custom Sesuai Keinginan', 'count' => 1]]], $putri['outcomes']['closing']);
+        $this->assertSame(1, $putri['outcomes']['loss']['total']);
+        // Nanda worked on Putri's lead and on an older one; the empty name falls back to the assigned CS.
+        $this->assertSame([1, 1, 2], $only($rows->firstWhere('id', $accounts['nanda']), ['total', 'followed', 'worked']));
+        $this->assertSame([1, 0, 0], $only($rows->firstWhere('id', $accounts['rina']), ['total', 'followed', 'worked']));
+
+        $this->assertSame([['Palagan', 1], ['Solo', 2]], $rows->whereNull('id')->map(fn (array $row): array => [$row['branch'], $row['total']])->sort()->values()->all());
+        $this->assertNull($rows->firstWhere('id', null)['worked']);
+        $this->assertSame([3, 2], [$cs['accounts'], $cs['active_accounts']]);
+        $this->assertSame([9, 3, 2, 3], $only($cs['totals'], ['total', 'followed', 'overdue', 'worked']));
+    }
+
+    public function test_cs_totals_equal_the_branch_totals_and_statistik(): void
+    {
+        $accounts = $this->seedCs();
+        $this->lead(null, 'asked');
+        $admin = User::factory()->create();
+        $admin->forceFill(['role' => 'admin'])->save();
+
+        foreach (['', '&branch='.$this->palagan, '&branch='.$this->solo] as $branch) {
+            foreach (['period=month', 'period=all'] as $period) {
+                $report = $this->report($admin, "?{$period}{$branch}");
+                foreach (['total', 'cold', 'warm', 'hot', 'closing', 'unclassified', 'complete'] as $key) {
+                    $this->assertSame($report['selected'][$key], $report['cs']['totals'][$key], "{$key} {$period}{$branch}");
+                    $this->assertSame($report['selected'][$key], array_sum(array_column($report['cs']['rows'], $key)));
+                }
+            }
+        }
+        $rows = collect($this->report($admin)['cs']['rows']);
+        foreach ($accounts as $id) {
+            $statistics = $this->actingAs($admin)->get("/statistics?outcome_date_from=2026-12-01&outcome_date_to=2026-12-24&cs_user_id={$id}");
+            $row = $rows->firstWhere('id', $id);
+            foreach (['total', 'cold', 'warm', 'hot', 'closing', 'unclassified'] as $key) {
+                $this->assertSame($statistics->inertiaProps("stats.{$key}"), $row[$key], "{$row['name']} {$key}");
+            }
+            $this->assertSame($statistics->inertiaProps('quality.complete'), $row['complete']);
+            $this->assertSame([$statistics->inertiaProps('transitionSummary.up'), $statistics->inertiaProps('transitionSummary.down')], [$row['up'], $row['down']]);
+            $this->assertSame($statistics->inertiaProps('outcomes.closing.total'), $row['outcomes']['closing']['total']);
+            $this->assertSame($statistics->inertiaProps('outcomes.loss.total'), $row['outcomes']['loss']['total']);
+        }
+    }
+
+    public function test_restricted_account_only_receives_cs_of_its_branches(): void
+    {
+        $this->seedCs();
+        $user = $this->bod(false, [$this->solo]);
+        $cs = $this->report($user)['cs'];
+        $this->assertSame(['Rina', null], array_column($cs['rows'], 'name'));
+        $this->assertSame([1, 3], [$cs['accounts'], $cs['totals']['total']]);
+        $this->assertStringNotContainsString('Nanda', (string) json_encode($this->report($user)));
+
+        $csv = $this->csv($this->actingAs($user)->get('/bod/export?view=cs')->assertOk()->streamedContent());
+        $this->assertStringNotContainsString('Nanda', (string) json_encode($csv));
+        $this->assertSame([], $this->report($this->bod(false))['cs']['rows']);
+    }
+
+    public function test_cs_note_and_csv(): void
+    {
+        $this->assertNull($this->report($this->bod())['narratives']['cs']);
+        $this->seedCs();
+        $note = $this->report($this->bod())['narratives']['cs'];
+        $this->assertSame('3 dari 9 lead (33,3%) sudah di-follow up dan dicatat CS. 2 dari 3 CS mencatat pekerjaan pada periode ini.', $note['analisa']);
+        $this->assertStringStartsWith('2 jadwal tindak lanjut sudah terlewat.', $note['kesimpulan']);
+        $this->assertStringContainsString('membantu Putri (Palagan) meninjau 1 jadwal yang terlewat', $note['rekomendasi']);
+        $this->assertStringEndsWith('Hubungkan Nama CS pada 3 lead agar terhitung pada CS yang tepat.', $note['rekomendasi']);
+
+        $rows = $this->csv($this->actingAs($this->bod())->get('/bod/export?view=cs')->assertOk()->streamedContent());
+        // 3 accounts, 2 branches with unlinked names, and the total.
+        $this->assertCount(6, $rows);
+        $putri = collect($rows)->firstWhere('CS', 'Putri');
+        $this->assertSame(['CS', 'Palagan', '4', '2', '50,0', '1', 'Bisa Custom Sesuai Keinginan', 'Tidak Ada Kabar Lagi (Ghosting)'], array_map(fn (string $key): string => $putri[$key], ['Jenis baris', 'Cabang', 'Lead', 'Sudah di-follow up', 'Sudah di-follow up (%)', 'Lead dikerjakan', 'Alasan closing terbanyak', 'Alasan loss terbanyak']));
+        $this->assertSame(['Total', '9', '3'], [end($rows)['Jenis baris'], end($rows)['Lead'], end($rows)['Lead dikerjakan']]);
+    }
+
+    /** @return list<array<string, string>> */
+    private function csv(string $content): array
+    {
+        $lines = array_map(fn (string $line): array => str_getcsv($line, "\t", '"', ''), explode("\r\n", trim(mb_convert_encoding(substr($content, 2), 'UTF-8', 'UTF-16LE'))));
+        $header = array_shift($lines);
+
+        return array_map(fn (array $line): array => array_combine($header, $line), $lines);
+    }
+
     public function test_responses_hold_no_lead_details(): void
     {
         $this->seedLeads();
@@ -379,7 +531,7 @@ class BodDashboardTest extends TestCase
     public function test_narrative_restates_the_filtered_numbers_and_is_absent_without_data(): void
     {
         $user = $this->bod();
-        $this->assertSame(['ringkasan' => null, 'cabang' => null, 'hasil' => null], $this->report($user)['narratives']);
+        $this->assertSame(['ringkasan' => null, 'cabang' => null, 'hasil' => null, 'cs' => null], $this->report($user)['narratives']);
 
         $this->seedLeads();
         $notes = $this->report($user)['narratives'];

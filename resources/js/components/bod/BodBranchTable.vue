@@ -5,6 +5,7 @@ import {
     STAGES,
     formatNumber,
     formatPercent,
+    heat,
     type BranchCounts,
     type Counts,
     type StageKey,
@@ -38,11 +39,6 @@ const highest = computed(
             ]),
         ) as Record<StageKey, number>,
 );
-const heat = (color: string, value: number, key: StageKey) => ({
-    background: highest.value[key]
-        ? `color-mix(in srgb, ${color} ${Math.round(6 + (value / highest.value[key]) * 44)}%, white)`
-        : undefined,
-});
 </script>
 
 <template>
@@ -145,7 +141,7 @@ const heat = (color: string, value: number, key: StageKey) => ({
                                     heat(
                                         stage.light,
                                         branch[stage.key],
-                                        stage.key,
+                                        highest[stage.key],
                                     )
                                 "
                                 >{{ formatNumber(branch[stage.key]) }}</span

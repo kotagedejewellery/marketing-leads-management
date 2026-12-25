@@ -47,18 +47,19 @@ Bagian ini ada di menu **Cabang** dan mengikuti pilihan cabang serta periode. An
 
 Menu ini membantu melihat CS mana yang perlu dibantu. Urutan awalnya menurut jumlah lead, bukan peringkat kinerja, karena jumlah dan jenis lead tiap CS berbeda.
 
-| Angka                  | Artinya                                                                           | Dasar tanggal      |
-| ---------------------- | --------------------------------------------------------------------------------- | ------------------ |
-| **Lead**               | Lead aktif milik CS menurut **Nama CS** di spreadsheet                            | Tanggal lead masuk |
-| **Sudah di-follow up** | Lead yang pernah diperbarui CS di Lead Control                                    | Tanggal lead masuk |
-| **Jadwal terlewat**    | Lead yang tanggal follow-up berikutnya sudah lewat                                | Tanggal lead masuk |
-| **Lead dikerjakan**    | Lead yang diperbarui akun CS itu, termasuk lead milik CS lain dan yang diarsipkan | Tanggal pembaruan  |
+| Angka                  | Artinya                                                                                     | Dasar tanggal      |
+| ---------------------- | ------------------------------------------------------------------------------------------- | ------------------ |
+| **Lead**               | Lead aktif milik CS menurut **Nama CS** di spreadsheet                                      | Tanggal lead masuk |
+| **Sudah di-follow up** | Lead yang pernah diperbarui CS di Lead Control                                              | Tanggal lead masuk |
+| **Terjadwal**          | Lead yang memiliki jadwal follow-up; **terlewat** di bawahnya berarti jadwalnya sudah lewat | Tanggal lead masuk |
+| **Lead dikerjakan**    | Lead yang diperbarui akun CS itu, termasuk lead milik CS lain dan yang diarsipkan           | Tanggal pembaruan  |
 
+- Kolom **Cold** sampai **Belum ditandai** memakai warna seperti tabel Cabang. Warna lebih pekat berarti jumlah lebih banyak dibanding CS lain, bukan kinerja lebih baik. Baris **Nama CS belum terhubung** tidak diberi warna.
 - Follow-up lewat WhatsApp atau telepon hanya terlihat jika CS mencatatnya di Lead Control.
 - Tanda **\*** berarti CS itu memiliki kurang dari 20 lead, sehingga persentasenya mudah berubah.
 - Baris **Nama CS belum terhubung** berisi lead yang Nama CS-nya kosong tanpa CS penanggung jawab, atau belum cocok dengan akun CS aktif di cabang itu. Admin dapat menghubungkannya di Lead Control.
 - Jika satu lead dikerjakan beberapa CS, lead itu dihitung sekali pada total **Lead dikerjakan**.
-- Rincian CS memuat komposisi tahap, perpindahan tahap (menurut tanggal pindah), serta hasil closing dan loss (menurut tanggal hasil dicatat).
+- Rincian CS memuat persentase tiap tahap, perpindahan tahap (menurut tanggal pindah), serta hasil closing dan loss (menurut tanggal hasil dicatat).
 
 ## Ekspor CSV
 

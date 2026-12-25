@@ -5,10 +5,12 @@ import {
     STAGES,
     formatNumber,
     formatPercent,
+    heat,
     periodLabel,
     share,
     type CsReport,
     type CsRow,
+    type StageKey,
 } from '@/lib/bod';
 
 const props = defineProps<{
@@ -20,15 +22,17 @@ const props = defineProps<{
 /** Below this many leads one lead moves the percentage by more than five points. */
 const SMALL = 20;
 const COLUMNS = [
-    { key: 'total', label: 'Lead', rate: false },
     { key: 'followed', label: 'Sudah di-follow up', rate: true },
     { key: 'complete', label: 'Kualifikasi lengkap', rate: true },
-    { key: 'hot', label: 'Hot', rate: false },
-    { key: 'closing', label: 'Closing', rate: true },
-    { key: 'overdue', label: 'Jadwal terlewat', rate: false },
+    { key: 'scheduled', label: 'Terjadwal', rate: false },
     { key: 'worked', label: 'Lead dikerjakan', rate: false },
 ] as const;
-type SortKey = (typeof COLUMNS)[number]['key'];
+type SortKey = 'total' | StageKey | (typeof COLUMNS)[number]['key'];
+const HEADINGS: { key: SortKey; label: string }[] = [
+    { key: 'total', label: 'Lead' },
+    ...STAGES,
+    ...COLUMNS,
+];
 
 const sortKey = ref<SortKey>('total');
 const sorted = computed(() =>
@@ -43,6 +47,22 @@ const rowKey = (row: CsRow) => row.id ?? `tanpa-${row.branch}`;
 const nameOf = (row: CsRow) => row.name ?? 'Nama CS belum terhubung';
 const isSmall = (row: CsRow) => row.total > 0 && row.total < SMALL;
 const hasSmall = computed(() => props.report.rows.some(isSmall));
+
+// Leads without a linked CS can outnumber every CS, so they do not set the shading.
+const highest = computed(
+    () =>
+        Object.fromEntries(
+            STAGES.map(({ key }) => [
+                key,
+                Math.max(
+                    0,
+                    ...props.report.rows.map((row) =>
+                        row.id === null ? 0 : row[key],
+                    ),
+                ),
+            ]),
+        ) as Record<StageKey, number>,
+);
 
 const chosenKey = ref<string | number | null>(null);
 const chosen = computed(() =>
@@ -86,7 +106,10 @@ const OUTCOMES = [
     <section class="bod-panel bod-cs" aria-labelledby="bod-cs-title">
         <header class="bod-panel-head">
             <h2 id="bod-cs-title">Lead dan pekerjaan per CS</h2>
-            <p>Pilih nama CS untuk melihat rinciannya.</p>
+            <p>
+                Warna lebih pekat berarti jumlah lebih besar di kolom itu, bukan
+                kinerja lebih baik.
+            </p>
         </header>
         <div
             class="bod-scroll"
@@ -95,11 +118,18 @@ const OUTCOMES = [
             aria-labelledby="bod-cs-title"
         >
             <table class="bod-table">
+                <colgroup>
+                    <col class="bod-cs-name" />
+                    <col />
+                    <col v-for="stage in STAGES" :key="stage.key" />
+                    <col span="2" class="bod-cs-rate" />
+                    <col span="2" class="bod-cs-count" />
+                </colgroup>
                 <thead>
                     <tr>
                         <th scope="col">CS dan cabang</th>
                         <th
-                            v-for="column in COLUMNS"
+                            v-for="column in HEADINGS"
                             :key="column.key"
                             scope="col"
                             :aria-sort="
@@ -143,6 +173,28 @@ const OUTCOMES = [
                                 }}</span>
                             </button>
                         </th>
+                        <td class="is-strong">{{ formatNumber(row.total) }}</td>
+                        <td v-for="stage in STAGES" :key="stage.key">
+                            <span
+                                class="bod-heat"
+                                :class="{
+                                    'is-strong':
+                                        row.id !== null &&
+                                        row[stage.key] > 0 &&
+                                        row[stage.key] === highest[stage.key],
+                                }"
+                                :style="
+                                    row.id === null
+                                        ? undefined
+                                        : heat(
+                                              stage.light,
+                                              row[stage.key],
+                                              highest[stage.key],
+                                          )
+                                "
+                                >{{ formatNumber(row[stage.key]) }}</span
+                            >
+                        </td>
                         <td v-for="column in COLUMNS" :key="column.key">
                             <span v-if="column.rate" class="bod-rate"
                                 ><strong>{{
@@ -157,14 +209,22 @@ const OUTCOMES = [
                                     }}{{ isSmall(row) ? '*' : '' }}</small
                                 ></span
                             >
-                            <span
-                                v-else
-                                :class="{ 'is-strong': column.key === 'total' }"
+                            <template v-else
                                 >{{
                                     row[column.key] === null
                                         ? '—'
                                         : formatNumber(row[column.key] ?? 0)
-                                }}</span
+                                }}<span
+                                    v-if="
+                                        column.key === 'scheduled' &&
+                                        row.overdue
+                                    "
+                                    class="bod-cs-overdue"
+                                    >{{
+                                        formatNumber(row.overdue)
+                                    }}
+                                    terlewat</span
+                                ></template
                             >
                         </td>
                     </tr>
@@ -172,6 +232,10 @@ const OUTCOMES = [
                 <tfoot>
                     <tr>
                         <th scope="row">Semua CS</th>
+                        <td>{{ formatNumber(report.totals.total) }}</td>
+                        <td v-for="stage in STAGES" :key="stage.key">
+                            {{ formatNumber(report.totals[stage.key]) }}
+                        </td>
                         <td v-for="column in COLUMNS" :key="column.key">
                             <span v-if="column.rate" class="bod-rate"
                                 ><strong>{{
@@ -184,15 +248,28 @@ const OUTCOMES = [
                                     )
                                 }}</small></span
                             >
-                            <template v-else>{{
-                                formatNumber(report.totals[column.key])
-                            }}</template>
+                            <template v-else
+                                >{{ formatNumber(report.totals[column.key])
+                                }}<span
+                                    v-if="
+                                        column.key === 'scheduled' &&
+                                        report.totals.overdue
+                                    "
+                                    class="bod-cs-overdue"
+                                    >{{
+                                        formatNumber(report.totals.overdue)
+                                    }}
+                                    terlewat</span
+                                ></template
+                            >
                         </td>
                     </tr>
                 </tfoot>
             </table>
         </div>
         <p class="bod-footnote">
+            Pilih nama CS untuk melihat persentase tahap, perpindahan tahap, dan
+            alasan closing atau loss.
             <template v-if="hasSmall"
                 >* Kurang dari {{ SMALL }} lead, sehingga persentasenya mudah
                 berubah. </template

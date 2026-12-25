@@ -36,6 +36,8 @@ type CsCounts = Record<StageKey, number> & {
     total: number;
     complete: number;
     followed: number;
+    scheduled: number;
+    /** Part of `scheduled`. */
     overdue: number;
     up: number;
     advanced: number;
@@ -116,6 +118,13 @@ export const formatPercent = (value: number, total: number) =>
 
 export const share = (value: number, total: number) =>
     total > 0 ? (value / total) * 100 : 0;
+
+/** Column shading: a darker cell holds a larger count within its column. */
+export const heat = (color: string, value: number, highest: number) => ({
+    background: highest
+        ? `color-mix(in srgb, ${color} ${Math.round(6 + (value / highest) * 44)}%, white)`
+        : undefined,
+});
 
 const MONTHS = 'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ');
 

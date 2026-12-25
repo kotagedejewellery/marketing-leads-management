@@ -114,7 +114,7 @@ class BodController extends Controller
             ...$period, $type, CsvDownload::text($name), CsvDownload::text($branch), $row['total'],
             $row['followed'], $percent($row['followed'], $row['total']), $row['complete'], $percent($row['complete'], $row['total']),
             ...array_map(fn (string $stage): int => $row[$stage], array_keys(self::STAGES)),
-            $percent($row['closing'], $row['total']), $row['overdue'], $row['worked'] ?? '', $row['up'], $row['marked'], $row['down'],
+            $percent($row['closing'], $row['total']), $row['scheduled'], $row['overdue'], $row['worked'] ?? '', $row['up'], $row['marked'], $row['down'],
             $row['outcomes']['closing']['total'] ?? '', $row['outcomes']['closing']['factors'][0]['label'] ?? '',
             $row['outcomes']['loss']['total'] ?? '', $row['outcomes']['loss']['factors'][0]['label'] ?? '',
         ];
@@ -123,7 +123,7 @@ class BodController extends Controller
 
         return CsvDownload::make(
             'dashboard-bod-cs-'.($filters['from'] ? "{$filters['from']}-sd-{$filters['to']}" : 'seluruh-periode').'.csv',
-            ['Periode dari', 'Periode sampai', 'Data per', 'Jenis baris', 'CS', 'Cabang', 'Lead', 'Sudah di-follow up', 'Sudah di-follow up (%)', 'Kualifikasi lengkap', 'Kualifikasi lengkap (%)', ...array_values(self::STAGES), 'Closing (%)', 'Jadwal terlewat', 'Lead dikerjakan', 'Naik tahap', 'Baru ditandai', 'Turun tahap', 'Hasil closing', 'Alasan closing terbanyak', 'Hasil loss', 'Alasan loss terbanyak'],
+            ['Periode dari', 'Periode sampai', 'Data per', 'Jenis baris', 'CS', 'Cabang', 'Lead', 'Sudah di-follow up', 'Sudah di-follow up (%)', 'Kualifikasi lengkap', 'Kualifikasi lengkap (%)', ...array_values(self::STAGES), 'Closing (%)', 'Terjadwal', 'Jadwal terlewat', 'Lead dikerjakan', 'Naik tahap', 'Baru ditandai', 'Turun tahap', 'Hasil closing', 'Alasan closing terbanyak', 'Hasil loss', 'Alasan loss terbanyak'],
             $rows,
         );
     }

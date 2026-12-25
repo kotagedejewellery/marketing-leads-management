@@ -914,8 +914,29 @@
     line-height: 1.2;
     white-space: normal;
 }
-.bod-cs .bod-table thead th:first-child {
-    width: 20%;
+.bod-cs .bod-table thead button {
+    padding-inline: 2px;
+}
+.bod-cs-name {
+    width: 15%;
+}
+.bod-cs-rate {
+    width: 11.5%;
+}
+.bod-cs-count {
+    width: 9%;
+}
+.bod-cs .bod-heat {
+    height: 52px;
+}
+.bod-cs-overdue {
+    display: block;
+    color: var(--red);
+    font-size: 14px;
+    line-height: 1.2;
+}
+tfoot .bod-cs-overdue {
+    color: var(--gold-light);
 }
 .bod-cs .bod-table tbody :is(th, td) {
     height: 62px;
@@ -1456,7 +1477,10 @@
     .bod-cs-grid {
         grid-template-columns: minmax(0, 1fr);
     }
-    .bod-cs .bod-table thead th:first-child {
+    .bod-cs .bod-table {
+        min-width: 1040px;
+    }
+    .bod-cs-name {
         width: 116px;
     }
     .bod-lead-count strong {

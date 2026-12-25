@@ -18,13 +18,13 @@ use stdClass;
  * branch get one row per branch, so the rows always add up to the branch totals.
  *
  * @phpstan-type Outcome array{total: int, factors: list<array{key: string, label: string, count: int}>}
- * @phpstan-type CsCounts array{total: int, cold: int, warm: int, hot: int, closing: int, unclassified: int, complete: int, followed: int, overdue: int, up: int, advanced: int, marked: int, down: int}
- * @phpstan-type CsRow array{id: int|null, name: string|null, branch: string, total: int, cold: int, warm: int, hot: int, closing: int, unclassified: int, complete: int, followed: int, overdue: int, up: int, advanced: int, marked: int, down: int, worked: int|null, outcomes: array{closing: Outcome, loss: Outcome}}
- * @phpstan-type CsReport array{rows: list<CsRow>, totals: array{total: int, cold: int, warm: int, hot: int, closing: int, unclassified: int, complete: int, followed: int, overdue: int, up: int, advanced: int, marked: int, down: int, worked: int}, accounts: int, active_accounts: int}
+ * @phpstan-type CsCounts array{total: int, cold: int, warm: int, hot: int, closing: int, unclassified: int, complete: int, followed: int, scheduled: int, overdue: int, up: int, advanced: int, marked: int, down: int}
+ * @phpstan-type CsRow array{id: int|null, name: string|null, branch: string, total: int, cold: int, warm: int, hot: int, closing: int, unclassified: int, complete: int, followed: int, scheduled: int, overdue: int, up: int, advanced: int, marked: int, down: int, worked: int|null, outcomes: array{closing: Outcome, loss: Outcome}}
+ * @phpstan-type CsReport array{rows: list<CsRow>, totals: array{total: int, cold: int, warm: int, hot: int, closing: int, unclassified: int, complete: int, followed: int, scheduled: int, overdue: int, up: int, advanced: int, marked: int, down: int, worked: int}, accounts: int, active_accounts: int}
  */
 class BodCsReport
 {
-    private const LEADS = ['total' => 0, 'cold' => 0, 'warm' => 0, 'hot' => 0, 'closing' => 0, 'unclassified' => 0, 'complete' => 0, 'followed' => 0, 'overdue' => 0];
+    private const LEADS = ['total' => 0, 'cold' => 0, 'warm' => 0, 'hot' => 0, 'closing' => 0, 'unclassified' => 0, 'complete' => 0, 'followed' => 0, 'scheduled' => 0, 'overdue' => 0];
 
     private const MOVES = ['up' => 0, 'advanced' => 0, 'marked' => 0, 'down' => 0];
 
@@ -75,7 +75,7 @@ class BodCsReport
             ->whereNull('l.archived_at')
             ->when($from, fn (Builder $query) => $query->whereDate('l.lead_created_on', '>=', $from))
             ->when($to, fn (Builder $query) => $query->whereDate('l.lead_created_on', '<=', $to))
-            ->selectRaw(self::OWNER.', '.LeadCountSql::STAGES.', '.LeadCountSql::COMPLETE.', COUNT(f.lead_id) as followed, COALESCE(SUM(CASE WHEN l.next_follow_up_at <= ? THEN 1 ELSE 0 END), 0) as overdue', [now()])
+            ->selectRaw(self::OWNER.', '.LeadCountSql::STAGES.', '.LeadCountSql::COMPLETE.', COUNT(f.lead_id) as followed, COUNT(l.next_follow_up_at) as scheduled, COALESCE(SUM(CASE WHEN l.next_follow_up_at <= ? THEN 1 ELSE 0 END), 0) as overdue', [now()])
             ->groupByRaw('1, 2, 3')->get();
         foreach ($leads as $row) {
             $add($key($row), $row, self::LEADS);
@@ -138,7 +138,7 @@ class BodCsReport
         return [
             'id' => $id, 'name' => $name, 'branch' => $branch,
             'total' => $counts['total'] ?? 0, 'cold' => $counts['cold'] ?? 0, 'warm' => $counts['warm'] ?? 0, 'hot' => $counts['hot'] ?? 0, 'closing' => $counts['closing'] ?? 0,
-            'unclassified' => $counts['unclassified'] ?? 0, 'complete' => $counts['complete'] ?? 0, 'followed' => $counts['followed'] ?? 0, 'overdue' => $counts['overdue'] ?? 0,
+            'unclassified' => $counts['unclassified'] ?? 0, 'complete' => $counts['complete'] ?? 0, 'followed' => $counts['followed'] ?? 0, 'scheduled' => $counts['scheduled'] ?? 0, 'overdue' => $counts['overdue'] ?? 0,
             'up' => $counts['up'] ?? 0, 'advanced' => $counts['advanced'] ?? 0, 'marked' => $counts['marked'] ?? 0, 'down' => $counts['down'] ?? 0,
             'worked' => $worked,
             'outcomes' => ['closing' => $this->outcome('closing', $outcomes['closing'] ?? []), 'loss' => $this->outcome('loss', $outcomes['loss'] ?? [])],

@@ -433,7 +433,7 @@ class BodDashboardTest extends TestCase
         $only = fn (array $row, array $keys): array => array_map(fn (string $key): mixed => $row[$key], $keys);
 
         $putri = $rows->firstWhere('id', $accounts['putri']);
-        $this->assertSame(['Putri', 'Palagan', 4, 2, 1, 1, 1, 1, 1], $only($putri, ['name', 'branch', 'total', 'followed', 'complete', 'hot', 'closing', 'overdue', 'worked']));
+        $this->assertSame(['Putri', 'Palagan', 4, 2, 1, 1, 1, 2, 1, 1], $only($putri, ['name', 'branch', 'total', 'followed', 'complete', 'hot', 'closing', 'scheduled', 'overdue', 'worked']));
         $this->assertSame([2, 1, 1, 0], $only($putri, ['up', 'advanced', 'marked', 'down']));
         // Results include archived leads and only list recorded reasons.
         $this->assertSame(['total' => 1, 'factors' => [['key' => 'custom_design', 'label' => 'Bisa Custom Sesuai Keinginan', 'count' => 1]]], $putri['outcomes']['closing']);
@@ -445,7 +445,7 @@ class BodDashboardTest extends TestCase
         $this->assertSame([['Palagan', 1], ['Solo', 2]], $rows->whereNull('id')->map(fn (array $row): array => [$row['branch'], $row['total']])->sort()->values()->all());
         $this->assertNull($rows->firstWhere('id', null)['worked']);
         $this->assertSame([3, 2], [$cs['accounts'], $cs['active_accounts']]);
-        $this->assertSame([9, 3, 2, 3], $only($cs['totals'], ['total', 'followed', 'overdue', 'worked']));
+        $this->assertSame([9, 3, 3, 2, 3], $only($cs['totals'], ['total', 'followed', 'scheduled', 'overdue', 'worked']));
     }
 
     public function test_cs_totals_equal_the_branch_totals_and_statistik(): void
@@ -458,7 +458,7 @@ class BodDashboardTest extends TestCase
         foreach (['', '&branch='.$this->palagan, '&branch='.$this->solo] as $branch) {
             foreach (['period=month', 'period=all'] as $period) {
                 $report = $this->report($admin, "?{$period}{$branch}");
-                foreach (['total', 'cold', 'warm', 'hot', 'closing', 'unclassified', 'complete'] as $key) {
+                foreach (['total', 'cold', 'warm', 'hot', 'closing', 'unclassified', 'complete', 'scheduled'] as $key) {
                     $this->assertSame($report['selected'][$key], $report['cs']['totals'][$key], "{$key} {$period}{$branch}");
                     $this->assertSame($report['selected'][$key], array_sum(array_column($report['cs']['rows'], $key)));
                 }
@@ -506,7 +506,7 @@ class BodDashboardTest extends TestCase
         // 3 accounts, 2 branches with unlinked names, and the total.
         $this->assertCount(6, $rows);
         $putri = collect($rows)->firstWhere('CS', 'Putri');
-        $this->assertSame(['CS', 'Palagan', '4', '2', '50,0', '1', 'Bisa Custom Sesuai Keinginan', 'Tidak Ada Kabar Lagi (Ghosting)'], array_map(fn (string $key): string => $putri[$key], ['Jenis baris', 'Cabang', 'Lead', 'Sudah di-follow up', 'Sudah di-follow up (%)', 'Lead dikerjakan', 'Alasan closing terbanyak', 'Alasan loss terbanyak']));
+        $this->assertSame(['CS', 'Palagan', '4', '2', '50,0', '2', '1', '1', 'Bisa Custom Sesuai Keinginan', 'Tidak Ada Kabar Lagi (Ghosting)'], array_map(fn (string $key): string => $putri[$key], ['Jenis baris', 'Cabang', 'Lead', 'Sudah di-follow up', 'Sudah di-follow up (%)', 'Terjadwal', 'Jadwal terlewat', 'Lead dikerjakan', 'Alasan closing terbanyak', 'Alasan loss terbanyak']));
         $this->assertSame(['Total', '9', '3'], [end($rows)['Jenis baris'], end($rows)['Lead'], end($rows)['Lead dikerjakan']]);
     }
 
